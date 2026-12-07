@@ -1,4 +1,4 @@
-ESTUDIO DE CONCURSOS · versión 0.2 · Guía rápida
+ESTUDIO DE CONCURSOS · versión 0.3 · Guía rápida
 ===================================================
 
 QUÉ ES
@@ -11,6 +11,7 @@ concursos de televisión y emitirlos en vMix:
   · Tablero de categorías (estilo Jeopardy: casillas de valor)
   · Más o menos (¿la cifra es mayor o menor que la anterior?)
   · Foto que se revela (por casillas, pixelado o desenfoque)
+  · Rosco de letras (como el de Pasapalabra)
 
 ARRANCAR
 1. Doble clic en EstudioDeConcursos.exe.
@@ -36,6 +37,10 @@ PREPARAR UN CONCURSO
    cronómetro; el círculo de la esquina cambia el tamaño. Se guarda por
    separado para pantalla completa y dividida.
 
+Para pasar una plantilla a otro ordenador: Plantillas → «Exportar»
+crea un archivo .concurso con todo lo que usa (fotos, sonidos…).
+En el otro ordenador: Inicio → «Importar plantilla (.concurso)».
+
 Para traer el concurso anterior (Concurso2026): Inicio → Importar
 «Antes o después» y selecciona a la vez el config.js y las fotos.
 
@@ -51,14 +56,25 @@ Pestaña Directo (o http://IP:8770/control desde una tablet):
 elige el episodio, «Cargar», y usa los botones. Se ve una copia de la
 salida. Atajos: letras A–H iluminan paneles, Intro revela, Ctrl+Z
 deshace. «Ensayo» evita mandar órdenes a vMix.
+ESCALETA: en Directo, añade los concursos del programa en orden.
+«Siguiente» (o la tecla Av Pág) carga el próximo; Re Pág el anterior.
+
 Atajos según el concurso: más o menos (flechas ↑ ↓, Intro revela),
-foto que se revela (Espacio descubre, Intro resuelve), tablero (Intro).
+foto que se revela (Espacio descubre, Intro resuelve), tablero (Intro),
+rosco (Intro acierto, F fallo, P pasapalabra, Espacio arranca el
+tiempo; al fallar o pasar el tiempo se para solo).
 
 STREAM DECK
 En «Salidas y vMix» tienes la lista de direcciones para cada botón.
 En Bitfocus Companion usa el módulo «Generic HTTP», acción GET, y pega
 la dirección. Sirve para presentar, deshacer, marcador, crono, rótulos
 y para los botones del concurso que esté en directo.
+
+MANDO MIDI
+Conecta el mando (pads, teclado, APC, nanoKONTROL…) al ordenador del
+programa y abre la app en Chrome o Edge en ese ordenador. En «Salidas
+y vMix», pulsa «Asignar» en la fila que quieras y luego el botón del
+mando. Las asignaciones se guardan en el proyecto.
 
 Si el ordenador se apaga a mitad, al volver a cargar el episodio sigue
 exactamente donde estaba.

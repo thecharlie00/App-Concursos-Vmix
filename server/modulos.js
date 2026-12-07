@@ -239,6 +239,51 @@ const MODULOS = {
   },
 
   /* ------------------------------------------------------------------ */
+  rosco: {
+    nombre: 'Rosco de letras',
+    descripcion: 'Rosco con una definición por letra. Acierto, fallo o pasapalabra; se dan vueltas hasta completarlo o acabar el tiempo.',
+    como: 'El rosco de Pasapalabra',
+    campos: [
+      { k: 'letra', label: 'Letra', tipo: 'texto' },
+      { k: 'tipo', label: 'Tipo', tipo: 'select', opciones: [['empieza', 'Empieza por'], ['contiene', 'Contiene']], def: 'empieza' },
+      { k: 'definicion', label: 'Definición', tipo: 'texto' },
+      { k: 'respuesta', label: 'Respuesta', tipo: 'texto' }
+    ],
+    ayudaContenido: 'Una fila por letra, en el orden del rosco. Usa el cronómetro común para el tiempo: con la regla activada se para solo al fallar o pasar.',
+    reglas: [
+      { k: 'pararCrono', label: 'Parar el cronómetro al fallar o al pasar', tipo: 'bool', def: true },
+      { k: 'puntos', label: 'Puntos por acierto (al jugador con turno)', tipo: 'numero', def: 0 },
+      { k: 'respuestaFallo', label: 'Enseñar la respuesta en pantalla al fallar', tipo: 'bool', def: true },
+      { k: 'textoFin', label: 'Rótulo al completar el rosco', tipo: 'texto', def: '¡Rosco completado!' }
+    ],
+    eventos: { acierto: 'Acierto', fallo: 'Fallo', pasa: 'Pasapalabra', fin: 'Rosco terminado', cambio: 'Cambia de letra' },
+    sonidos: { acierto: 'synth:ding', fallo: 'synth:error', pasa: 'synth:whoosh', fin: 'synth:fanfarria', cambio: 'ninguno' },
+    init(c) { const n = (c.items || []).length; return { actual: 0, e: Array(n).fill(0), vuelta: 1, terminado: n === 0, ultimo: null }; },
+    siguientePendiente(e, desde) { const n = e.length; for (let k = 1; k <= n; k++) { const i = (desde + k) % n; if (e[i] === 0) return i; } return -1; },
+    acciones(st) {
+      const t = st.terminado;
+      return [
+        { id: 'empezar', label: '▶ Empezar / seguir', estilo: 'rosa', activo: !t },
+        { id: 'acierto', label: '✓ Acierto', estilo: 'oro', activo: !t },
+        { id: 'fallo', label: '✗ Fallo', activo: !t },
+        { id: 'pasa', label: 'Pasapalabra', estilo: 'rosa', activo: !t }
+      ];
+    },
+    porItem: [{ id: 'ir', label: 'Ir a esta letra' }],
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], r = ctx.reglas, n = s.e.length;
+      const avanzar = () => { const sig = this.siguientePendiente(s.e, s.actual); if (sig < 0) { s.terminado = true; ev.push({ tipo: 'fin', aciertos: s.e.filter(x => x === 1).length }); ev.push({ tipo: '_crono', a: 'pausar' }); return; } if (sig <= s.actual) s.vuelta++; s.actual = sig; ev.push({ tipo: 'cambio', i: sig }); };
+      if (s.terminado && a !== 'reiniciar' && a !== 'ir') return { estado: s, eventos: ev };
+      if (a === 'empezar') ev.push({ tipo: '_crono', a: 'iniciar' });
+      else if (a === 'acierto') { s.e[s.actual] = 1; s.ultimo = { i: s.actual, r: 'ok' }; ev.push({ tipo: 'acierto', i: s.actual }); if (Number(r.puntos)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntos) }); avanzar(); }
+      else if (a === 'fallo') { s.e[s.actual] = 2; s.ultimo = { i: s.actual, r: 'mal' }; ev.push({ tipo: 'fallo', i: s.actual }); if (r.pararCrono) ev.push({ tipo: '_crono', a: 'pausar' }); avanzar(); }
+      else if (a === 'pasa') { s.ultimo = { i: s.actual, r: 'pasa' }; ev.push({ tipo: 'pasa', i: s.actual }); if (r.pararCrono) ev.push({ tipo: '_crono', a: 'pausar' }); avanzar(); }
+      else if (a === 'ir') { const i = Number(args.i); if (i >= 0 && i < n) { s.actual = i; if (s.e[i] !== 0) s.e[i] = 0; s.terminado = false; ev.push({ tipo: 'cambio', i }); } }
+      else if (a === 'reiniciar') return { estado: this.init(ctx.contenido), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+  /* ------------------------------------------------------------------ */
   tablero: {
     nombre: 'Tablero de categorías',
     descripcion: 'Tablero con columnas de categorías y casillas de valor. Se abre una casilla, sale la pregunta, después la respuesta, y se suman o restan los puntos.',
@@ -394,6 +439,7 @@ const EJEMPLOS = {
   preguntas: { items: [
     { pregunta: '¿En qué ciudad se celebraron los Juegos de Invierno de 2026?', a: 'Milán y Cortina', b: 'Oslo', c: 'Sapporo', d: 'Vancouver', correcta: 'a', imagen: '' },
     { pregunta: '¿Cuántos países organizaron el Mundial de fútbol de 2026?', a: 'Uno', b: 'Dos', c: 'Tres', d: 'Cuatro', correcta: 'c', imagen: '' }] },
+  rosco: { items: [{"letra": "A", "tipo": "empieza", "definicion": "Sección del programa en la que se ordenan fotos de 2026: … o después", "respuesta": "Antes"}, {"letra": "B", "tipo": "empieza", "definicion": "Deporte de pista con portería y siete jugadores por equipo", "respuesta": "Balonmano"}, {"letra": "C", "tipo": "empieza", "definicion": "Ciudad del Vallès donde juega el CH Cerdanyola", "respuesta": "Cerdanyola"}, {"letra": "D", "tipo": "empieza", "definicion": "Programa de televisión que estás viendo, primera palabra", "respuesta": "Descubriendo"}, {"letra": "E", "tipo": "empieza", "definicion": "Lugar elevado de un teatro o un plató donde actúan los artistas", "respuesta": "Escenario"}, {"letra": "F", "tipo": "empieza", "definicion": "Instrumento de la cobla de sonido agudo, pequeño y de madera", "respuesta": "Flabiol"}, {"letra": "G", "tipo": "empieza", "definicion": "Empresa del móvil Pixel", "respuesta": "Google"}] },
   tablero: { items: [['Música', 'Autor de «La Bachata» (2022)', 'Manuel Turizo'], ['Música', 'Festival que se celebra en el Parc del Fòrum', 'Primavera Sound'], ['Música', 'Instrumento de la cobla con lengüeta doble', 'La tenora'],
     ['Deporte', 'Club de balonmano de Cerdanyola', 'CH Cerdanyola'], ['Deporte', 'Sede de la final del Mundial 2026', 'Nueva York / Nueva Jersey'], ['Deporte', 'Ciudad de los JJOO de invierno 2026', 'Milán-Cortina'],
     ['Tele', 'Programa que estás viendo', 'Descubriendo Leyendas'], ['Tele', 'Sección de ordenar fotos', 'Antes o después'], ['Tele', 'Plataforma de vídeo de Google', 'YouTube']]

@@ -2,7 +2,7 @@
 
 Local program for building TV game-show segments and running them live in vMix. A Node server serves the editor, the remote control and the outputs that vMix loads as Web Browser inputs.
 
-Modules in v0.2: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board), **tablero** (Jeopardy-style board), **masomenos** (higher or lower), **revelado** (picture reveal: tiles, pixelate or blur). Shared: per-template position/scale of title, game area, scoreboard and timer (drag in the editor preview), HTTP shortcuts for Stream Deck / Companion, scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
+Modules in v0.3: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board), **tablero** (Jeopardy-style board), **masomenos** (higher or lower), **revelado** (picture reveal: tiles, pixelate or blur), **rosco** (Pasapalabra-style letter wheel). Shared: per-template position/scale of title, game area, scoreboard and timer (drag in the editor preview), HTTP shortcuts for Stream Deck / Companion, MIDI learn (Web MIDI, mappings stored in `ajustes.midi`), run-of-show (`ajustes.escaleta`), template export/import as `.concurso` (JSON with base64 assets), scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
 
 ## Run
 
@@ -24,7 +24,7 @@ Env vars: `PUERTO` (8770), `ESTUDIO_DATOS` (data folder, default `./Proyectos`),
 | `/salida/principal` | vMix output with background |
 | `/salida/capa` | vMix output, transparent background |
 | `/salida/principal?demo=<plantillaId>&sesion=<id>` | Sandbox preview used by the editor (`&editar=1` shows drag handles) |
-| `/atajo/...` | GET shortcuts: `presentar`, `deshacer`, `escena/<juego|portada|vacia>`, `diseno/alternar`, `marcador/alternar`, `crono/alternar`, `turno/<j>`, `puntos/<j>/<delta>`, `rotulo/<k>/alternar`, `mod/<accion>?i=…`, `cargar/<episodio>`, `estado` |
+| `/atajo/...` | GET shortcuts: `presentar`, `deshacer`, `escena/<juego|portada|vacia>`, `diseno/alternar`, `marcador/alternar`, `crono/alternar`, `turno/<j>`, `puntos/<j>/<delta>`, `rotulo/<k>/alternar`, `mod/<accion>?i=…`, `cargar/<episodio>`, `escaleta/<siguiente|anterior|primero>`, `estado` |
 
 ## Layout
 

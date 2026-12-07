@@ -558,6 +558,53 @@
     }
   };
 
+  /* ---------- Rosco ---------- */
+  RENDER.rosco = {
+    build(Z, reg, ctx, st) {
+      const items = ctx.episodio.contenido.items || [], n = items.length; this.Z = Z; this.prev = null;
+      if (!n) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin letras</span></div>'; this.vacio = true; return; }
+      this.vacio = false;
+      const div = curL === 'dividido', R = div ? Math.min(reg.w / 2 - 50, reg.h / 2 - 45) : reg.h / 2 - 34, cx = div ? reg.x + reg.w / 2 : reg.x + R + 50, cy = reg.y + reg.h / 2;
+      const d = Math.min(78, 2 * Math.PI * R / n * .82);
+      let h = '<div class="ro">';
+      items.forEach((it, i) => { const ang = -Math.PI / 2 + i * 2 * Math.PI / n, x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
+        h += `<div class="disco ent" data-i="${i}" style="left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;font-size:${d * .55}px;--i:${i}">${esc((it.letra || '?').toUpperCase().slice(0, 2))}</div>`; });
+      h += `<div class="cuenta ent" style="left:${cx - 100}px;top:${cy - 120}px;width:200px"><div class="n"></div><small>aciertos</small><div class="mini"></div></div>`;
+      const dw = div ? R * 1.45 : reg.w - 2 * R - 150, dx = div ? cx - dw / 2 : cx + R + 70, dy = div ? cy - R * .12 : reg.y + 40, dh = div ? R * .78 : reg.h - 80;
+      h += `<div class="def ent" style="left:${dx}px;top:${dy}px;width:${dw}px;height:${dh}px"><div class="tit"></div><div class="txt" style="${div ? 'font-size:22px' : ''}"></div><div class="resp"></div></div></div>`;
+      Z.innerHTML = h; this.ro = Z.querySelector('.ro'); this.discos = $$('.disco', Z); this.def = Z.querySelector('.def');
+      if (div) { this.ro.querySelector('.cuenta .n').style.cssText = 'width:84px;height:84px;border-width:3px'; const cu = this.ro.querySelector('.cuenta'); cu.style.top = (cy - R * .72) + 'px'; cu.querySelector('small').style.fontSize = '15px'; cu.querySelector('.mini').style.fontSize = '15px'; Object.assign(this.def.style, { padding: '14px 20px', gap: '8px', borderWidth: '3px' }); this.def.querySelector('.tit').style.fontSize = '20px'; this.def.querySelector('.resp').style.fontSize = '24px'; }
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod, items = CTX.episodio.contenido.items, r = CTX.reglas;
+      this.discos.forEach((dd, i) => { dd.classList.toggle('ok', m.e[i] === 1); dd.classList.toggle('mal', m.e[i] === 2); dd.classList.toggle('act', !m.terminado && m.actual === i); });
+      const ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length, pend = m.e.filter(x => x === 0).length;
+      const cn = this.ro.querySelector('.cuenta .n'); cn.innerHTML = bigText(String(ok)); cn.querySelector('.bw').style.fontSize = curL === 'dividido' ? '50px' : '90px';
+      this.ro.querySelector('.cuenta .mini').textContent = `${mal} fallos · ${pend} por jugar`;
+      this.m = m; clearTimeout(this.t1); clearTimeout(this.t2);
+      const pinta = (idx) => {
+        const m = this.m, it = items[idx == null ? m.actual : idx] || {};
+        if (m.terminado && idx == null) { this.def.querySelector('.tit').innerHTML = ''; this.def.querySelector('.txt').innerHTML = `<span class="script" style="font-size:1.6em;color:var(--oro)">${esc(r.textoFin || '¡Rosco completado!')}</span>`; }
+        else { this.def.querySelector('.tit').innerHTML = `${it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por'}<b>${esc((it.letra || '').toUpperCase())}</b>`; this.def.querySelector('.txt').textContent = it.definicion || ''; }
+        this.def.querySelector('.resp').classList.remove('on'); this.def.classList.remove('cambia');
+      };
+      const cambio = anim && ev.some(e => e.tipo === 'cambio' || e.tipo === 'fin');
+      if (cambio && ev.some(e => e.tipo === 'fallo') && r.respuestaFallo !== false) {
+        pinta(m.ultimo.i); const resp = this.def.querySelector('.resp'); resp.textContent = (items[m.ultimo.i] || {}).respuesta || ''; resp.classList.add('on');
+        this.t1 = setTimeout(() => { this.def.classList.add('cambia'); this.t2 = setTimeout(() => pinta(), 300); }, 2200);
+      } else if (cambio) { this.def.classList.add('cambia'); this.t2 = setTimeout(() => pinta(), 300); }
+      else pinta();
+      if (anim) ev.forEach(e => {
+        const dd = this.discos[e.i];
+        if (e.tipo === 'acierto') { tocar('acierto'); if (dd) { dd.classList.remove('golpe'); reflow(dd); dd.classList.add('golpe'); sparkle(this.ro, dd.offsetLeft, dd.offsetTop, dd.offsetWidth, dd.offsetHeight, 6); } }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+        if (e.tipo === 'pasa') tocar('pasa');
+        if (e.tipo === 'fin') later(() => { tocar('fin'); confetti(); }, 500);
+      });
+    }
+  };
+
   /* ---------------- marcador y cronómetro ---------------- */
   let marcEl = null, cronoEl = null, cronoRaf = null, puntosMostrados = [];
   function construirMarcador() {

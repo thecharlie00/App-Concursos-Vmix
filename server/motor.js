@@ -91,7 +91,7 @@ class Partida {
       default: return;
     }
     // Eventos internos de puntos (desde los módulos)
-    eventos = eventos.flatMap(e => { if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } return [e]; });
+    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono({ a: e.a }, ev2); return ev2; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } return [e]; });
     if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); }
     this.guardar();
     this.alEmitir(this.estado, eventos);

@@ -52,6 +52,15 @@ P = run(pl, ep);
 for (let k = 0; k < 6; k++) P.ejecutar({ m: 'mod', a: 'descubrir' }); assert.strictEqual(P.estado.mod.paso, 4);
 P.ejecutar({ m: 'deshacer' }); P.ejecutar({ m: 'deshacer' }); P.ejecutar({ m: 'mod', a: 'resolver' });
 assert.deepStrictEqual(P.estado.marcador.puntos, [60, 0]);
+// rosco
+({ pl, ep } = mk('rosco', [{ letra: 'A' }, { letra: 'B' }, { letra: 'C' }], { pararCrono: true, puntos: 10 }));
+P = run(pl, ep);
+P.ejecutar({ m: 'mod', a: 'empezar' }); assert.strictEqual(P.estado.crono.corriendo, true);
+P.ejecutar({ m: 'mod', a: 'acierto' }); assert.strictEqual(P.estado.mod.actual, 1); assert.strictEqual(P.estado.crono.corriendo, true);
+P.ejecutar({ m: 'mod', a: 'pasa' }); assert.strictEqual(P.estado.crono.corriendo, false); assert.strictEqual(P.estado.mod.actual, 2);
+P.ejecutar({ m: 'mod', a: 'fallo' }); assert.strictEqual(P.estado.mod.actual, 1); assert.strictEqual(P.estado.mod.vuelta, 2);
+P.ejecutar({ m: 'mod', a: 'acierto' }); assert.strictEqual(P.estado.mod.terminado, true); assert.deepStrictEqual(P.estado.mod.e, [1, 1, 2]);
+assert.deepStrictEqual(P.estado.marcador.puntos, [20, 0]); P.cancelarTimers();
 ({ pl, ep } = mk('ruleta', [{ texto: 'a', valor: '100' }, { texto: 'b', valor: '200' }, { texto: 'c', valor: '300' }, { texto: 'd', valor: '400' }], { duracion: 2, vueltas: 2, sumarPuntos: true }));
 P = run(pl, ep); out = [];
 P.ejecutar({ m: 'mod', a: 'girarA', args: { i: 2 } }); assert.ok(P.estado.mod.giro);

@@ -15,7 +15,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -174,6 +174,33 @@ function importarAntesODespues(texto) {
 }
 
 
+
+/* --------------------------- exportar / importar plantillas (.concurso) --------------------------- */
+function exportarPlantilla(plId, conEpisodios, conTema) {
+  const p = almacen.proyecto, pl = p.plantillas.find(x => x.id === plId); if (!pl) throw new Error('Plantilla no encontrada');
+  const episodios = conEpisodios ? p.episodios.filter(e => e.plantillaId === pl.id) : [];
+  const texto = JSON.stringify([pl, episodios, conTema ? p.tema : null]);
+  const usados = p.recursos.filter(r => texto.includes('"' + r.id + '"') || texto.includes('"rec:' + r.id + '"'));
+  const recursos = usados.map(r => ({ id: r.id, nombre: r.nombre, tipo: r.tipo, datos: fs.readFileSync(almacen.rutaRecurso(r.archivo)).toString('base64') }));
+  return { formato: 'estudio-de-concursos', version: 1, exportado: new Date().toISOString(), plantilla: pl, episodios, tema: conTema ? p.tema : null, recursos };
+}
+function importarPaquete(texto, aplicarTema) {
+  let d; try { d = JSON.parse(texto); } catch (e) { throw new Error('El archivo no es un paquete .concurso válido'); }
+  if (d.formato !== 'estudio-de-concursos' || !d.plantilla) throw new Error('El archivo no es un paquete .concurso válido');
+  if (!MODULOS[d.plantilla.modulo]) throw new Error('Este paquete usa un tipo de concurso que esta versión no conoce: ' + d.plantilla.modulo);
+  const p = almacen.proyecto, mapa = {};
+  (d.recursos || []).forEach(r => { mapa[r.id] = almacen.añadirRecurso(r.nombre, Buffer.from(r.datos, 'base64')).id; });
+  let js = JSON.stringify({ plantilla: d.plantilla, episodios: d.episodios || [], tema: d.tema || null });
+  Object.entries(mapa).forEach(([a, b]) => { js = js.split('"' + a + '"').join('"' + b + '"').split('"rec:' + a + '"').join('"rec:' + b + '"'); });
+  const o = JSON.parse(js), pl = o.plantilla, viejo = pl.id;
+  pl.id = nuevoId('p'); if (p.plantillas.some(x => x.nombre === pl.nombre)) pl.nombre += ' (importada)';
+  p.plantillas.push(pl);
+  o.episodios.forEach(e => { e.id = nuevoId('e'); e.plantillaId = pl.id; p.episodios.push(e); });
+  if (aplicarTema && o.tema) p.tema = o.tema;
+  almacen.guardar(p);
+  return { plantilla: pl.id, episodios: o.episodios.length, recursos: Object.keys(mapa).length, viejo };
+}
+
 /* --------------------------- atajos HTTP (Stream Deck / Bitfocus Companion) --------------------------- */
 // GET /atajo/<orden>/<valor>...  — pensado para botones de «Generic HTTP» en Companion o cualquier mando que haga peticiones web.
 function atajo(partes, q, res) {
@@ -181,6 +208,14 @@ function atajo(partes, q, res) {
   if (orden === 'estado' || !orden) {
     const e = partida && partida.estado;
     return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), mod: e.mod } : { episodio: null });
+  }
+  if (orden === 'escaleta') {
+    const esc = ((almacen.proyecto && almacen.proyecto.ajustes.escaleta) || []).filter(id => almacen.proyecto.episodios.some(e => e.id === id));
+    if (!esc.length) return json(res, 409, { error: 'La escaleta está vacía' });
+    const pos = partida ? esc.indexOf(partida.episodio.id) : -1;
+    const dest = v1 === 'anterior' ? (pos <= 0 ? -1 : pos - 1) : v1 === 'primero' ? 0 : (pos < 0 ? 0 : pos + 1);
+    if (dest < 0 || dest >= esc.length) return json(res, 409, { error: v1 === 'anterior' ? 'Ya estás en el primero' : 'Ya estás en el último' });
+    cargarPartida(esc[dest]); return json(res, 200, { ok: true, episodio: esc[dest], posicion: dest + 1, total: esc.length });
   }
   if (orden === 'cargar') { const ep = almacen.proyecto && almacen.proyecto.episodios.find(x => x.id === v1 || x.nombre === v1); if (!ep) return json(res, 404, { error: 'Episodio no encontrado' }); cargarPartida(ep.id); return json(res, 200, { ok: true }); }
   if (!partida) return json(res, 409, { error: 'No hay episodio en directo' });
@@ -251,6 +286,13 @@ async function rutas(req, res) {
     if (ruta.startsWith('/api/recursos/') && M === 'PATCH') { const id = ruta.split('/').pop(); const b = await leerJSON(req); const r = almacen.proyecto.recursos.find(x => x.id === id); if (!r) return json(res, 404, { error: 'no existe' }); if (b.nombre) r.nombre = String(b.nombre); if (Array.isArray(b.etiquetas)) r.etiquetas = b.etiquetas; almacen.guardar(almacen.proyecto); return json(res, 200, r); }
     if (ruta === '/api/recursos/usos' && M === 'GET') { const o = {}; almacen.proyecto.recursos.forEach(r => o[r.id] = almacen.usosRecurso(r.id)); return json(res, 200, o); }
     if (ruta === '/api/importar/antes-o-despues' && M === 'POST') { const b = await leerCuerpo(req, 300 * 1024 * 1024); const r = importarAntesODespues(b.toString('utf8')); refrescarTodo(); return json(res, 200, r); }
+    if (ruta === '/api/exportar' && M === 'GET') {
+      const d = exportarPlantilla(u.searchParams.get('plantilla'), u.searchParams.get('episodios') === '1', u.searchParams.get('tema') === '1');
+      const nombre = (d.plantilla.nombre || 'plantilla').replace(/[^\p{L}\p{N} _.-]+/gu, '').trim() || 'plantilla';
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="plantilla.concurso"; filename*=UTF-8''${encodeURIComponent(nombre)}.concurso`, 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(d));
+    }
+    if (ruta === '/api/importar/concurso' && M === 'POST') { const b = await leerCuerpo(req); const r = importarPaquete(b.toString('utf8'), u.searchParams.get('tema') === '1'); refrescarTodo(); return json(res, 200, r); }
     if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); cargarPartida(b.episodio); return json(res, 200, { ok: true, recuperada: !!partida.recuperada }); }
     if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });

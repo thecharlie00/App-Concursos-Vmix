@@ -279,3 +279,24 @@ body.transp, body.huecos { background: transparent; }
 .ajh:hover { background: rgba(245,184,46,.16); }
 .ajh b { position: absolute; left: -4px; top: -58px; background: var(--oro); color: #2a1300; font: 800 34px var(--f-texto); padding: 4px 16px; border-radius: 8px; white-space: nowrap; }
 .ajh .esq { position: absolute; right: -26px; bottom: -26px; width: 52px; height: 52px; border-radius: 50%; background: var(--oro); border: 3px solid #fff; cursor: nwse-resize; }
+
+/* ================= Rosco ================= */
+.ro { position: absolute; }
+.ro .disco { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 900 1em var(--f-texto); color: #fff;
+  background: radial-gradient(circle at 35% 30%, #6aa8ff, #1c4fc9 70%); border: 3px solid #cfe2ff; box-shadow: 0 0 12px rgba(80,150,255,.7), inset 0 -4px 8px rgba(0,0,0,.35); transition: background .4s, transform .4s cubic-bezier(.3,1.6,.5,1), box-shadow .4s; }
+.ro .disco.ok { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--acierto) 50%, #fff), var(--acierto) 70%); border-color: #d6ffe6; box-shadow: 0 0 16px var(--acierto); }
+.ro .disco.mal { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--fallo) 50%, #fff), var(--fallo) 70%); border-color: #ffd6dc; box-shadow: 0 0 16px var(--fallo); }
+.ro .disco.act { background: radial-gradient(circle at 35% 30%, #fff6c8, var(--oro) 70%); color: #2b1a00; border-color: #fff; transform: scale(1.32); box-shadow: 0 0 30px var(--oro); animation: pulso .7s ease-in-out infinite alternate; z-index: 2; }
+.ro .disco.golpe { animation: sube .5s ease; }
+.ro .cuenta { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ro .cuenta .n { width: 150px; height: 150px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--acierto) 50%, #fff), var(--acierto) 70%); border: 5px solid #d6ffe6; box-shadow: 0 0 30px var(--acierto); }
+.ro .cuenta .n .bw { font-size: 90px; }
+.ro .cuenta small { font-size: 22px; letter-spacing: 3px; text-transform: uppercase; font-weight: 800; color: var(--texto); }
+.ro .cuenta .mini { font-size: 24px; font-weight: 700; color: color-mix(in srgb, var(--texto) 75%, transparent); }
+.ro .def { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 28px 40px; border-radius: 26px; background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--neon) 20%, var(--placa)), var(--placa) 70%); border: 4px solid var(--neon); box-shadow: 0 0 22px color-mix(in srgb, var(--neon) 70%, transparent), 0 20px 50px rgba(0,0,0,.6); transition: border-color .4s, box-shadow .4s; }
+.ro .def .tit { font-size: 30px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--oro); }
+.ro .def .tit b { font: 900 italic 1.6em var(--f-grande); color: #fff; margin-left: 8px; }
+.ro .def .txt { font-size: 42px; font-weight: 700; line-height: 1.25; color: var(--texto); transition: opacity .3s; }
+.ro .def .resp { font-size: 36px; font-weight: 900; color: #fff; align-self: flex-start; padding: 8px 30px; border-radius: 40px; background: var(--fallo); transform: scale(.6); opacity: 0; transition: all .5s cubic-bezier(.3,1.6,.5,1); }
+.ro .def .resp.on { transform: none; opacity: 1; }
+.ro .def.cambia .txt { opacity: 0; }
