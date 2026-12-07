@@ -31,6 +31,27 @@ P.ejecutar({ m: 'mod', a: 'letra', args: { l: 'z' } }); assert.strictEqual(out.a
 for (const l of 'RBOLCID') P.ejecutar({ m: 'mod', a: 'letra', args: { l } });
 assert.strictEqual(P.estado.mod.resuelto, true); assert.strictEqual(P.estado.marcador.puntos[0], 100);
 // ruleta (giro corto)
+// tablero
+({ pl, ep } = mk('tablero', [{ categoria: 'A', valor: 100 }, { categoria: 'A', valor: 200 }, { categoria: 'B', valor: 100 }], { restarFallo: true }));
+P = run(pl, ep);
+P.ejecutar({ m: 'mod', a: 'abrir', args: { i: 1 } }); assert.strictEqual(P.estado.mod.fase, 'pregunta');
+P.ejecutar({ m: 'mod', a: 'fallo' }); assert.deepStrictEqual(P.estado.marcador.puntos, [-200, 0]);
+P.ejecutar({ m: 'turno', j: 1 }); P.ejecutar({ m: 'mod', a: 'acierto' }); assert.deepStrictEqual(P.estado.marcador.puntos, [-200, 200]);
+P.ejecutar({ m: 'mod', a: 'cerrar' }); assert.deepStrictEqual(P.estado.mod.usadas, [1]);
+P.ejecutar({ m: 'mod', a: 'abrir', args: { i: 1 } }); assert.strictEqual(P.estado.mod.fase, 'tablero');
+// más o menos
+({ pl, ep } = mk('masomenos', [{ valor: 10 }, { valor: 20 }, { valor: 5 }, { valor: 5 }], { puntos: 50 }));
+P = run(pl, ep);
+P.ejecutar({ m: 'mod', a: 'mas' }); P.ejecutar({ m: 'mod', a: 'revelar' }); assert.strictEqual(P.estado.mod.ok, true); assert.strictEqual(P.estado.mod.racha, 1);
+P.ejecutar({ m: 'mod', a: 'siguiente' }); P.ejecutar({ m: 'mod', a: 'mas' }); P.ejecutar({ m: 'mod', a: 'revelar' }); assert.strictEqual(P.estado.mod.ok, false); assert.strictEqual(P.estado.mod.racha, 0);
+P.ejecutar({ m: 'mod', a: 'siguiente' }); P.ejecutar({ m: 'mod', a: 'menos' }); P.ejecutar({ m: 'mod', a: 'revelar' }); assert.strictEqual(P.estado.mod.ok, true);
+assert.deepStrictEqual(P.estado.marcador.puntos, [100, 0]); assert.strictEqual(P.estado.mod.mejor, 1);
+// foto que se revela
+({ pl, ep } = mk('revelado', [{ respuesta: 'x' }, { respuesta: 'y' }], { modo: 'casillas', filas: 2, columnas: 2, puntosInicio: 100, restaPaso: 20 }));
+P = run(pl, ep);
+for (let k = 0; k < 6; k++) P.ejecutar({ m: 'mod', a: 'descubrir' }); assert.strictEqual(P.estado.mod.paso, 4);
+P.ejecutar({ m: 'deshacer' }); P.ejecutar({ m: 'deshacer' }); P.ejecutar({ m: 'mod', a: 'resolver' });
+assert.deepStrictEqual(P.estado.marcador.puntos, [60, 0]);
 ({ pl, ep } = mk('ruleta', [{ texto: 'a', valor: '100' }, { texto: 'b', valor: '200' }, { texto: 'c', valor: '300' }, { texto: 'd', valor: '400' }], { duracion: 2, vueltas: 2, sumarPuntos: true }));
 P = run(pl, ep); out = [];
 P.ejecutar({ m: 'mod', a: 'girarA', args: { i: 2 } }); assert.ok(P.estado.mod.giro);

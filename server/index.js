@@ -15,7 +15,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -64,11 +64,12 @@ function contexto(par = partida) {
 const almacenFalso = { leerJSON: () => null, escribirJSON() {}, rutaPartida: () => '' };
 const demos = new Map(); // sesion -> { sb, plantilla }
 function clientesDemo(sesion) { return [...clientes].filter(c => c.rol === 'demo' && c.sesion === sesion && c.readyState === 1); }
-function crearDemo(ws, forzar) {
+function crearDemo(ws, forzar, reset) {
   const p = almacen.proyecto; const pl = p && p.plantillas.find(x => x.id === ws.demo);
   const enviar = m => clientesDemo(ws.sesion).forEach(c => c.send(m));
   let d = demos.get(ws.sesion);
   if (d && !forzar && d.plantilla === ws.demo && d.sb) { ws.send(JSON.stringify({ t: 'completo', ctx: contexto(d.sb), estado: d.sb.estado, acciones: d.sb.acciones(), ahora: Date.now(), demo: true })); return; }
+  const previo = d && d.sb && d.plantilla === ws.demo && !reset ? { estado: d.sb.estado, huella: d.sb.huella() } : null;
   if (d && d.sb) d.sb.cancelarTimers();
   if (!pl || !MODULOS[pl.modulo]) { demos.delete(ws.sesion); enviar(JSON.stringify({ t: 'completo', ctx: contexto(null), estado: null, acciones: [], ahora: Date.now() })); return; }
   const ep = (ws.demoEp && p.episodios.find(e => e.id === ws.demoEp && e.plantillaId === pl.id)) || p.episodios.find(e => e.plantillaId === pl.id) || {
@@ -77,6 +78,7 @@ function crearDemo(ws, forzar) {
     rotulos: { invitado: { nombre: 'Nombre del invitado', detalle: 'Invitado' }, presentador: { nombre: 'Presentador', detalle: 'Presenta' } }, crono: { segundos: 30 } };
   const sb = new Partida({ almacen: almacenFalso, episodio: ep, plantilla: pl,
     alEmitir: (estado, eventos) => enviar(JSON.stringify({ t: 'estado', estado, eventos, acciones: sb.acciones(), ahora: Date.now() })) });
+  if (previo) { if (sb.huella() === previo.huella) { sb.estado = previo.estado; sb.limpiarTransitorios(); } else sb.estado.diseno = previo.estado.diseno; } // al editar se conserva la prueba
   demos.set(ws.sesion, { sb, plantilla: pl.id });
   enviar(JSON.stringify({ t: 'completo', ctx: contexto(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true }));
 }
@@ -103,7 +105,7 @@ wss.on('connection', (ws, req) => {
   ws.on('message', data => {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) partida.ejecutar(m.a); }
-    else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true);
+    else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true, true);
     else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', ahora: Date.now() }));
     else if (m.t === 'info') { ws.info = m.info; difundirConexiones(); }
   });
@@ -171,6 +173,36 @@ function importarAntesODespues(texto) {
   return { plantilla: plantilla.id, episodio: episodio.id, fotos: items.length, sinImagen: items.filter(i => !i.imagen).length };
 }
 
+
+/* --------------------------- atajos HTTP (Stream Deck / Bitfocus Companion) --------------------------- */
+// GET /atajo/<orden>/<valor>...  — pensado para botones de «Generic HTTP» en Companion o cualquier mando que haga peticiones web.
+function atajo(partes, q, res) {
+  const [orden, v1, v2] = partes;
+  if (orden === 'estado' || !orden) {
+    const e = partida && partida.estado;
+    return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), mod: e.mod } : { episodio: null });
+  }
+  if (orden === 'cargar') { const ep = almacen.proyecto && almacen.proyecto.episodios.find(x => x.id === v1 || x.nombre === v1); if (!ep) return json(res, 404, { error: 'Episodio no encontrado' }); cargarPartida(ep.id); return json(res, 200, { ok: true }); }
+  if (!partida) return json(res, 409, { error: 'No hay episodio en directo' });
+  const e = partida.estado, alt = (val, actual) => val === 'alternar' || val === undefined ? !actual : val === 'on' || val === '1' || val === 'si';
+  let acc = null;
+  switch (orden) {
+    case 'mod': { const args = {}; for (const [k, v] of q) args[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v; acc = { m: 'mod', a: v1, args }; break; }
+    case 'presentar': case 'deshacer': case 'reiniciar': acc = { m: orden }; break;
+    case 'escena': acc = { m: 'escena', v: v1 }; break;
+    case 'diseno': acc = { m: 'diseno', v: v1 === 'alternar' ? (e.diseno === 'dividido' ? 'completo' : 'dividido') : v1 }; break;
+    case 'guias': case 'ensayo': acc = { m: orden, v: alt(v1, e[orden]) }; break;
+    case 'marcador': acc = { m: 'marcador', v: alt(v1, e.marcador.visible) }; break;
+    case 'turno': acc = { m: 'turno', j: Number(v1) }; break;
+    case 'puntos': acc = { m: 'puntos', j: Number(v1), delta: Number(v2) || 0 }; break;
+    case 'crono': acc = v1 === 'visible' ? { m: 'crono', a: 'visible', v: alt(v2, e.crono.visible) } : v1 === 'alternar' ? { m: 'crono', a: e.crono.corriendo ? 'pausar' : 'iniciar' } : { m: 'crono', a: v1, segundos: Number(v2) || undefined }; break;
+    case 'rotulo': acc = { m: 'rotulo', k: v1, visible: alt(v2, (e.rotulos[v1] || {}).visible !== false) }; break;
+    default: return json(res, 404, { error: 'Orden desconocida: ' + orden });
+  }
+  partida.ejecutar(acc);
+  return json(res, 200, { ok: true });
+}
+
 /* --------------------------- rutas --------------------------- */
 async function rutas(req, res) {
   const u = new URL(req.url, 'http://localhost'); const ruta = decodeURIComponent(u.pathname);
@@ -182,6 +214,7 @@ async function rutas(req, res) {
     if (ruta.startsWith('/salida')) return enviarArchivo(req, res, path.join(WEB, 'salida.html'));
     if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
     if (ruta.startsWith('/recursos/')) { if (!almacen.actual) { res.writeHead(404); return res.end(); } return enviarArchivo(req, res, almacen.rutaRecurso(ruta.slice(10)), true); }
+    if (ruta.startsWith('/atajo/')) return atajo(ruta.slice(7).split('/').filter(Boolean), u.searchParams, res);
     if (!ruta.startsWith('/api/')) { res.writeHead(404); return res.end('No encontrado'); }
 
     // API

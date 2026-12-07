@@ -236,6 +236,147 @@ const MODULOS = {
       else if (a === 'reiniciar') { s.usadas = []; s.resuelto = false; }
       return { estado: s, eventos: ev };
     }
+  },
+
+  /* ------------------------------------------------------------------ */
+  tablero: {
+    nombre: 'Tablero de categorías',
+    descripcion: 'Tablero con columnas de categorías y casillas de valor. Se abre una casilla, sale la pregunta, después la respuesta, y se suman o restan los puntos.',
+    como: 'Jeopardy! / Pasapalabra por categorías',
+    campos: [
+      { k: 'categoria', label: 'Categoría', tipo: 'texto' },
+      { k: 'valor', label: 'Valor', tipo: 'numero' },
+      { k: 'pregunta', label: 'Pregunta / pista', tipo: 'texto' },
+      { k: 'respuesta', label: 'Respuesta', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen (opcional)', tipo: 'imagen' }
+    ],
+    ayudaContenido: 'Una fila por casilla. Las filas con la misma categoría forman una columna, en el orden en que las escribas (de menos a más valor).',
+    reglas: [
+      { k: 'restarFallo', label: 'Restar el valor al fallar', tipo: 'bool', def: true },
+      { k: 'prefijo', label: 'Texto delante del valor (p. ej. €)', tipo: 'texto', def: '' },
+      { k: 'sufijo', label: 'Texto detrás del valor', tipo: 'texto', def: '' }
+    ],
+    eventos: { abrir: 'Se abre una casilla', respuesta: 'Se muestra la respuesta', acierto: 'Acierto', fallo: 'Fallo', cerrar: 'Vuelta al tablero' },
+    sonidos: { abrir: 'synth:whoosh', respuesta: 'synth:brillo', acierto: 'synth:fanfarria', fallo: 'synth:error', cerrar: 'synth:apagado', suspense: 'synth:redoble' },
+    init() { return { abierta: null, fase: 'tablero', usadas: [], resultado: null }; },
+    acciones(st) {
+      const ab = st.fase !== 'tablero';
+      return [
+        { id: 'mostrarRespuesta', label: 'Mostrar respuesta', estilo: 'rosa', activo: st.fase === 'pregunta' },
+        { id: 'acierto', label: '✓ Acierto', estilo: 'oro', activo: ab && st.resultado !== 'ok' },
+        { id: 'fallo', label: '✗ Fallo', activo: ab && st.resultado !== 'ok' },
+        { id: 'cerrar', label: 'Volver al tablero', activo: ab }
+      ];
+    },
+    porItem: [{ id: 'abrir', label: 'Abrir', estilo: 'rosa' }],
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], it = items[s.abierta] || {}, v = Number(it.valor) || 0;
+      if (a === 'abrir') { const i = Number(args.i); if (s.fase !== 'tablero' || !items[i] || s.usadas.includes(i)) return { estado: s, eventos: ev }; s.abierta = i; s.fase = 'pregunta'; s.resultado = null; ev.push({ tipo: 'abrir', i }); }
+      else if (a === 'mostrarRespuesta') { if (s.fase !== 'pregunta') return { estado: s, eventos: ev }; s.fase = 'respuesta'; ev.push({ tipo: 'respuesta' }); }
+      else if (a === 'acierto') { if (s.fase === 'tablero') return { estado: s, eventos: ev }; s.resultado = 'ok'; s.fase = 'respuesta'; ev.push({ tipo: 'acierto' }); if (v) ev.push({ tipo: '_puntosTurno', delta: v }); }
+      else if (a === 'fallo') { if (s.fase === 'tablero') return { estado: s, eventos: ev }; s.resultado = 'mal'; ev.push({ tipo: 'fallo' }); if (v && ctx.reglas.restarFallo) ev.push({ tipo: '_puntosTurno', delta: -v }); }
+      else if (a === 'cerrar') { if (s.fase === 'tablero') return { estado: s, eventos: ev }; if (!s.usadas.includes(s.abierta)) s.usadas.push(s.abierta); s.abierta = null; s.fase = 'tablero'; s.resultado = null; ev.push({ tipo: 'cerrar' }); }
+      else if (a === 'devolver') { const i = Number(args.i); s.usadas = s.usadas.filter(x => x !== i); }
+      else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  masomenos: {
+    nombre: 'Más o menos',
+    descripcion: 'Se muestra un dato con su cifra y el siguiente sin cifra. El concursante dice si es más o menos; se revela con un contador. Se puede encadenar una racha.',
+    como: 'Higher or Lower / ¿Más o menos?',
+    campos: [
+      { k: 'texto', label: 'Elemento', tipo: 'texto' },
+      { k: 'valor', label: 'Cifra', tipo: 'numero' },
+      { k: 'unidad', label: 'Unidad (km, €, seguidores…)', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen (opcional)', tipo: 'imagen' }
+    ],
+    ayudaContenido: 'Una fila por elemento, en el orden en que se jugarán. Cada uno se compara con el anterior. Si las cifras son iguales, vale cualquier respuesta.',
+    reglas: [
+      { k: 'puntos', label: 'Puntos por acierto (al jugador con turno)', tipo: 'numero', def: 0 },
+      { k: 'decimales', label: 'Decimales a mostrar', tipo: 'numero', def: 0 },
+      { k: 'textoMas', label: 'Texto del botón «más»', tipo: 'texto', def: 'MÁS' },
+      { k: 'textoMenos', label: 'Texto del botón «menos»', tipo: 'texto', def: 'MENOS' }
+    ],
+    eventos: { apuesta: 'El concursante elige', acierto: 'Acierto', fallo: 'Fallo', cambio: 'Siguiente pareja' },
+    sonidos: { apuesta: 'synth:encendido', acierto: 'synth:fanfarria', fallo: 'synth:error', cambio: 'synth:whoosh', suspense: 'synth:redoble', contador: 'synth:tic' },
+    init() { return { idx: 1, fase: 'esperando', apuesta: null, ok: null, racha: 0, mejor: 0 }; },
+    acciones(st, c, r) {
+      const n = (c.items || []).length, esp = st.fase === 'esperando';
+      return [
+        { id: 'mas', label: '▲ ' + (r.textoMas || 'MÁS'), estilo: st.apuesta === 'mas' ? 'oro' : 'rosa', activo: esp && n > 1 },
+        { id: 'menos', label: '▼ ' + (r.textoMenos || 'MENOS'), estilo: st.apuesta === 'menos' ? 'oro' : 'rosa', activo: esp && n > 1 },
+        { id: 'revelar', label: 'Revelar cifra', estilo: 'oro', activo: esp && !!st.apuesta },
+        { id: 'siguiente', label: 'Siguiente ▶', activo: st.fase === 'revelado' && st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [];
+      if ((a === 'mas' || a === 'menos') && s.fase === 'esperando') { s.apuesta = a; ev.push({ tipo: 'apuesta', v: a }); }
+      else if (a === 'revelar' && s.fase === 'esperando' && s.apuesta && items[s.idx]) {
+        const ant = Number(items[s.idx - 1].valor) || 0, act = Number(items[s.idx].valor) || 0;
+        s.ok = act === ant || (s.apuesta === 'mas' ? act > ant : act < ant); s.fase = 'revelado';
+        if (s.ok) { s.racha++; s.mejor = Math.max(s.mejor, s.racha); ev.push({ tipo: 'acierto', racha: s.racha }); if (Number(ctx.reglas.puntos)) ev.push({ tipo: '_puntosTurno', delta: Number(ctx.reglas.puntos) }); }
+        else { s.racha = 0; ev.push({ tipo: 'fallo' }); }
+      }
+      else if (a === 'siguiente' && s.fase === 'revelado' && s.idx < items.length - 1) { s.idx++; s.fase = 'esperando'; s.apuesta = null; s.ok = null; ev.push({ tipo: 'cambio', idx: s.idx }); }
+      else if (a === 'anterior' && s.idx > 1) { s.idx--; s.fase = 'esperando'; s.apuesta = null; s.ok = null; ev.push({ tipo: 'cambio', idx: s.idx }); }
+      else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  revelado: {
+    nombre: 'Foto que se revela',
+    descripcion: 'Una imagen tapada que se va descubriendo por partes (casillas, pixelado o desenfoque). Cuanto antes se acierta, más puntos.',
+    como: '¿Quién es? / ¿Qué es esto?',
+    campos: [
+      { k: 'imagen', label: 'Imagen', tipo: 'imagen' },
+      { k: 'respuesta', label: 'Respuesta', tipo: 'texto' },
+      { k: 'pista', label: 'Pista (opcional)', tipo: 'texto' }
+    ],
+    ayudaContenido: 'Una fila por imagen. La respuesta solo sale en pantalla al resolver.',
+    reglas: [
+      { k: 'modo', label: 'Cómo se descubre', tipo: 'select', opciones: [['casillas', 'Casillas que se levantan'], ['pixelado', 'Pixelado que se afina'], ['desenfoque', 'Desenfoque que se aclara']], def: 'casillas' },
+      { k: 'filas', label: 'Casillas: filas', tipo: 'numero', def: 4 },
+      { k: 'columnas', label: 'Casillas: columnas', tipo: 'numero', def: 5 },
+      { k: 'pasos', label: 'Pixelado/desenfoque: número de pasos', tipo: 'numero', def: 8 },
+      { k: 'puntosInicio', label: 'Puntos si se acierta sin descubrir nada', tipo: 'numero', def: 0 },
+      { k: 'restaPaso', label: 'Puntos que se pierden por cada paso', tipo: 'numero', def: 0 },
+      { k: 'mostrarPista', label: 'Mostrar la pista en pantalla', tipo: 'bool', def: true }
+    ],
+    eventos: { descubre: 'Se descubre una parte', resuelto: 'Se resuelve', fallo: 'Respuesta fallada', cambio: 'Cambio de imagen' },
+    sonidos: { descubre: 'synth:brillo', resuelto: 'synth:fanfarria', fallo: 'synth:error', cambio: 'synth:whoosh' },
+    init() { return { idx: 0, paso: 0, resuelto: false }; },
+    totalPasos(r) { return r.modo === 'casillas' ? Math.max(1, (Number(r.filas) || 4) * (Number(r.columnas) || 5)) : Math.max(2, Number(r.pasos) || 8); },
+    acciones(st, c, r) {
+      const n = (c.items || []).length, tot = this.totalPasos(r);
+      return [
+        { id: 'anterior', label: '◀ Anterior', activo: st.idx > 0 },
+        { id: 'descubrir', label: `Descubrir (${st.paso}/${tot})`, estilo: 'rosa', activo: !st.resuelto && st.paso < tot },
+        { id: 'resolver', label: 'Resolver', estilo: 'oro', activo: !st.resuelto },
+        { id: 'fallo', label: '✗ Fallo', activo: !st.resuelto },
+        { id: 'siguiente', label: 'Siguiente ▶', activo: st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], tot = this.totalPasos(ctx.reglas);
+      const go = i => { if (i < 0 || i >= items.length) return; s.idx = i; s.paso = 0; s.resuelto = false; ev.push({ tipo: 'cambio', idx: i }); };
+      if (a === 'descubrir' && !s.resuelto && s.paso < tot) { s.paso++; ev.push({ tipo: 'descubre', paso: s.paso }); }
+      else if (a === 'resolver' && !s.resuelto) {
+        s.resuelto = true; ev.push({ tipo: 'resuelto' });
+        const pts = Math.max(0, (Number(ctx.reglas.puntosInicio) || 0) - s.paso * (Number(ctx.reglas.restaPaso) || 0));
+        if (pts) ev.push({ tipo: '_puntosTurno', delta: pts });
+      }
+      else if (a === 'fallo' && !s.resuelto) ev.push({ tipo: 'fallo' });
+      else if (a === 'siguiente') go(s.idx + 1);
+      else if (a === 'anterior') go(s.idx - 1);
+      else if (a === 'reiniciar') { s.paso = 0; s.resuelto = false; }
+      return { estado: s, eventos: ev };
+    }
   }
 };
 
@@ -253,6 +394,12 @@ const EJEMPLOS = {
   preguntas: { items: [
     { pregunta: '¿En qué ciudad se celebraron los Juegos de Invierno de 2026?', a: 'Milán y Cortina', b: 'Oslo', c: 'Sapporo', d: 'Vancouver', correcta: 'a', imagen: '' },
     { pregunta: '¿Cuántos países organizaron el Mundial de fútbol de 2026?', a: 'Uno', b: 'Dos', c: 'Tres', d: 'Cuatro', correcta: 'c', imagen: '' }] },
+  tablero: { items: [['Música', 'Autor de «La Bachata» (2022)', 'Manuel Turizo'], ['Música', 'Festival que se celebra en el Parc del Fòrum', 'Primavera Sound'], ['Música', 'Instrumento de la cobla con lengüeta doble', 'La tenora'],
+    ['Deporte', 'Club de balonmano de Cerdanyola', 'CH Cerdanyola'], ['Deporte', 'Sede de la final del Mundial 2026', 'Nueva York / Nueva Jersey'], ['Deporte', 'Ciudad de los JJOO de invierno 2026', 'Milán-Cortina'],
+    ['Tele', 'Programa que estás viendo', 'Descubriendo Leyendas'], ['Tele', 'Sección de ordenar fotos', 'Antes o después'], ['Tele', 'Plataforma de vídeo de Google', 'YouTube']]
+    .map(([c, p, r], i) => ({ categoria: c, valor: (i % 3 + 1) * 100, pregunta: p, respuesta: r, imagen: '' })) },
+  masomenos: { items: [['Altura de la Sagrada Família', 172.5, 'm'], ['Altura del Tibidabo', 512, 'm'], ['Altura de la Torre Glòries', 144, 'm'], ['Altura del Montseny (Turó de l’Home)', 1706, 'm'], ['Altura de la Pica d’Estats', 3143, 'm']].map(([t, v, u]) => ({ texto: t, valor: v, unidad: u, imagen: '' })) },
+  revelado: { items: [{ imagen: '', respuesta: 'La Sagrada Família', pista: 'Monumento' }, { imagen: '', respuesta: 'El Camp Nou', pista: 'Estadio' }] },
   letras: { items: [{ frase: 'Descubriendo leyendas', pista: 'El programa', categoria: 'Televisión' }, { frase: 'Antes o después', pista: 'Una sección', categoria: 'Concursos' }] }
 };
 

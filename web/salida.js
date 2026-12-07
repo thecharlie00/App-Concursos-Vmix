@@ -2,10 +2,11 @@
 (function () {
   'use strict';
   const { esc } = EC;
+  const $$ = (q, r = document) => [...r.querySelectorAll(q)];
   const Q = new URLSearchParams(location.search);
   const NOMBRE_SALIDA = (location.pathname.split('/')[2] || 'principal');
   const CAPA = NOMBRE_SALIDA === 'capa';                     // sin fondo, para overlay
-  const PREVIEW = Q.get('preview') === '1', DEMO = Q.get('demo') || '';
+  const PREVIEW = Q.get('preview') === '1', DEMO = Q.get('demo') || '', EDITAR = Q.get('editar') === '1';
   const W = 1920, H = 1080;
   const snd = EC.Sonidos(); if (Q.get('mute') === '1') snd.mudo(true);
 
@@ -31,7 +32,8 @@
     return [255, 0, 255, 1]; }
   function resolverCss(txt, vars) {
     const val = s => { s = s.trim(); const v = /^var\((--[\w-]+)\)$/.exec(s); return v ? (vars[v[1]] || '#ff00ff') : s; };
-    return txt.replace(/color-mix\(in srgb,\s*([^,]+?)(?:\s+(\d+)%)?\s*,\s*([^,]+?)(?:\s+(\d+)%)?\s*\)/g, (_, a, pa, b, pb) => {
+    const OP = '(var\\(--[\\w-]+\\)|#[0-9a-fA-F]{3,6}|[a-z]+)';
+    return txt.replace(new RegExp(`color-mix\\(in srgb,\\s*${OP}(?:\\s+(\\d+)%)?\\s*,\\s*${OP}(?:\\s+(\\d+)%)?\\s*\\)`, 'g'), (_, a, pa, b, pb) => {
       let wa = pa != null ? +pa : null, wb = pb != null ? +pb : null;
       if (wa == null && wb == null) { wa = 50; wb = 50; } else if (wa == null) wa = 100 - wb; else if (wb == null) wb = 100 - wa;
       const tot = wa + wb, A = hex2rgb(val(a)), B = hex2rgb(val(b)), fa = wa / tot, fb = wb / tot, alpha = Math.min(1, tot / 100);
@@ -361,6 +363,201 @@
     }
   };
 
+  /* ---------- Tablero de categorías ---------- */
+  const fmtNum = (v, dec) => Number(v || 0).toLocaleString('es-ES', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+  RENDER.tablero = {
+    build(Z, reg, ctx, st) {
+      const items = ctx.episodio.contenido.items || []; this.Z = Z; this.reg = reg; this.carta = null; this.cartaIdx = null; this.cells = {};
+      if (!items.length) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin casillas</span></div>'; this.vacio = true; return; }
+      this.vacio = false;
+      const cats = [], col = {};
+      items.forEach((it, i) => { const c = (it.categoria || '—').trim(); if (!(c in col)) { col[c] = cats.length; cats.push({ n: c, items: [] }); } cats[col[c]].items.push(i); });
+      const nc = cats.length, nr = Math.max(...cats.map(c => c.items.length)), gap = curL === 'dividido' ? 10 : 16;
+      const hh = Math.min(curL === 'dividido' ? 80 : 110, reg.h * .17), cw = (reg.w - gap * (nc - 1)) / nc, ch = Math.min(150, (reg.h - hh - gap * nr) / nr);
+      const totalH = hh + nr * (ch + gap), y0 = reg.y + (reg.h - totalH) / 2, r = ctx.reglas;
+      let html = '', k = 0;
+      cats.forEach((c, ci) => {
+        const x = reg.x + ci * (cw + gap), fs = Math.max(16, Math.min(34, cw / Math.max(6, c.n.length) * 1.5));
+        html += `<div class="cab ent" style="left:${x}px;top:${y0}px;width:${cw}px;height:${hh}px;font-size:${fs.toFixed(0)}px;--i:${ci}">${esc(c.n)}</div>`;
+        c.items.forEach((i, ri) => { const v = items[i].valor; html += `<div class="cel ent" data-i="${i}" style="left:${x}px;top:${y0 + hh + gap + ri * (ch + gap)}px;width:${cw}px;height:${ch}px;font-size:${Math.min(ch * .5, cw * .26).toFixed(0)}px;--i:${nc + k++}">${bigText((r.prefijo || '') + fmtNum(v) + (r.sufijo || ''))}</div>`; });
+      });
+      Z.innerHTML = `<div class="tb">${html}</div>`;
+      $$('.cel', Z).forEach(el => this.cells[el.dataset.i] = el);
+    },
+    abrirCarta(i, anim) {
+      const it = CTX.episodio.contenido.items[i] || {}, reg = this.reg, r = CTX.reglas, img = recursoUrl(it.imagen);
+      const fw = reg.w - (curL === 'dividido' ? 20 : 160), fh = reg.h - 20, fx = reg.x + (reg.w - fw) / 2, fy = reg.y + 10;
+      const c = document.createElement('div'); c.className = 'tbc';
+      Object.assign(c.style, { left: fx + 'px', top: fy + 'px', width: fw + 'px', height: fh + 'px' });
+      c.innerHTML = `<div class="cat">${esc(it.categoria || '')} · ${bigText((r.prefijo || '') + fmtNum(it.valor) + (r.sufijo || ''))}</div>${img ? `<img src="${esc(img)}">` : ''}<div class="pq2" style="font-size:${curL === 'dividido' ? 38 : 52}px">${esc(it.pregunta || '')}</div><div class="resp">${esc(it.respuesta || '')}</div>`;
+      c.querySelector('.cat .bw').style.fontSize = '1.3em';
+      this.Z.appendChild(c); this.carta = c; this.cartaIdx = i;
+      const cel = this.cells[i];
+      if (anim && cel) {
+        const cx = parseFloat(cel.style.left), cy = parseFloat(cel.style.top);
+        c.style.transition = 'none'; c.style.transform = `translate(${cx - fx}px,${cy - fy}px) scale(${cel.offsetWidth / fw},${cel.offsetHeight / fh})`; c.style.opacity = '.4';
+        reflow(c); c.style.transition = ''; c.style.transform = 'none'; c.style.opacity = '1';
+      }
+    },
+    cerrarCarta(anim) {
+      const c = this.carta, cel = this.cells[this.cartaIdx]; this.carta = null; this.cartaIdx = null; if (!c) return;
+      if (anim && cel) { const fx = parseFloat(c.style.left), fy = parseFloat(c.style.top); c.style.transform = `translate(${parseFloat(cel.style.left) - fx}px,${parseFloat(cel.style.top) - fy}px) scale(${cel.offsetWidth / c.offsetWidth},${cel.offsetHeight / c.offsetHeight})`; c.style.opacity = '0'; fx2(() => c.remove(), 750); }
+      else c.remove();
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod;
+      Object.entries(this.cells).forEach(([i, el]) => { el.classList.toggle('usada', m.usadas.includes(+i)); el.classList.toggle('abierta', m.abierta === +i); });
+      if (m.fase === 'tablero') { if (this.carta) this.cerrarCarta(anim); }
+      else {
+        if (this.carta && this.cartaIdx !== m.abierta) this.cerrarCarta(false);
+        if (!this.carta) this.abrirCarta(m.abierta, anim);
+        const c = this.carta; c.querySelector('.resp').classList.toggle('on', m.fase === 'respuesta');
+        c.classList.toggle('ok', m.resultado === 'ok'); c.classList.toggle('mal', m.resultado === 'mal');
+      }
+      if (anim) ev.forEach(e => {
+        if (['abrir', 'respuesta', 'cerrar'].includes(e.tipo)) tocar(e.tipo);
+        if (e.tipo === 'acierto') { tocar('acierto'); confetti(); if (this.carta) sparkle(world, this.reg.x + 200, this.reg.y + 100, this.reg.w - 400, this.reg.h - 200, 16); }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+      });
+      suspense(anim && m.fase === 'pregunta'); if (m.fase !== 'pregunta') suspense(false);
+    }
+  };
+  const fx2 = (fn, ms) => setTimeout(fn, ms);
+
+  /* ---------- Más o menos ---------- */
+  RENDER.masomenos = {
+    build(Z, reg, ctx, st) {
+      this.Z = Z; this.reg = reg; this.idx = -1; this.prevM = null;
+      const items = ctx.episodio.contenido.items || [];
+      if (items.length < 2) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Hacen falta 2 elementos</span></div>'; this.vacio = true; return; }
+      this.vacio = false;
+      const div = curL === 'dividido', vs = div ? 110 : 150, cw = Math.min(div ? 360 : 600, (reg.w - vs - 60) / 2), ch = reg.h - (div ? 110 : 130), cx = reg.x + reg.w / 2;
+      this.L = { cw, ch, xl: cx - vs / 2 - 30 - cw, xr: cx + vs / 2 + 30, y: reg.y, vs, cx };
+      Z.innerHTML = `<div class="mm"><div class="vs ent" style="left:${cx - vs / 2}px;top:${reg.y + ch / 2 - vs / 2}px;width:${vs}px;height:${vs}px">${bigText('VS')}</div>
+        <div class="bots ent" style="left:${this.L.xr}px;top:${reg.y + ch + 22}px;width:${cw}px"><div class="bot" data-v="mas">▲ ${esc(ctx.reglas.textoMas || 'MÁS')}</div><div class="bot" data-v="menos">▼ ${esc(ctx.reglas.textoMenos || 'MENOS')}</div></div>
+        <div class="racha ent" style="left:${this.L.xl}px;top:${reg.y + ch + 30}px;width:${cw}px"></div></div>`;
+      this.mm = Z.querySelector('.mm');
+      if (div) { this.mm.querySelector('.vs .bw').style.fontSize = '46px'; $$('.bot', this.mm).forEach(b => { b.style.fontSize = '28px'; b.style.padding = '10px 24px'; }); }
+    },
+    tarjeta(i, x, mostrar) {
+      const it = CTX.episodio.contenido.items[i] || {}, img = recursoUrl(it.imagen), L = this.L, div = curL === 'dividido';
+      const t = document.createElement('div'); t.className = 'tarj';
+      Object.assign(t.style, { left: x + 'px', top: L.y + 'px', width: L.cw + 'px', height: L.ch + 'px' });
+      t.innerHTML = `<div class="img${img ? '' : ' noimg'}" style="${img ? `background-image:url('${esc(img)}')` : ''}"></div><div class="txt" style="${div ? 'font-size:28px' : ''}">${esc(it.texto || '')}</div><div class="cif"></div>`;
+      t.dataset.i = i; this.mm.appendChild(t); this.cifra(t, mostrar ? it.valor : null); return t;
+    },
+    cifra(t, v) {
+      const it = CTX.episodio.contenido.items[t.dataset.i] || {}, c = t.querySelector('.cif'), dec = Number(CTX.reglas.decimales) || 0;
+      c.innerHTML = v === null ? bigText('?') : bigText(fmtNum(v, dec)) + (it.unidad ? `<span class="u">${esc(it.unidad)}</span>` : '');
+      const bw = c.querySelector('.bw'), u = c.querySelector('.u'), anch = () => bw.offsetWidth + (u ? u.offsetWidth + 12 : 0); let fs = curL === 'dividido' ? 64 : 88; bw.style.fontSize = fs + 'px'; while (bw.offsetWidth && anch() > this.L.cw - 50 && fs > 30) { fs -= 4; bw.style.fontSize = fs + 'px'; }
+    },
+    contar(t, hasta, alAcabar) {
+      const d = 1600, t0 = performance.now(), dec = Number(CTX.reglas.decimales) || 0; let ult = -1;
+      const paso = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3), v = hasta * e; this.cifra(t, Number(v.toFixed(dec)));
+        const tick = Math.floor(k * 14); if (tick !== ult && k < 1) { ult = tick; tocar('contador', { k: tick % 6 }); }
+        if (k < 1) requestAnimationFrame(paso); else alAcabar(); };
+      requestAnimationFrame(paso);
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod, items = CTX.episodio.contenido.items, L = this.L;
+      if (m.idx !== this.idx) {
+        if (anim && m.idx === this.idx + 1 && this.izq && this.der) {
+          const viejo = this.izq; viejo.classList.add('sale'); fx2(() => viejo.remove(), 800);
+          this.izq = this.der; this.izq.classList.remove('ok', 'mal'); const se0 = this.izq.querySelector('.sello'); if (se0) se0.remove(); this.izq.style.left = L.xl + 'px';
+          this.der = this.tarjeta(m.idx, L.xr, false); this.der.classList.add('entra'); reflow(this.der); this.der.classList.remove('entra');
+        } else {
+          $$('.tarj', this.mm).forEach(t => t.remove());
+          this.izq = this.tarjeta(m.idx - 1, L.xl, true); this.der = this.tarjeta(m.idx, L.xr, m.fase === 'revelado');
+          if (anim) [this.izq, this.der].forEach((t, k) => { t.classList.add('entra'); reflow(t); fx2(() => t.classList.remove('entra'), k * 150); });
+        }
+        this.idx = m.idx;
+      }
+      const resultado = () => { this.der.classList.toggle('ok', m.ok === true); this.der.classList.toggle('mal', m.ok === false);
+        let se = this.der.querySelector('.sello'); if (!se) { se = document.createElement('div'); se.className = 'sello'; this.der.appendChild(se); }
+        se.textContent = m.ok ? '✓' : '✗'; se.classList.toggle('mal', !m.ok); };
+      const revelaAhora = anim && ev.some(e => e.tipo === 'acierto' || e.tipo === 'fallo');
+      if (m.fase === 'revelado' && revelaAhora) {
+        suspense(false);
+        this.contar(this.der, Number(items[m.idx].valor) || 0, () => { resultado(); this.cifra(this.der, items[m.idx].valor);
+          if (m.ok) { tocar('acierto'); confetti(); sparkle(world, L.xr, L.y + L.ch - 160, L.cw, 140, 14); } else { tocar('fallo'); shake(); } });
+      } else if (m.fase === 'revelado') { this.cifra(this.der, items[m.idx].valor); resultado(); }
+      else { this.cifra(this.der, null); this.der.classList.remove('ok', 'mal'); const se = this.der.querySelector('.sello'); if (se) se.remove(); }
+      $$('.bot', this.mm).forEach(b => { b.classList.toggle('on', m.apuesta === b.dataset.v); b.classList.toggle('off', !!m.apuesta && m.apuesta !== b.dataset.v); });
+      this.mm.querySelector('.racha').innerHTML = m.racha || m.mejor ? `Racha <b>${m.racha}</b>${m.mejor > m.racha ? ` · mejor ${m.mejor}` : ''}` : '';
+      if (anim) ev.forEach(e => { if (e.tipo === 'apuesta') tocar('apuesta'); if (e.tipo === 'cambio') tocar('cambio'); });
+      if (m.fase === 'esperando') suspense(anim && !!m.apuesta);
+    }
+  };
+
+  /* ---------- Foto que se revela ---------- */
+  RENDER.revelado = {
+    build(Z, reg, ctx, st) {
+      this.Z = Z; this.reg = reg; this.idx = -1;
+      if (!(ctx.episodio.contenido.items || []).length) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin imágenes</span></div>'; this.vacio = true; return; }
+      this.vacio = false;
+      const conPista = ctx.reglas.mostrarPista !== false, fh = reg.h - (conPista ? 150 : 110), fw = Math.min(reg.w - 20, fh * 1.6), h2 = Math.min(fh, fw / 1.6);
+      this.F = { w: fw, h: h2 };
+      Z.innerHTML = `<div class="rv ent" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px"><div class="marco" style="width:${fw}px;height:${h2}px"></div><div class="hex resp"></div><div class="pista"></div></div>`;
+      this.rv = Z.querySelector('.rv'); this.marco = Z.querySelector('.marco');
+    },
+    total() { const r = CTX.reglas; return r.modo === 'casillas' ? Math.max(1, (Number(r.filas) || 4) * (Number(r.columnas) || 5)) : Math.max(2, Number(r.pasos) || 8); },
+    pintar(i) {
+      const it = CTX.episodio.contenido.items[i] || {}, url = recursoUrl(it.imagen), r = CTX.reglas, modo = r.modo || 'casillas', F = this.F;
+      this.modo = modo; this.idx = i; this.pasoPintado = -1;
+      let h = url ? `<img src="${esc(url)}" ${modo === 'pixelado' ? 'style="opacity:0"' : ''}>` : '<div class="sin">Sin imagen</div>';
+      if (modo === 'pixelado') h += '<canvas></canvas>';
+      if (modo === 'casillas') {
+        const fi = Math.max(1, Number(r.filas) || 4), co = Math.max(1, Number(r.columnas) || 5), tw = F.w / co, th = F.h / fi;
+        for (let y = 0; y < fi; y++) for (let x = 0; x < co; x++) h += `<div class="tapa" data-k="${y * co + x}" style="left:${x * tw}px;top:${y * th}px;width:${tw}px;height:${th}px;transition-delay:0ms"><span style="font-size:${Math.min(tw, th) * .4}px">${y * co + x + 1}</span></div>`;
+        const rnd = mulberry32(i * 17 + 3), ord = [...Array(fi * co).keys()]; for (let k = ord.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1));[ord[k], ord[j]] = [ord[j], ord[k]]; } this.orden = ord;
+      }
+      if (Number(r.puntosInicio) > 0) h += '<div class="vale"></div>';
+      this.marco.innerHTML = h;
+      this.img = this.marco.querySelector('img'); this.cv = this.marco.querySelector('canvas');
+      if (this.cv) { this.cv.width = F.w; this.cv.height = F.h; if (this.img) this.img.onload = () => { this.pasoPintado = -1; this.dibujar(this.ultimo || 0, false); }; }
+      const pz = this.rv.querySelector('.pista'); pz.textContent = r.mostrarPista !== false ? (it.pista || '') : ''; pz.className = 'pista script';
+      const rs = this.rv.querySelector('.resp'); rs.textContent = it.respuesta || ''; rs.classList.remove('on');
+    },
+    dibujar(paso, resuelto) {
+      this.ultimo = paso; const tot = this.total(), F = this.F;
+      if (this.modo === 'desenfoque' && this.img) this.img.style.filter = resuelto ? 'none' : `blur(${(46 * Math.pow(1 - paso / tot, 1.4) + 2).toFixed(1)}px) saturate(${(.4 + .6 * paso / tot).toFixed(2)})`;
+      if (this.modo === 'pixelado' && this.cv) {
+        if (resuelto) { this.cv.style.transition = 'opacity .8s'; this.cv.style.opacity = '0'; if (this.img) { this.img.style.transition = 'opacity .8s'; this.img.style.opacity = '1'; } return; }
+        this.cv.style.opacity = '1'; if (this.img) this.img.style.opacity = '0';
+        const g = this.cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, F.w, F.h);
+        if (!this.img || !this.img.complete || !this.img.naturalWidth) return;
+        const bloques = Math.round(5 * Math.pow(36, paso / tot)), bw = Math.max(1, bloques), bh = Math.max(1, Math.round(bw * F.h / F.w));
+        const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = bh; const tg = tmp.getContext('2d');
+        const iw = this.img.naturalWidth, ih = this.img.naturalHeight, s = Math.max(F.w / iw, F.h / ih), sw = F.w / s, sh = F.h / s;
+        tg.drawImage(this.img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, bw, bh);
+        g.imageSmoothingEnabled = false; g.drawImage(tmp, 0, 0, bw, bh, 0, 0, F.w, F.h);
+      }
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod, r = CTX.reglas;
+      if (m.idx !== this.idx) this.pintar(m.idx);
+      const tot = this.total(), resuelto = m.resuelto;
+      if (this.modo === 'casillas') {
+        const abiertas = new Set(resuelto ? this.orden : this.orden.slice(0, m.paso)); let k = 0;
+        $$('.tapa', this.marco).forEach(t => { const fuera = abiertas.has(+t.dataset.k), antes = t.classList.contains('fuera');
+          t.style.transitionDelay = anim && fuera && !antes && resuelto ? (k++ * 45) + 'ms' : '0ms'; t.classList.toggle('fuera', fuera);
+          if (anim && fuera && !antes && !resuelto) sparkle(this.marco, t.offsetLeft, t.offsetTop, t.offsetWidth, t.offsetHeight, 5); });
+      } else this.dibujar(m.paso, resuelto);
+      const vale = this.marco.querySelector('.vale');
+      if (vale) { vale.style.display = resuelto ? 'none' : ''; vale.innerHTML = bigText(String(Math.max(0, (Number(r.puntosInicio) || 0) - m.paso * (Number(r.restaPaso) || 0)))); }
+      this.rv.querySelector('.resp').classList.toggle('on', resuelto);
+      if (anim) ev.forEach(e => {
+        if (e.tipo === 'descubre') tocar('descubre', { k: m.paso % 6 });
+        if (e.tipo === 'cambio') tocar('cambio');
+        if (e.tipo === 'resuelto') { fx2(() => { tocar('resuelto'); confetti(); }, this.modo === 'casillas' ? 500 : 300); }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+      });
+    }
+  };
+
   /* ---------------- marcador y cronómetro ---------------- */
   let marcEl = null, cronoEl = null, cronoRaf = null, puntosMostrados = [];
   function construirMarcador() {
@@ -370,7 +567,7 @@
     world.appendChild(marcEl); puntosMostrados = js.map(() => null);
   }
   function actualizarMarcador(st, anim) {
-    if (!marcEl) return; marcEl.classList.toggle('oculto-x', !st.marcador.visible);
+    if (!marcEl) return; marcEl.classList.toggle('oculto-x', !st.marcador.visible && !EDITAR);
     [...marcEl.children].forEach((el, i) => {
       el.classList.toggle('turno', st.marcador.turno === i);
       const v = st.marcador.puntos[i] || 0, a = puntosMostrados[i];
@@ -388,7 +585,7 @@
     world.appendChild(cronoEl);
   }
   function actualizarCrono(st) {
-    if (!cronoEl) return; const c = st.crono; cronoEl.classList.toggle('oculto-x', !c.visible);
+    if (!cronoEl) return; const c = st.crono; cronoEl.classList.toggle('oculto-x', !c.visible && !EDITAR);
     cancelAnimationFrame(cronoRaf);
     const pintar = () => {
       const rest = c.corriendo ? Math.max(0, (c.finEn - CON.ahora()) / 1000) : c.restante, tot = c.total || 1;
@@ -400,6 +597,44 @@
       if (c.corriendo && rest > 0) cronoRaf = requestAnimationFrame(pintar);
     };
     pintar();
+  }
+
+  /* ---------------- ajustes de posición y escala (por plantilla y diseño) ---------------- */
+  const NOMBRES_AJ = { letrero: 'Letrero', zona: 'Concurso', marcador: 'Marcador', crono: 'Cronómetro' };
+  const ZS = { letrero: 3, zona: 2, marcador: 5, crono: 5 };
+  function ajusteDe(k) { const a = (((CTX.plantilla || {}).escena || {}).ajustes || {})[curL] || {}; return Object.assign({ dx: 0, dy: 0, s: 1 }, a[k]); }
+  function envolver(el, k, caja) {
+    if (!el) return null;
+    const w = document.createElement('div'); w.className = 'ajw'; w.dataset.k = k; w.style.zIndex = ZS[k];
+    el.parentNode.insertBefore(w, el); w.appendChild(el);
+    w._caja = caja || (() => { const sb = stage.getBoundingClientRect(), kk = sb.width / W, r = el.getBoundingClientRect(); return { x: (r.left - sb.left) / kk, y: (r.top - sb.top) / kk, w: r.width / kk, h: r.height / kk }; });
+    w._aj = ajusteDe(k); pintarAjuste(w); return w;
+  }
+  function pintarAjuste(w) {
+    const a = w._aj, c = w._c || (w._c = w._caja());
+    w.style.transformOrigin = `${c.x + c.w / 2}px ${c.y + c.h / 2}px`;
+    w.style.transform = a.dx || a.dy || a.s !== 1 ? `translate(${a.dx}px,${a.dy}px) scale(${a.s})` : '';
+  }
+  function asasEdicion() {
+    if (!EDITAR) return;
+    $$('.ajw', world).forEach(w => {
+      const c = w._c; if (!c || !c.w) return;
+      const h = document.createElement('div'); h.className = 'ajh';
+      Object.assign(h.style, { left: c.x + 'px', top: c.y + 'px', width: c.w + 'px', height: c.h + 'px' });
+      h.innerHTML = `<b>${NOMBRES_AJ[w.dataset.k]}</b><i class="esq"></i>`; w.appendChild(h);
+      h.onpointerdown = ev => {
+        ev.preventDefault(); h.setPointerCapture(ev.pointerId);
+        const k = stage.getBoundingClientRect().width / W, a0 = Object.assign({}, w._aj), x0 = ev.clientX, y0 = ev.clientY, esc = ev.target.classList.contains('esq');
+        h.onpointermove = e => {
+          const ddx = (e.clientX - x0) / k, ddy = (e.clientY - y0) / k;
+          if (esc) w._aj.s = Math.max(.3, Math.min(2.5, +(a0.s * (1 + (ddx + ddy) / (c.w + c.h))).toFixed(3)));
+          else { let nx = a0.dx + ddx / 1, ny = a0.dy + ddy; if (!e.shiftKey) { nx = Math.round(nx / 10) * 10; ny = Math.round(ny / 10) * 10; } w._aj.dx = nx; w._aj.dy = ny; }
+          pintarAjuste(w);
+        };
+        h.onpointerup = () => { h.onpointermove = null; parent.postMessage({ t: 'ajuste', diseno: curL, k: w.dataset.k, v: w._aj }, '*'); };
+      };
+    });
+    world.classList.add('editando');
   }
 
   /* ---------------- construcción y aplicación ---------------- */
@@ -417,12 +652,15 @@
     const holes = rects.filter(r => !(r.foto && recursoUrl(r.foto)));
     if (holes.length && !CAPA) document.body.classList.add('huecos');
     construirFondo(holes);
-    construirLetrero(L);
+    const mq = construirLetrero(L);
     if (rects.length) construirVentanas(rects); else winEls = {};
     zonaEl = document.createElement('div'); zonaEl.className = 'zona'; zonaEl.style.position = 'absolute'; zonaEl.style.inset = '0'; world.appendChild(zonaEl);
     R = RENDER[CTX.plantilla.modulo] || null;
     if (R) R.build(zonaEl, region(L), CTX, ST);
     construirMarcador(); construirCrono(L);
+    const rg = region(L);
+    envolver(mq, 'letrero'); envolver(zonaEl, 'zona', () => rg); envolver(marcEl, 'marcador'); envolver(cronoEl, 'crono');
+    asasEdicion();
     const fp = document.createElement('div'); fp.className = 'fpaviso'; world.appendChild(fp);
     primero = true;
   }

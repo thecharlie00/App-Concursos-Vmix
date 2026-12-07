@@ -99,12 +99,13 @@
   function ir(p) {
     if (SOLO_DIRECTO) p = 'directo';
     PAGINA = p; if (location.hash.slice(1) !== p) location.hash = p; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
-    if (UI.demo) { UI.demo.cerrar(); UI.demo = null; }
+    if (UI.demo) { UI.demo.cerrar(); UI.demo = null; } UI.alAjuste = null;
     const m = $('#pagina'); m.innerHTML = ''; m.scrollTop = 0;
     if (!P && p !== 'inicio') { m.innerHTML = '<div class="aviso">Abre o crea un proyecto en Inicio.</div>'; return; }
     PAGINAS[p](m);
   }
   $$('nav a').forEach(a => a.onclick = () => ir(a.dataset.p));
+  addEventListener('message', e => { if (e.data && e.data.t === 'ajuste' && UI.alAjuste && PAGINA === 'plantillas') UI.alAjuste(e.data); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in PAGINAS && h !== PAGINA) ir(h); });
 
   /* ================= INICIO ================= */
@@ -165,14 +166,15 @@
   }
 
   /* ---------- vista previa de prueba (sandbox) ---------- */
-  function vistaPrevia(cont, plantillaId, episodioId, conControles) {
-    const url = `/salida/principal?demo=${encodeURIComponent(plantillaId)}&episodio=${encodeURIComponent(episodioId || '')}&sesion=${SESION}`;
+  function vistaPrevia(cont, plantillaId, episodioId, conControles, editar) {
+    const url = `/salida/principal?demo=${encodeURIComponent(plantillaId)}&episodio=${encodeURIComponent(episodioId || '')}&sesion=${SESION}${editar ? '&editar=1&mute=1' : ''}`;
     cont.innerHTML = `<div class="prev"><iframe src="${url}"></iframe></div>` + (conControles ? `<div class="fila" style="margin:8px 0"><b>Prueba</b><span class="ayuda crece">No afecta al directo. Haz clic dentro para activar el sonido.</span><button class="peq" id="dReini">↺ Reiniciar prueba</button></div><div id="dCtl"></div>` : '');
     if (UI.demo) UI.demo.cerrar();
     const st = { ctx: null, estado: null, acciones: [] };
     UI.demo = EC.conectar({ rol: 'demo', demo: plantillaId, episodio: episodioId || '', sesion: SESION }, msg => {
       if (msg.t === 'completo') { st.ctx = msg.ctx; st.estado = msg.estado; st.acciones = msg.acciones || []; }
       else if (msg.t === 'estado') { st.estado = msg.estado; st.acciones = msg.acciones || []; }
+      UI.demoEstado = st.estado;
       if (conControles && $('#dCtl', cont)) controlesModulo($('#dCtl', cont), st, a => UI.demo.enviar({ t: 'accion', a }), true);
     });
     if (conControles) $('#dReini', cont).onclick = () => UI.demo.enviar({ t: 'demoReiniciar' });
@@ -195,6 +197,8 @@
         <div class="tarj"><h2 style="margin-top:0">Reglas</h2><div id="fReg"></div></div>
       </div><div>
         <div class="tarj" style="position:sticky;top:0;z-index:2"><div id="prev"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la vista de arriba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
+          <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : '✥ Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button></div></div>
         <div class="tarj"><h2 style="margin-top:0">Sonidos por momento</h2><table class="t" id="tSon"></table></div>
         <div class="tarj"><h2 style="margin-top:0">Acciones en vMix</h2><p class="ayuda">Cuando pase algo en el concurso, el programa puede mandar una orden a vMix (por ejemplo, un <i>Stinger</i> al ordenar o subir una cámara al acertar). No se envían en modo ensayo.</p><table class="t" id="tVmix"></table><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
       </div></div></div>`;
@@ -220,7 +224,7 @@
     });
     $('#fReg').appendChild(d.reglas.length ? formCampos(d.reglas, pl.reglas, cambio) : Object.assign(document.createElement('p'), { className: 'ayuda', textContent: 'Este concurso no tiene reglas configurables.' }));
     const tSon = $('#tSon'); tSon.innerHTML = '<tr><th>Momento</th><th>Sonido</th><th></th></tr>';
-    const etiquetas = Object.assign({}, d.eventos, { suspense: 'Suspense (en bucle mientras se espera)' });
+    const etiquetas = Object.assign({}, d.eventos, { suspense: 'Suspense (en bucle mientras se espera)', contador: 'Contador de la cifra (cada tic)' });
     Object.keys(d.sonidos).forEach(k => {
       const tr = document.createElement('tr'); tr.innerHTML = `<td>${esc(etiquetas[k] || k)}</td><td></td><td><button class="peq">▶</button></td>`;
       const sel = selectSonido(pl.sonidos[k] || d.sonidos[k], v => { if (v === d.sonidos[k]) delete pl.sonidos[k]; else pl.sonidos[k] = v; cambio(); });
@@ -239,7 +243,11 @@
     if (!$('#fnVmix')) document.body.insertAdjacentHTML('beforeend', `<datalist id="fnVmix">${['Cut', 'Fade', 'Stinger1', 'Stinger2', 'Merge', 'OverlayInput1In', 'OverlayInput1Out', 'OverlayInput2In', 'OverlayInput2Out', 'PreviewInput', 'ActiveInput', 'Play', 'Pause', 'Restart', 'SetText', 'SetImage', 'StartRecording', 'ReplayMarkInOut'].map(x => `<option value="${x}">`).join('')}</datalist>`);
     pintaVmix(); $('#vAdd').onclick = () => { pl.vmix.push({ evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     const ep = P.episodios.find(e => e.plantillaId === pl.id);
-    vistaPrevia($('#prev'), pl.id, ep ? ep.id : '', true);
+    vistaPrevia($('#prev'), pl.id, ep ? ep.id : '', true, UI.editar);
+    $('#ajOn').onclick = () => { UI.editar = !UI.editar; ir('plantillas'); };
+    $$('[data-ajd]').forEach(b => b.onclick = () => UI.demo && UI.demo.enviar({ t: 'accion', a: { m: 'diseno', v: b.dataset.ajd } }));
+    $('#ajReset').onclick = () => { const dis = (UI.demoEstado && UI.demoEstado.diseno) || 'completo'; if (pl.escena.ajustes) delete pl.escena.ajustes[dis]; cambiado(true); toast('Posiciones originales en ' + (dis === 'dividido' ? 'pantalla dividida' : 'pantalla completa')); };
+    UI.alAjuste = m => { pl.escena.ajustes = pl.escena.ajustes || {}; const a = pl.escena.ajustes[m.diseno] = pl.escena.ajustes[m.diseno] || {}; a[m.k] = m.v; cambiado(true); };
   };
 
   /* ================= CONTENIDO ================= */
@@ -386,6 +394,9 @@
         <div class="tarj"><h2 style="margin-top:0">Conectados ahora</h2><div id="sCon"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Datos</h2><p class="ayuda">Proyectos guardados en:<br><code>${esc(INFO.datos)}</code><br>Versión ${esc(INFO.version)}</p></div>
       </div><div>
+        <div class="tarj"><h2 style="margin-top:0">Stream Deck / Bitfocus Companion</h2><p class="ayuda">Cada botón del Stream Deck puede ser una petición web. En Companion: módulo <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL.</p>
+          <div class="fila" style="margin-bottom:8px"><span class="ayuda crece">${LIVE.ctx && LIVE.ctx.plantilla ? 'Botones para el episodio en directo: <b>' + esc(LIVE.ctx.episodio.nombre) + '</b>' : 'Carga un episodio en Directo para ver también los botones de su concurso.'}</span><button class="peq" id="atTodo">Copiar lista</button></div>
+          <div id="atajos" style="max-height:420px;overflow:auto"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
           <div class="fila"><label class="c crece">IP del ordenador de vMix<input id="vIp"></label><label class="c">Puerto<input id="vPu" type="number" style="width:90px"></label><button class="rosa" id="vTest">Probar</button></div>
           <div id="vRes"></div></div>
@@ -402,8 +413,27 @@
         <table class="t"><tr><th>Nº</th><th>Entrada</th><th>Tipo</th><th></th></tr>${r.entradas.map(e => `<tr><td>${e.numero}</td><td>${esc(e.titulo)}${e.numero == r.programa ? ' <span class="tag vivo">PGM</span>' : ''}${e.numero == r.preview ? ' <span class="tag">PRV</span>' : ''}</td><td>${esc(e.tipo)}</td><td>${e.tipo === 'Browser' ? `<button class="peq" data-r="${e.numero}">Recargar</button>` : ''}</td></tr>`).join('')}</table>`;
       $$('[data-r]', $('#vRes')).forEach(b => b.onclick = async () => { const x = await api('/api/vmix/funcion', { method: 'POST', body: { funcion: 'BrowserReload', input: b.dataset.r } }); toast(x.ok ? 'Recargada' : 'Error: ' + x.error, !x.ok); });
     };
+    const lista = listaAtajos(base);
+    $('#atajos').innerHTML = '<table class="t">' + lista.map(([g, l, u]) => g ? `<tr><th colspan="3">${esc(g)}</th></tr>` : `<tr><td>${esc(l)}</td><td><span class="url" style="display:block;font-size:11px">${esc(u)}</span></td><td><button class="peq" data-c="${esc(u)}">Copiar</button></td></tr>`).join('') + '</table>';
+    $$('#atajos [data-c]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.c).then(() => toast('Copiado')));
+    $('#atTodo').onclick = () => navigator.clipboard.writeText(lista.filter(x => !x[0]).map(x => x[1] + '\t' + x[2]).join('\n')).then(() => toast('Lista copiada (nombre y dirección, separados por tabulador)'));
     pintaConex();
   };
+  function listaAtajos(base) {
+    const A = base + '/atajo/', L = [['Comunes'], ['', 'Presentar (entrada)', A + 'presentar'], ['', 'Deshacer', A + 'deshacer'], ['', 'Escena: concurso', A + 'escena/juego'], ['', 'Escena: solo letrero', A + 'escena/portada'], ['', 'Escena: vacía', A + 'escena/vacia'],
+      ['', 'Pantalla completa / dividida', A + 'diseno/alternar'], ['', 'Marcador visible / oculto', A + 'marcador/alternar'], ['', 'Cronómetro iniciar / pausar', A + 'crono/alternar'], ['', 'Cronómetro reiniciar a 30 s', A + 'crono/reiniciar/30'],
+      ['', 'Cronómetro visible / oculto', A + 'crono/visible/alternar'], ['', 'Rótulo invitado', A + 'rotulo/invitado/alternar'], ['', 'Rótulo presentadores', A + 'rotulo/presentador/alternar'], ['', 'Guías', A + 'guias/alternar'], ['', 'Ensayo', A + 'ensayo/alternar'], ['', 'Estado (JSON, para mostrar puntos)', A + 'estado']];
+    (LIVE.ctx && LIVE.ctx.episodio ? LIVE.ctx.episodio.jugadores || [] : []).forEach((j, i) => L.push(['', `Turno: ${j.nombre}`, A + 'turno/' + i], ['', `+100 a ${j.nombre}`, A + `puntos/${i}/100`], ['', `−100 a ${j.nombre}`, A + `puntos/${i}/-100`]));
+    const ctx = LIVE.ctx; if (!ctx || !ctx.plantilla) return L;
+    const d = MODS[ctx.plantilla.modulo], items = ctx.episodio.contenido.items || [], est = LIVE.estado;
+    L.push([d.nombre]);
+    (LIVE.acciones || []).forEach(b => L.push(['', b.label.replace(/[▲▼◀▶✓✗]/g, '').replace(/\(.*\)/, '').trim(), A + 'mod/' + b.id]));
+    const tit = it => it.categoria ? it.categoria + ' ' + it.valor : it.titulo || it.texto || it.pregunta || it.frase || it.respuesta || '';
+    if (ctx.plantilla.modulo === 'paneles') { const perm = est.mod.perm || items.map((_, i) => i); perm.forEach((i, bp) => { const le = String.fromCharCode(65 + bp); L.push(['', `${le}: iluminar (${tit(items[i])})`, A + 'mod/iluminar?i=' + i], ['', `${le}: revelar`, A + 'mod/revelar?i=' + i]); }); }
+    else if (ctx.plantilla.modulo === 'preguntas') ['a', 'b', 'c', 'd'].forEach(k => L.push(['', 'Elegir ' + k.toUpperCase(), A + 'mod/elegir?k=' + k]));
+    else (d.porItem || []).forEach(b => items.forEach((it, i) => L.push(['', `${b.label}: ${tit(it) || (it.categoria ? it.categoria + ' ' + it.valor : i + 1)}`, A + `mod/${b.id}?i=${i}`])));
+    return L;
+  }
   function pintaConex() {
     const el = $('#sCon'); if (!el) return;
     el.innerHTML = `<p>${CONEX.salidas.length ? CONEX.salidas.map(s => `<span class="bien">●</span> Salida <b>${esc(s.salida || '?')}</b> ${s.ancho ? `(${s.ancho}×${s.alto})` : ''} ${s.ip ? '· ' + esc(s.ip) : ''}`).join('<br>') : '<span class="mal">●</span> Ninguna salida conectada (¿está la entrada en vMix?)'}</p><p class="ayuda">Paneles de control abiertos: ${CONEX.controles}</p>`;
@@ -441,6 +471,21 @@
       html += `<div class="tarj" style="padding:10px;margin-bottom:8px"><div class="ayuda">Panel ${m.idx + 1} de ${items.length} · ${esc(it.categoria || '')}</div><b style="letter-spacing:2px">${esc(it.frase || '')}</b></div>
         <div class="teclado">${'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('').map(l => `<button data-l="${l}" class="${m.usadas.includes(l) ? (en.has(l) ? 'si' : 'no') : ''}" ${m.usadas.includes(l) || m.resuelto ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
       if (!compacto) html += '<p class="atajos">Atajo: pulsa la letra en el teclado del ordenador.</p>';
+    } else if (mod === 'tablero') {
+      const cats = [], col = {}, r = ctx.reglas;
+      items.forEach((it, i) => { const c = (it.categoria || '—').trim(); if (!(c in col)) { col[c] = cats.length; cats.push({ n: c, items: [] }); } cats[col[c]].items.push(i); });
+      const ab = items[m.abierta];
+      if (ab) html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">${esc(ab.categoria || '')} · ${esc((r.prefijo || '') + ab.valor + (r.sufijo || ''))} · ${m.fase === 'pregunta' ? 'pregunta en pantalla' : 'respuesta en pantalla'}${m.resultado ? ' · ' + (m.resultado === 'ok' ? '✓ acierto' : '✗ fallo') : ''}</div><b>${esc(ab.pregunta || '')}</b><div style="color:var(--ok);margin-top:4px">Respuesta: <b>${esc(ab.respuesta || '')}</b></div></div>`;
+      html += `<div style="display:grid;grid-template-columns:repeat(${cats.length},1fr);gap:6px">${cats.map(c => `<div><div class="ayuda" style="text-align:center;font-weight:700;margin-bottom:4px">${esc(c.n)}</div>${c.items.map(i => { const u = m.usadas.includes(i); return `<button style="width:100%;margin-bottom:5px" class="${m.abierta === i ? 'oro' : u ? '' : 'rosa'}" ${u ? `data-dev="${i}" title="Usada: clic para volver a ponerla"` : `data-it="abrir" data-i="${i}"`} ${m.fase !== 'tablero' && m.abierta !== i ? 'disabled' : ''}>${u ? '<s>' : ''}${esc((r.prefijo || '') + items[i].valor + (r.sufijo || ''))}${u ? '</s>' : ''}</button>`; }).join('')}</div>`).join('')}</div>`;
+      if (!compacto) html += '<p class="atajos">Abre una casilla, pon la pregunta, y marca <kbd>✓ Acierto</kbd> o <kbd>✗ Fallo</kbd>: suma o resta al jugador con turno. Las casillas usadas se pueden devolver con un clic.</p>';
+    } else if (mod === 'masomenos') {
+      const a = items[m.idx - 1] || {}, b = items[m.idx] || {}, va = Number(a.valor) || 0, vb = Number(b.valor) || 0, sol = vb === va ? 'cualquiera' : vb > va ? 'MÁS' : 'MENOS';
+      html += `<div class="tarj" style="padding:10px"><div class="ayuda">Pareja ${m.idx} de ${items.length - 1} · racha ${m.racha} (mejor ${m.mejor})</div><div>${esc(a.texto || '')}: <b>${esc(String(a.valor))} ${esc(a.unidad || '')}</b></div><div>${esc(b.texto || '')}: <b>${esc(String(b.valor))} ${esc(b.unidad || '')}</b></div><div style="color:var(--ok);margin-top:4px">Respuesta correcta: <b>${sol}</b>${m.apuesta ? ` · ha dicho <b>${m.apuesta === 'mas' ? 'MÁS' : 'MENOS'}</b>` : ''}</div></div>`;
+      if (!compacto) html += '<p class="atajos">Atajos: <kbd>↑</kbd> más · <kbd>↓</kbd> menos · <kbd>Intro</kbd> revelar · <kbd>→</kbd> siguiente</p>';
+    } else if (mod === 'revelado') {
+      const it = items[m.idx] || {}, u = (ctx.recursos[it.imagen] || {}).url;
+      html += `<div class="tarj fila" style="padding:10px">${u ? `<img src="${esc(u)}" style="width:120px;height:70px;object-fit:cover;border-radius:6px">` : ''}<div><div class="ayuda">Imagen ${m.idx + 1} de ${items.length} · paso ${m.paso}</div><div style="color:var(--ok)">Respuesta: <b>${esc(it.respuesta || '')}</b></div></div></div>`;
+      if (!compacto) html += '<p class="atajos">Atajos: <kbd>Espacio</kbd> descubrir · <kbd>Intro</kbd> resolver · <kbd>→</kbd> siguiente</p>';
     }
     cont.innerHTML = html;
     $$('[data-acc]', cont).forEach(b => b.onclick = () => b.dataset.acc === 'reiniciar' ? (compacto || confirm('¿Reiniciar el concurso? Se tapa todo (se puede deshacer).')) && enviar({ m: 'reiniciar' }) : accion(b.dataset.acc));
@@ -448,6 +493,7 @@
     $$('[data-elegir]', cont).forEach(b => b.onclick = () => accion('elegir', { k: b.dataset.elegir }));
     $$('[data-ir]', cont).forEach(b => b.onclick = () => accion('ir', { i: Number(b.dataset.ir) }));
     $$('[data-l]', cont).forEach(b => b.onclick = () => accion('letra', { l: b.dataset.l }));
+    $$('[data-dev]', cont).forEach(b => b.onclick = () => accion('devolver', { i: Number(b.dataset.dev) }));
   }
 
   PAGINAS.directo = m => {
@@ -507,6 +553,10 @@
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); enviarVivo({ m: 'deshacer' }); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const mod = LIVE.ctx.plantilla.modulo, m = LIVE.estado.mod, k = ev.key.toUpperCase();
+    const A = (a, args) => { enviarVivo({ m: 'mod', a, args: args || {} }); ev.preventDefault(); };
+    if (mod === 'masomenos') { if (ev.key === 'ArrowUp') A('mas'); else if (ev.key === 'ArrowDown') A('menos'); else if (ev.key === 'Enter') A('revelar'); else if (ev.key === 'ArrowRight') A('siguiente'); return; }
+    if (mod === 'revelado') { if (ev.key === ' ') A('descubrir'); else if (ev.key === 'Enter') A('resolver'); else if (ev.key === 'ArrowRight') A('siguiente'); else if (ev.key === 'ArrowLeft') A('anterior'); return; }
+    if (mod === 'tablero') { if (ev.key === 'Enter') A(m.fase === 'pregunta' ? 'mostrarRespuesta' : 'cerrar'); return; }
     if (mod === 'letras' && /^[A-ZÑ]$/.test(k)) { enviarVivo({ m: 'mod', a: 'letra', args: { l: k } }); ev.preventDefault(); }
     if (mod === 'paneles') {
       const items = LIVE.ctx.episodio.contenido.items || [], perm = m.perm || items.map((_, i) => i);

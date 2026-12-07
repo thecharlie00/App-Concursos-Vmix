@@ -1,4 +1,4 @@
-ESTUDIO DE CONCURSOS · versión 0.1 · Guía rápida
+ESTUDIO DE CONCURSOS · versión 0.2 · Guía rápida
 ===================================================
 
 QUÉ ES
@@ -8,6 +8,9 @@ concursos de televisión y emitirlos en vMix:
   · Ruleta
   · Preguntas con opciones (A/B/C/D, comodín 50:50)
   · Panel de letras (estilo Ruleta de la Fortuna)
+  · Tablero de categorías (estilo Jeopardy: casillas de valor)
+  · Más o menos (¿la cifra es mayor o menor que la anterior?)
+  · Foto que se revela (por casillas, pixelado o desenfoque)
 
 ARRANCAR
 1. Doble clic en EstudioDeConcursos.exe.
@@ -28,6 +31,10 @@ PREPARAR UN CONCURSO
 4. Tema: colores, tipografías, fondo (ciudad de neón, imagen, vídeo o
    transparente) y efectos. Vale para todo el proyecto.
 5. Biblioteca: todas las imágenes, vídeos, sonidos y fuentes.
+6. Posición y tamaño (en Plantillas): pulsa «Ajustar posiciones» y
+   arrastra en la vista previa el letrero, el concurso, el marcador o el
+   cronómetro; el círculo de la esquina cambia el tamaño. Se guarda por
+   separado para pantalla completa y dividida.
 
 Para traer el concurso anterior (Concurso2026): Inicio → Importar
 «Antes o después» y selecciona a la vez el config.js y las fotos.
@@ -44,6 +51,15 @@ Pestaña Directo (o http://IP:8770/control desde una tablet):
 elige el episodio, «Cargar», y usa los botones. Se ve una copia de la
 salida. Atajos: letras A–H iluminan paneles, Intro revela, Ctrl+Z
 deshace. «Ensayo» evita mandar órdenes a vMix.
+Atajos según el concurso: más o menos (flechas ↑ ↓, Intro revela),
+foto que se revela (Espacio descubre, Intro resuelve), tablero (Intro).
+
+STREAM DECK
+En «Salidas y vMix» tienes la lista de direcciones para cada botón.
+En Bitfocus Companion usa el módulo «Generic HTTP», acción GET, y pega
+la dirección. Sirve para presentar, deshacer, marcador, crono, rótulos
+y para los botones del concurso que esté en directo.
+
 Si el ordenador se apaga a mitad, al volver a cargar el episodio sigue
 exactamente donde estaba.
 

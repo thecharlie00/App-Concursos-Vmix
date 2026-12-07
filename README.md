@@ -2,7 +2,7 @@
 
 Local program for building TV game-show segments and running them live in vMix. A Node server serves the editor, the remote control and the outputs that vMix loads as Web Browser inputs.
 
-Modules in v0.1: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board). Shared: scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
+Modules in v0.2: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board), **tablero** (Jeopardy-style board), **masomenos** (higher or lower), **revelado** (picture reveal: tiles, pixelate or blur). Shared: per-template position/scale of title, game area, scoreboard and timer (drag in the editor preview), HTTP shortcuts for Stream Deck / Companion, scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
 
 ## Run
 
@@ -23,7 +23,8 @@ Env vars: `PUERTO` (8770), `ESTUDIO_DATOS` (data folder, default `./Proyectos`),
 | `/control` | Live desk only (tablet / second PC) |
 | `/salida/principal` | vMix output with background |
 | `/salida/capa` | vMix output, transparent background |
-| `/salida/principal?demo=<plantillaId>&sesion=<id>` | Sandbox preview used by the editor |
+| `/salida/principal?demo=<plantillaId>&sesion=<id>` | Sandbox preview used by the editor (`&editar=1` shows drag handles) |
+| `/atajo/...` | GET shortcuts: `presentar`, `deshacer`, `escena/<juego|portada|vacia>`, `diseno/alternar`, `marcador/alternar`, `crono/alternar`, `turno/<j>`, `puntos/<j>/<delta>`, `rotulo/<k>/alternar`, `mod/<accion>?i=…`, `cargar/<episodio>`, `estado` |
 
 ## Layout
 
