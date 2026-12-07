@@ -38,7 +38,7 @@ class Almacen {
   guardarAjustes() { this.escribirJSON(path.join(this.raiz, 'ajustes.json'), this.ajustes); }
   carpeta(id = this.actual) { return path.join(this.raiz, id); }
   lista() {
-    return fs.readdirSync(this.raiz, { withFileTypes: true }).filter(d => d.isDirectory())
+    return fs.readdirSync(this.raiz, { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('_'))
       .map(d => { const p = this.leerJSON(path.join(this.raiz, d.name, 'proyecto.json')); return p ? { id: d.name, nombre: p.nombre, cambiado: p.cambiado || 0 } : null; })
       .filter(Boolean).sort((a, b) => b.cambiado - a.cambiado);
   }
@@ -68,8 +68,50 @@ class Almacen {
     this.escribirJSON(path.join(this.carpeta(), 'proyecto.json'), p);
   }
   copiaDiaria() {
-    const hoy = new Date().toISOString().slice(0, 10), f = path.join(this.carpeta(), 'copias', `proyecto-${hoy}.json`);
-    if (!fs.existsSync(f)) try { fs.copyFileSync(path.join(this.carpeta(), 'proyecto.json'), f); } catch (e) {}
+    const hoy = new Date().toISOString().slice(0, 10);
+    if (!this.copias().some(c => c.archivo.startsWith('proyecto-' + hoy))) this.crearCopia('diaria');
+  }
+  // Copias de proyecto.json en copias/: proyecto-AAAA-MM-DD_HH-MM-SS_<motivo>.json (se guardan las 40 últimas)
+  crearCopia(motivo = 'manual') {
+    const t = new Date(), f = `proyecto-${t.toISOString().slice(0, 10)}_${String(t.getHours()).padStart(2, '0')}-${String(t.getMinutes()).padStart(2, '0')}-${String(t.getSeconds()).padStart(2, '0')}_${String(motivo).replace(/[^\w-]/g, '')}.json`;
+    try { fs.copyFileSync(path.join(this.carpeta(), 'proyecto.json'), path.join(this.carpeta(), 'copias', f)); } catch (e) { return null; }
+    this.copias().slice(40).forEach(c => { try { fs.unlinkSync(path.join(this.carpeta(), 'copias', c.archivo)); } catch (e) {} });
+    return f;
+  }
+  copias() {
+    const dir = path.join(this.carpeta(), 'copias'); let l = []; try { l = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch (e) {}
+    return l.map(f => { const st = fs.statSync(path.join(dir, f)); const m = /_([a-z-]+)\.json$/i.exec(f); return { archivo: f, fecha: st.mtimeMs, tam: st.size, motivo: m ? m[1] : 'diaria' }; }).sort((a, b) => b.fecha - a.fecha);
+  }
+  restaurarCopia(archivo) {
+    const f = path.join(this.carpeta(), 'copias', path.basename(archivo)), p = this.leerJSON(f);
+    if (!p || !Array.isArray(p.plantillas)) throw new Error('La copia no se puede leer');
+    this.crearCopia('antes-de-restaurar');
+    p.id = this.actual; p.recursos = this.proyecto.recursos; // los archivos de la biblioteca se conservan tal como están
+    this.guardar(p); return this.abrir(this.actual);
+  }
+  // Proyecto entero en un solo archivo (.estudio): JSON con los archivos en base64. Se escribe por partes para no llenar la memoria.
+  exportarProyecto(escribir) {
+    const p = this.proyecto;
+    escribir('{"formato":"estudio-proyecto","version":1,"exportado":' + JSON.stringify(new Date().toISOString()) + ',"proyecto":' + JSON.stringify(p) + ',"archivos":{');
+    p.recursos.forEach((r, i) => { let b = ''; try { b = fs.readFileSync(this.rutaRecurso(r.archivo)).toString('base64'); } catch (e) {} escribir((i ? ',' : '') + JSON.stringify(r.archivo) + ':"' + b + '"'); });
+    escribir('}}');
+  }
+  importarProyecto(texto) {
+    let d; try { d = JSON.parse(texto); } catch (e) { throw new Error('El archivo no es una copia .estudio válida'); }
+    if (d.formato !== 'estudio-proyecto' || !d.proyecto) throw new Error('El archivo no es una copia .estudio válida');
+    let nombre = d.proyecto.nombre || 'Proyecto importado'; if (this.lista().some(x => x.nombre === nombre)) nombre += ' (importado)';
+    const id = this.crear(nombre), dir = this.carpeta(id);
+    Object.entries(d.archivos || {}).forEach(([a, b]) => fs.writeFileSync(path.join(dir, 'recursos', path.basename(a)), Buffer.from(b, 'base64')));
+    const p = d.proyecto; p.id = id; p.nombre = nombre; p.cambiado = Date.now();
+    this.escribirJSON(path.join(dir, 'proyecto.json'), p);
+    return id;
+  }
+  // Borrar = mover a la papelera (_papelera/<id>-<fecha>), por si acaso
+  borrarProyecto(id) {
+    const papelera = path.join(this.raiz, '_papelera'); fs.mkdirSync(papelera, { recursive: true });
+    fs.renameSync(this.carpeta(id), path.join(papelera, id + '-' + Date.now()));
+    if (this.actual === id) { this.actual = null; this.proyecto = null; }
+    if (this.ajustes.ultimo === id) { delete this.ajustes.ultimo; this.guardarAjustes(); }
   }
   rutaRecurso(archivo) { return path.join(this.carpeta(), 'recursos', path.basename(archivo)); }
   añadirRecurso(nombre, buffer) {
@@ -86,9 +128,13 @@ class Almacen {
     try { fs.unlinkSync(this.rutaRecurso(r.archivo)); } catch (e) {}
     this.guardar(this.proyecto); return true;
   }
+  // Dónde se usa un archivo: lista de nombres legibles (vacía si no se usa)
   usosRecurso(id) {
-    const s = JSON.stringify({ t: this.proyecto.tema, p: this.proyecto.plantillas, e: this.proyecto.episodios });
-    return s.split(id).length - 1;
+    const p = this.proyecto, usa = o => JSON.stringify(o).includes('"' + id + '"') || JSON.stringify(o).includes('"rec:' + id + '"'), out = [];
+    if (usa(p.tema)) out.push('Tema');
+    p.plantillas.forEach(x => { if (usa(x)) out.push('Plantilla «' + x.nombre + '»'); });
+    p.episodios.forEach(x => { if (usa(x)) out.push('Episodio «' + x.nombre + '»'); });
+    return out;
   }
   rutaPartida(epId) { return path.join(this.carpeta(), 'partidas', epId.replace(/[^\w-]/g, '') + '.json'); }
 }

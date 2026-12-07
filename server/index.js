@@ -103,7 +103,7 @@ wss.on('connection', (ws, req) => {
   if (ws.rol === 'demo') crearDemo(ws); else ws.send(mensajeCompleto());
   difundirConexiones();
   ws.on('message', data => {
-    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    let m; try { m = JSON.parse(data); } catch (e) { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) partida.ejecutar(m.a); }
     else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true, true);
     else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', ahora: Date.now() }));
@@ -174,6 +174,33 @@ function importarAntesODespues(texto) {
 }
 
 
+
+
+/* --------------------------- proyecto de ejemplo --------------------------- */
+// Un proyecto con una plantilla y un episodio de cada tipo de concurso, en la escaleta, para probar nada más instalar.
+function crearProyectoEjemplo(nombre) {
+  const id = almacen.crear(nombre || 'Proyecto de ejemplo'), p = almacen.abrir(id), defs = definiciones();
+  const titulos = { paneles: ['¿En qué orden pasó?', '2026'], letras: ['Panel de letras', 'Resuelve'], rosco: ['El rosco', 'A por todas'] };
+  Object.entries(defs).forEach(([mod, d]) => {
+    const reglas = {}; d.reglas.forEach(r => reglas[r.k] = r.def);
+    const [tit, sub] = titulos[mod] || [d.nombre, '2026'];
+    const pl = { id: nuevoId('p'), nombre: d.nombre, modulo: mod, reglas, sonidos: {}, vmix: [],
+      escena: { titulo: tit, subtitulo: sub, mostrarTitulo: true, diseno: 'completo', mostrarMarcador: !['paneles', 'rosco'].includes(mod), mostrarCrono: mod === 'rosco', ventanas: { invitado: { etiqueta: 'Invitado', foto: '' }, presentadores: { etiqueta: 'Presentan', foto: '' } } } };
+    if (mod === 'preguntas' || mod === 'masomenos') pl.reglas.puntos = 100;
+    if (mod === 'revelado') Object.assign(pl.reglas, { puntosInicio: 100, restaPaso: 5 });
+    p.plantillas.push(pl);
+    p.episodios.push({ id: nuevoId('e'), nombre: 'Ejemplo · ' + d.nombre, plantillaId: pl.id, contenido: JSON.parse(JSON.stringify(EJEMPLOS[mod] || { items: [] })),
+      jugadores: ['paneles', 'rosco'].includes(mod) ? [] : [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
+      rotulos: { invitado: { nombre: 'Nombre del invitado', detalle: 'Invitado' }, presentador: { nombre: 'Presentadores', detalle: 'Presentan' } }, crono: { segundos: mod === 'rosco' ? 150 : 30 } });
+  });
+  // imágenes de ejemplo (ilustraciones propias incluidas en web/ejemplos)
+  const img = n => { try { return almacen.añadirRecurso(`ejemplo-${n}.jpg`, fs.readFileSync(path.join(WEB, 'ejemplos', `ej${n}.jpg`))).id; } catch (e) { return ''; } };
+  const ids = [1, 2, 3, 4, 5, 6, 7, 8].map(img), epDe = mod => p.episodios.find(e => p.plantillas.find(x => x.id === e.plantillaId).modulo === mod);
+  const pan = epDe('paneles'); if (pan) pan.contenido.items = [['Atardecer en la montaña', 'Enero'], ['La ciudad de noche', 'Marzo'], ['Sol sobre el mar', 'Abril'], ['El bosque', 'Junio'], ['Globos en el cielo', 'Agosto'], ['El faro', 'Octubre']].map(([t, f], i) => ({ titulo: t, fecha: f, imagen: ids[i] }));
+  const rev = epDe('revelado'); if (rev) rev.contenido.items = [{ imagen: ids[5], respuesta: 'Un faro', pista: 'Junto al mar' }, { imagen: ids[4], respuesta: 'Globos aerostáticos', pista: 'Vuelan' }, { imagen: ids[7], respuesta: 'Una ciudad', pista: 'De noche' }];
+  p.ajustes.escaleta = p.episodios.map(e => e.id);
+  almacen.guardar(p); return id;
+}
 
 /* --------------------------- exportar / importar plantillas (.concurso) --------------------------- */
 function exportarPlantilla(plId, conEpisodios, conTema) {
@@ -257,14 +284,24 @@ async function rutas(req, res) {
     if (ruta === '/api/info' && M === 'GET') return json(res, 200, { version: VERSION, puerto: PUERTO, ips: ipsLocales(), datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
     if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
     if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
-    if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
+    if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = b.ejemplos ? crearProyectoEjemplo(b.nombre) : almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
     if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); almacen.abrir(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (ruta === '/api/proyectos/importar' && M === 'POST') { const b = await leerCuerpo(req); const id = almacen.importarProyecto(b.toString('utf8')); return json(res, 200, { id }); }
+    if (ruta.startsWith('/api/proyectos/') && M === 'DELETE') {
+      const id = ruta.split('/').pop(); if (!almacen.lista().some(x => x.id === id)) return json(res, 404, { error: 'No existe' });
+      if (id === almacen.actual && partida) { partida.cerrar(); partida = null; }
+      almacen.borrarProyecto(id);
+      if (!almacen.actual) { const l = almacen.lista(); if (l.length) almacen.abrir(l[0].id); else almacen.abrir(crearProyectoEjemplo('Proyecto de ejemplo')); }
+      refrescarTodo(); return json(res, 200, { ok: true, actual: almacen.actual });
+    }
     if (!almacen.proyecto) return json(res, 409, { error: 'No hay ningún proyecto abierto' });
 
     if (ruta === '/api/proyecto' && M === 'GET') return json(res, 200, almacen.proyecto);
     if (ruta === '/api/proyecto' && M === 'PUT') {
       const p = await leerJSON(req); if (p.id !== almacen.actual) return json(res, 400, { error: 'El proyecto no coincide' });
+      if (!p || !Array.isArray(p.plantillas) || !Array.isArray(p.episodios) || !p.tema) return json(res, 400, { error: 'Proyecto no válido' });
       p.recursos = almacen.proyecto.recursos; // los recursos solo se cambian por su API
+      p.ajustes = Object.assign({}, p.ajustes, { directo: almacen.proyecto.ajustes.directo }); // el episodio en directo lo decide el servidor
       almacen.guardar(p);
       if (partida) { // si cambia lo que se está jugando, se recarga la partida conservando el estado si es compatible
         const ep = p.episodios.find(e => e.id === partida.episodio.id), pl = ep && p.plantillas.find(x => x.id === ep.plantillaId);
@@ -282,17 +319,28 @@ async function rutas(req, res) {
       return json(res, 200, { ok: true, cambiado: p.cambiado });
     }
     if (ruta === '/api/recursos' && M === 'POST') { const nombre = u.searchParams.get('nombre') || 'archivo'; const buf = await leerCuerpo(req); const r = almacen.añadirRecurso(nombre, buf); refrescarTodo(); return json(res, 200, r); }
-    if (ruta.startsWith('/api/recursos/') && M === 'DELETE') { const id = ruta.split('/').pop(); const usos = almacen.usosRecurso(id); if (usos && u.searchParams.get('forzar') !== '1') return json(res, 409, { error: 'en uso', usos }); almacen.borrarRecurso(id); refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (ruta.startsWith('/api/recursos/') && M === 'DELETE') { const id = ruta.split('/').pop(); const usos = almacen.usosRecurso(id); if (usos.length && u.searchParams.get('forzar') !== '1') return json(res, 409, { error: 'en uso', usos }); almacen.borrarRecurso(id); refrescarTodo(); return json(res, 200, { ok: true }); }
     if (ruta.startsWith('/api/recursos/') && M === 'PATCH') { const id = ruta.split('/').pop(); const b = await leerJSON(req); const r = almacen.proyecto.recursos.find(x => x.id === id); if (!r) return json(res, 404, { error: 'no existe' }); if (b.nombre) r.nombre = String(b.nombre); if (Array.isArray(b.etiquetas)) r.etiquetas = b.etiquetas; almacen.guardar(almacen.proyecto); return json(res, 200, r); }
     if (ruta === '/api/recursos/usos' && M === 'GET') { const o = {}; almacen.proyecto.recursos.forEach(r => o[r.id] = almacen.usosRecurso(r.id)); return json(res, 200, o); }
-    if (ruta === '/api/importar/antes-o-despues' && M === 'POST') { const b = await leerCuerpo(req, 300 * 1024 * 1024); const r = importarAntesODespues(b.toString('utf8')); refrescarTodo(); return json(res, 200, r); }
+    if (ruta === '/api/importar/antes-o-despues' && M === 'POST') { const b = await leerCuerpo(req, 300 * 1024 * 1024); almacen.crearCopia('antes-de-importar'); const r = importarAntesODespues(b.toString('utf8')); refrescarTodo(); return json(res, 200, r); }
+    if (ruta === '/api/copias' && M === 'GET') return json(res, 200, { copias: almacen.copias() });
+    if (ruta === '/api/copias' && M === 'POST') { const f = almacen.crearCopia('manual'); return json(res, 200, { archivo: f }); }
+    if (ruta === '/api/copias/restaurar' && M === 'POST') {
+      const b = await leerJSON(req); if (partida) { partida.cerrar(); partida = null; }
+      almacen.restaurarCopia(b.archivo); refrescarTodo(); return json(res, 200, { ok: true });
+    }
+    if (ruta === '/api/proyecto/exportar' && M === 'GET') {
+      const nombre = (almacen.proyecto.nombre || 'proyecto').replace(/[^\p{L}\p{N} _.-]+/gu, '').trim() || 'proyecto';
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="proyecto.estudio"; filename*=UTF-8''${encodeURIComponent(nombre + ' ' + new Date().toISOString().slice(0, 10))}.estudio`, 'Cache-Control': 'no-store' });
+      almacen.exportarProyecto(t => res.write(t)); return res.end();
+    }
     if (ruta === '/api/exportar' && M === 'GET') {
       const d = exportarPlantilla(u.searchParams.get('plantilla'), u.searchParams.get('episodios') === '1', u.searchParams.get('tema') === '1');
       const nombre = (d.plantilla.nombre || 'plantilla').replace(/[^\p{L}\p{N} _.-]+/gu, '').trim() || 'plantilla';
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="plantilla.concurso"; filename*=UTF-8''${encodeURIComponent(nombre)}.concurso`, 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify(d));
     }
-    if (ruta === '/api/importar/concurso' && M === 'POST') { const b = await leerCuerpo(req); const r = importarPaquete(b.toString('utf8'), u.searchParams.get('tema') === '1'); refrescarTodo(); return json(res, 200, r); }
+    if (ruta === '/api/importar/concurso' && M === 'POST') { const b = await leerCuerpo(req); almacen.crearCopia('antes-de-importar'); const r = importarPaquete(b.toString('utf8'), u.searchParams.get('tema') === '1'); refrescarTodo(); return json(res, 200, r); }
     if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); cargarPartida(b.episodio); return json(res, 200, { ok: true, recuperada: !!partida.recuperada }); }
     if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
@@ -300,21 +348,41 @@ async function rutas(req, res) {
     if (ruta === '/api/vmix/funcion' && M === 'POST') { const b = await leerJSON(req); const { ip, puerto } = almacen.proyecto.ajustes.vmix; try { await vmix.funcion(ip, puerto, b.funcion, { Input: b.input, Value: b.valor }); return json(res, 200, { ok: true }); } catch (e) { return json(res, 200, { ok: false, error: e.message }); } }
     return json(res, 404, { error: 'Ruta desconocida' });
   } catch (e) {
+    if (e instanceof SyntaxError) return json(res, 400, { error: 'Datos no válidos' });
     console.error(e); return json(res, 500, { error: e.message });
   }
 }
 
 /* --------------------------- arranque --------------------------- */
+/* --------------------------- registro y errores --------------------------- */
+// Todo lo que sale por consola se copia a Proyectos/registro.log (se rota al pasar de 2 MB)
+function iniciarRegistro() {
+  const f = path.join(DATOS, 'registro.log');
+  try { if (fs.existsSync(f) && fs.statSync(f).size > 2 * 1024 * 1024) fs.renameSync(f, f + '.1'); } catch (e) {}
+  const escribir = (nivel, args) => { try { fs.appendFileSync(f, `${new Date().toISOString()} ${nivel} ${args.map(a => a instanceof Error ? a.stack : typeof a === 'string' ? a : JSON.stringify(a)).join(' ')}\n`); } catch (e) {} };
+  const log = console.log, err = console.error;
+  console.log = (...a) => { log(...a); escribir('INFO', a); };
+  console.error = (...a) => { err(...a); escribir('ERROR', a); };
+  process.on('uncaughtException', e => { console.error('Error inesperado (el programa sigue funcionando):', e); });
+  process.on('unhandledRejection', e => { console.error('Error inesperado en una tarea (el programa sigue funcionando):', e); });
+}
 function arrancar() {
+  iniciarRegistro();
   const ult = almacen.ajustes.ultimo;
   try {
     if (ult && almacen.lista().some(p => p.id === ult)) almacen.abrir(ult);
-    else if (!almacen.lista().length) { const id = almacen.crear('Mi primer proyecto'); almacen.abrir(id); }
+    else if (!almacen.lista().length) { const id = crearProyectoEjemplo('Proyecto de ejemplo'); almacen.abrir(id); }
     else almacen.abrir(almacen.lista()[0].id);
     const d = almacen.proyecto.ajustes.directo;
     if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
-  servidor.on('error', e => { if (e.code === 'EADDRINUSE') { console.error(`\n  El puerto ${PUERTO} ya está en uso. ¿Está el programa abierto en otra ventana?\n`); process.exit(1); } else throw e; });
+  servidor.on('error', e => {
+    if (e.code === 'EADDRINUSE') {
+      console.error(`\n  El puerto ${PUERTO} ya está en uso: seguramente el programa ya está abierto en otra ventana.\n  Abro la aplicación en el navegador. Esta ventana se cerrará en 15 segundos.\n`);
+      if (!process.argv.includes('--sin-navegador') && !process.env.ESTUDIO_SIN_NAVEGADOR) abrirNavegador(`http://localhost:${PUERTO}/`);
+      setTimeout(() => process.exit(1), 15000);
+    } else console.error(e);
+  });
   servidor.listen(PUERTO, '0.0.0.0', () => {
     const ips = ipsLocales();
     console.log(`\n  Estudio de Concursos ${VERSION}`);

@@ -118,8 +118,12 @@
         <div class="tarj"><h2 style="margin-top:0">Nueva plantilla</h2><p class="ayuda">Elige el tipo de concurso. Luego podrás cambiar textos, reglas, sonidos y aspecto.</p><div id="tipos" class="grid"></div></div>
       </div><div>
         <div class="tarj"><h2 style="margin-top:0">Proyectos</h2><div id="proys" class="lista"></div>
-          <div class="fila" style="margin-top:10px"><input id="nProyN" class="crece" placeholder="Nombre del proyecto nuevo"><button id="nProy">Crear</button></div>
-          <label class="c" style="margin-top:12px">Nombre del proyecto abierto<input id="pNom"></label></div>
+          <div class="fila" style="margin-top:10px"><input id="nProyN" class="crece" placeholder="Nombre del proyecto nuevo"><button id="nProy">Crear</button></div><label class="ch" style="margin-top:6px"><input type="checkbox" id="nProyE"> Con un concurso de ejemplo de cada tipo</label>
+          <label class="c" style="margin-top:12px">Nombre del proyecto abierto<input id="pNom"></label>
+          <div class="botonera"><a class="btn" id="pExp" href="/api/proyecto/exportar">⇩ Guardar proyecto entero (.estudio)</a><label class="btn" style="cursor:pointer">⇧ Abrir copia .estudio<input type="file" id="pImp" accept=".estudio,application/json" hidden></label><button id="pDel">🗑 Borrar proyecto</button></div>
+          <p class="ayuda">El archivo .estudio lleva todo (plantillas, episodios, tema y archivos): sirve como copia de seguridad o para llevar el programa a otro ordenador.</p></div>
+        <div class="tarj"><h2 style="margin-top:0">Copias automáticas</h2><p class="ayuda">Se guarda una copia cada día, antes de importar y antes de restaurar. Restaurar vuelve a esa versión de plantillas, episodios y tema (los archivos de la biblioteca no se tocan).</p>
+          <div id="copias" class="lista" style="max-height:220px;overflow:auto"></div><button class="peq" id="cNow" style="margin-top:8px">＋ Hacer copia ahora</button></div>
         <div class="tarj"><h2 style="margin-top:0">Importar plantilla (.concurso)</h2><p class="ayuda">Un archivo exportado desde «Plantillas → Exportar» en este u otro ordenador. Trae sus archivos y, si los incluye, sus episodios.</p>
           <label class="ch"><input type="checkbox" id="impTema"> Aplicar también su tema a este proyecto (si lo trae)</label><input type="file" id="impCon" accept=".concurso,application/json"></div>
         <div class="tarj"><h2 style="margin-top:0">Importar «Antes o después»</h2><p class="ayuda">Selecciona a la vez el <code>config.js</code> y las fotos de la carpeta <code>fotos</code> de la app anterior (Concurso2026). Se crea una plantilla de paneles y un episodio con sus fotos, títulos y fechas.</p>
@@ -127,8 +131,23 @@
       </div></div>`;
     $('#proys').innerHTML = lp.proyectos.map(x => `<div class="it ${x.id === lp.actual ? 'sel' : ''}" data-id="${x.id}">📁 <span class="crece" style="flex:1">${esc(x.nombre)}</span><small>${new Date(x.cambiado || x.creado).toLocaleDateString()}</small></div>`).join('') || '<p class="ayuda">No hay proyectos.</p>';
     $$('#proys .it').forEach(el => el.onclick = async () => { if (el.dataset.id === lp.actual) return; await api('/api/proyectos/abrir', { method: 'POST', body: { id: el.dataset.id } }); await recargarProyecto(); ir('inicio'); });
-    $('#nProy').onclick = async () => { const n = $('#nProyN').value.trim(); if (!n) return toast('Escribe un nombre', true); await api('/api/proyectos', { method: 'POST', body: { nombre: n } }); await recargarProyecto(); ir('inicio'); };
+    $('#nProy').onclick = async () => { const n = $('#nProyN').value.trim(); if (!n) return toast('Escribe un nombre', true); await api('/api/proyectos', { method: 'POST', body: { nombre: n, ejemplos: $('#nProyE').checked } }); await recargarProyecto(); ir('inicio'); };
+    $('#pImp').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return; toast('Abriendo ' + f.name + '…');
+      try { const r = await fetch('/api/proyectos/importar', { method: 'POST', body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.error); await api('/api/proyectos/abrir', { method: 'POST', body: { id: j.id } }); await recargarProyecto(); toast('Proyecto abierto'); ir('inicio'); }
+      catch (err) { toast('No se pudo abrir: ' + err.message, true); }
+    };
     if (!P) return;
+    $('#pDel').onclick = async () => {
+      if (!confirm(`¿Borrar el proyecto «${P.nombre}»?\n\nSe mueve a la carpeta Proyectos/_papelera, de donde se puede recuperar a mano.`)) return;
+      await api('/api/proyectos/' + encodeURIComponent(P.id), { method: 'DELETE' }); await recargarProyecto(); toast('Proyecto borrado'); ir('inicio');
+    };
+    const pintaCopias = async () => {
+      const { copias } = await api('/api/copias'), mot = { diaria: 'diaria', manual: 'manual', 'antes-de-importar': 'antes de importar', 'antes-de-restaurar': 'antes de restaurar' };
+      $('#copias').innerHTML = copias.map(c => `<div class="it" style="cursor:default">🕓 <span style="flex:1">${new Date(c.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} <small>· ${mot[c.motivo] || c.motivo}</small></span><button class="peq" data-rest="${esc(c.archivo)}">Restaurar</button></div>`).join('') || '<p class="ayuda">Sin copias todavía.</p>';
+      $$('[data-rest]').forEach(b => b.onclick = async () => { if (!confirm('¿Volver a esta copia? Lo actual se guarda antes como otra copia.')) return; await guardarYa(); await api('/api/copias/restaurar', { method: 'POST', body: { archivo: b.dataset.rest } }); await recargarProyecto(); toast('Copia restaurada'); ir('inicio'); });
+    };
+    pintaCopias(); $('#cNow').onclick = async () => { await guardarYa(); await api('/api/copias', { method: 'POST' }); toast('Copia hecha'); pintaCopias(); };
     $('#pNom').value = P.nombre; $('#pNom').oninput = e => { P.nombre = e.target.value; $('#proyNombre').textContent = P.nombre; cambiado(); };
     const pintaEps = () => {
       $('#nPl').innerHTML = P.plantillas.map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc((MODS[p.modulo] || {}).nombre || p.modulo)})</option>`).join('') || '<option value="">Crea antes una plantilla →</option>';
@@ -650,7 +669,7 @@
     if (msg.t === 'completo') { LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); }
-    else if (msg.t === 'aviso') toast(msg.texto, msg.error);
+    else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
   }, ok => { $('#conex').textContent = ok ? '● Conectado' : '● Sin conexión'; $('#conex').className = ok ? 'bien' : 'mal'; });
 
   /* ---------------- arranque ---------------- */

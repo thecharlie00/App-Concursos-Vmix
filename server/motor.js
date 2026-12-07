@@ -48,7 +48,13 @@ class Partida {
   }
   acciones() { return this.mod.acciones(this.estado.mod, this.episodio.contenido || {}, this.reglas); }
 
-  ejecutar(acc, { interna = false } = {}) {
+  // Nunca deja que una acción rara tumbe el directo: si algo falla, el estado vuelve a como estaba
+  ejecutar(acc, opciones) {
+    const copia = clone(this.estado);
+    try { return this._ejecutar(acc, opciones); }
+    catch (e) { this.estado = copia; console.error('Acción descartada por error:', JSON.stringify(acc), e && e.stack || e); return null; }
+  }
+  _ejecutar(acc, { interna = false } = {}) {
     if (!acc || typeof acc !== 'object') return;
     const antes = clone(this.estado);
     let eventos = [];

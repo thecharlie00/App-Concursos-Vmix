@@ -755,11 +755,12 @@
       const s = Object.assign({}, (CTX.modulo || {}).sonidos, (CTX.plantilla || {}).sonidos);
       Object.values(s).forEach(v => { if (v && v.startsWith('rec:')) { const u = recursoUrl(v.slice(4)); if (u) snd.precargar(u); } });
       pend = null; curL = m.estado && m.estado.diseno === 'dividido' ? 'dividido' : 'completo'; ST = m.estado; lastP = null;
-      construir(); if (m.estado) aplicar(m.estado, []);
+      try { construir(); if (m.estado) aplicar(m.estado, []); } catch (e) { console.error('Error al construir la salida', e); }
       CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA } });
     } else if (m.t === 'estado') {
       if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
-      aplicar(m.estado, m.eventos || []);
+      try { aplicar(m.estado, m.eventos || []); }
+      catch (e) { console.error('Error al dibujar, se reconstruye la salida', e); try { pend = null; ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; construir(); primero = true; aplicar(ST, []); } catch (e2) { console.error(e2); } }
     }
   }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
   window.__salida = { aplicar: (s, e) => aplicar(s, e) };
