@@ -1,0 +1,24 @@
+CONCURSO «¿EN QUÉ ORDEN PASÓ? 2026» — PANELES PARA vMIX
+=======================================================
+
+Abre index.html con Chrome o Edge. Sale un menú con 4 vistas:
+
+  1. PREPARAR FOTOS  -> antes del programa: arrastrar fotos, ordenar, guardar config.js
+  2. PANTALLA        -> lo que sale al aire; se pone en vMix como entrada Web Browser
+  3. CONTROL         -> lo usa realización en el directo
+  4. GUÍA            -> instrucciones paso a paso (también en GUIA_TECNICO.pdf)
+
+Resumen rápido:
+  - Carpeta en C:\Concurso2026 (sin moverla después).
+  - vMix: Settings > Web Controller > Enable (puerto 8088, sin contraseña).
+  - vMix: Add Input > Web Browser > file:///C:/Concurso2026/index.html?modo=pantalla
+    y llama a la entrada CONCURSO.
+  - Antes de emitir: CONTROL en verde «vMix conectado», botón «EN DIRECTO»,
+    «Probar pantalla», «Reiniciar».
+
+Pantalla dividida (invitado · concurso · presentadores):
+  - Se prepara en PREPARAR y se activa en directo desde CONTROL > «Diseño en pantalla».
+  - Sin foto, las ventanas son transparentes: pon las cámaras debajo con capas en vMix
+    (ver GUIA_TECNICO.pdf, parte 5). Con foto, no hay que montar nada.
+
+No borres ni cambies de nombre index.html ni config.js.
