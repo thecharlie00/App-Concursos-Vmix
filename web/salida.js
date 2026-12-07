@@ -438,7 +438,7 @@
         <div class="bots ent" style="left:${this.L.xr}px;top:${reg.y + ch + 22}px;width:${cw}px"><div class="bot" data-v="mas">▲ ${esc(ctx.reglas.textoMas || 'MÁS')}</div><div class="bot" data-v="menos">▼ ${esc(ctx.reglas.textoMenos || 'MENOS')}</div></div>
         <div class="racha ent" style="left:${this.L.xl}px;top:${reg.y + ch + 30}px;width:${cw}px"></div></div>`;
       this.mm = Z.querySelector('.mm');
-      if (div) { this.mm.querySelector('.vs .bw').style.fontSize = '46px'; $$('.bot', this.mm).forEach(b => { b.style.fontSize = '28px'; b.style.padding = '10px 24px'; }); }
+      if (div) { this.mm.querySelector('.vs .bw').style.fontSize = '46px'; $$('.bot', this.mm).forEach(b => { b.style.fontSize = '22px'; b.style.padding = '8px 16px'; b.style.borderWidth = '3px'; }); this.mm.querySelector('.bots').style.gap = '10px'; }
     },
     tarjeta(i, x, mostrar) {
       const it = CTX.episodio.contenido.items[i] || {}, img = recursoUrl(it.imagen), L = this.L, div = curL === 'dividido';
@@ -581,7 +581,7 @@
       this.discos.forEach((dd, i) => { dd.classList.toggle('ok', m.e[i] === 1); dd.classList.toggle('mal', m.e[i] === 2); dd.classList.toggle('act', !m.terminado && m.actual === i); });
       const ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length, pend = m.e.filter(x => x === 0).length;
       const cn = this.ro.querySelector('.cuenta .n'); cn.innerHTML = bigText(String(ok)); cn.querySelector('.bw').style.fontSize = curL === 'dividido' ? '50px' : '90px';
-      this.ro.querySelector('.cuenta .mini').textContent = `${mal} fallos · ${pend} por jugar`;
+      this.ro.querySelector('.cuenta .mini').textContent = `${mal} ${mal === 1 ? 'fallo' : 'fallos'} · ${pend} por jugar`; this.ro.querySelector('.cuenta small').textContent = ok === 1 ? 'acierto' : 'aciertos';
       this.m = m; clearTimeout(this.t1); clearTimeout(this.t2);
       const pinta = (idx) => {
         const m = this.m, it = items[idx == null ? m.actual : idx] || {};

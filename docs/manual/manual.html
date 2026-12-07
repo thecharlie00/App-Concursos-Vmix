@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Estudio de Concursos 1.0 · Manual</title><style>@font-face{font-family:'Pacifico';src:url(../../web/fonts/pacifico.woff2)}@font-face{font-family:Inter;font-weight:400;src:url(../../web/fonts/inter-400.woff2)}@font-face{font-family:Inter;font-weight:700;src:url(../../web/fonts/inter-700.woff2)}@font-face{font-family:Inter;font-weight:800 900;src:url(../../web/fonts/inter-800.woff2)}
+body{font-family:Inter,Arial,sans-serif !important}
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #15181f; font-size: 10.8pt; line-height: 1.5; margin: 0; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover .tag { display: inline-block; background: #f5b82e; color: #2b1a00; font-weight: 900; letter-spacing: 2px; padding: 4px 12px; border-radius: 20px; font-size: 10pt; align-self: flex-start; }
+  .cover h1 { font-size: 34pt; line-height: 1.1; margin: 14px 0 6px; }
+  .cover h1 span { color: #b07a00; }
+  .cover p { font-size: 12.5pt; color: #444; max-width: 150mm; }
+  .cover img { width: 100%; border-radius: 10px; margin-top: 16px; box-shadow: 0 4px 16px #0003; }
+  .toc { margin-top: 16px; font-size: 11pt; } .toc div { padding: 3px 0; border-bottom: 1px dotted #bbb; }
+  h2 { font-size: 17pt; margin: 0 0 4px; padding: 8px 14px; background: #2a0a16; color: #fff; border-radius: 8px; page-break-after: avoid; }
+  h2 small { color: #f5b82e; font-size: 10pt; letter-spacing: 1px; display: block; text-transform: uppercase; }
+  .sec { page-break-before: always; }
+  h3 { font-size: 12.5pt; margin: 16px 0 4px; page-break-after: avoid; display: flex; align-items: center; gap: 8px; }
+  h3 .s { background: #f5b82e; color: #2b1a00; border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 11pt; flex-shrink: 0; }
+  .step { page-break-inside: avoid; margin-bottom: 8px; }
+  figure { margin: 8px 0 4px; text-align: center; }
+  figure img { max-width: 100%; max-height: 112mm; border-radius: 8px; border: 1px solid #ccd; box-shadow: 0 2px 8px #0002; }
+  figure.sm img { max-height: 62mm; } figure.md img { max-height: 85mm; }
+  figcaption { font-size: 9pt; color: #666; margin-top: 3px; }
+  .pair { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; align-items: center; }
+  .pair figure { margin: 4px 0; }
+  .n { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; background: #ff2d55; color: #fff; font-weight: 900; font-size: 9pt; align-items: center; justify-content: center; vertical-align: 1px; margin-right: 3px; }
+  ul.leg { list-style: none; padding: 0; margin: 4px 0; } ul.leg li { margin: 3px 0; }
+  .note { border-left: 4px solid #f5b82e; background: #fff8e1; padding: 7px 12px; border-radius: 0 6px 6px 0; margin: 8px 0; page-break-inside: avoid; }
+  .note.red { border-color: #c41e3a; background: #fdecef; }
+  .note.blue { border-color: #1f6fe0; background: #eaf2ff; }
+  code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; font-size: 9.5pt; word-break: break-all; }
+  kbd { border: 1px solid #aab; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 9pt; background: #f6f7f9; }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; page-break-inside: avoid; margin: 6px 0; }
+  td, th { border: 1px solid #c9ccd6; padding: 6px 8px; text-align: left; vertical-align: top; } th { background: #eef0f6; }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .v { border: 1px solid #d0d4de; border-radius: 8px; padding: 8px 10px; page-break-inside: avoid; }
+  .v b.k { display: inline-block; font-size: 8.5pt; padding: 1px 8px; border-radius: 10px; color: #fff; letter-spacing: 1px; }
+  .cl li { list-style: none; margin: 4px 0 4px -18px; } .cl li::before { content: "☐ "; font-size: 13pt; }
+  .vmix { border: 2px dashed #9aa3b8; border-radius: 8px; padding: 8px 12px; background: #f7f8fb; page-break-inside: avoid; }
+  .vm { font-family: Consolas, monospace; background: #1b2033; color: #ffd37a; padding: 1px 7px; border-radius: 4px; font-size: 9.5pt; }
+  .vmix .path { font-family: Consolas, monospace; background: #1b2033; color: #ffd37a; padding: 2px 8px; border-radius: 4px; font-size: 9.5pt; }
+
+.cover h1{font-family:'Pacifico';font-weight:400;color:#c4163f;font-size:40pt}
+.cover h1 span{display:block;font-family:Inter,Arial;font-weight:900;color:#15181f;font-size:16pt;letter-spacing:6px}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.mods .m{border:1px solid #d0d4de;border-radius:8px;overflow:hidden;page-break-inside:avoid;font-size:9.6pt}
+.mods .m img{width:100%;display:block}.mods .m div{padding:6px 9px}.mods .m b{font-size:10.5pt}
+.ctl{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;align-items:start;page-break-inside:avoid;margin:6px 0 12px}
+.ctl img{width:100%;border-radius:7px;border:1px solid #ccd}
+.ctl p{margin:3px 0}
+</style></head><body>
+<div class="cover"><span class="tag">MANUAL · VERSIÓN 1.0</span>
+<h1>Estudio de Concursos<span>PARA VMIX</span></h1>
+<p>Crea concursos de televisión (paneles, ruleta, preguntas, panel de letras, tablero, más o menos, foto que se revela y rosco), dales el aspecto del programa y llévalos en directo a vMix. Guía para producción y realización, con capturas de cada paso.</p>
+<img src="img/sal_paneles.jpg">
+<div class="toc"><div><b>1</b> · Qué es y qué incluye</div><div><b>2</b> · Instalar y arrancar</div><div><b>3</b> · Montarlo en vMix</div><div><b>4</b> · Preparar un concurso</div><div><b>5</b> · En directo</div><div><b>6</b> · Cada concurso, desde realización</div><div><b>7</b> · Stream Deck, mando MIDI y tablet</div><div><b>8</b> · Copias de seguridad y compartir</div><div><b>9</b> · Antes de emitir y si algo falla</div></div></div>
+
+<div><h2><small>Parte 1</small>Qué es y qué incluye</h2>
+<p>Un programa que funciona en un ordenador del estudio, sin internet. Tiene dos caras: la <b>aplicación</b> (en el navegador) para preparar y manejar los concursos, y las <b>salidas</b>, páginas que vMix muestra como una entrada <i>Web Browser</i>. Todo lo que pulsas en la aplicación aparece en la salida al instante, con animaciones y sonido.</p>
+<p>Se organiza así: un <b>proyecto</b> es el programa o la temporada; dentro hay <b>plantillas</b> (el tipo de concurso con sus reglas, sonidos y aspecto) y <b>episodios</b> (el contenido de cada emisión: fotos, preguntas, frases…). El <b>tema</b> (colores, letras, fondo) es común a todo el proyecto.</p>
+<div class="mods"><div class="m"><img src="img/sal_paneles.jpg"><div><b>Paneles que se revelan</b><br>«Antes o después»: fotos barajadas; al pedir una, se ilumina y se revela su posición. Al final se ordenan.</div></div><div class="m"><img src="img/sal_ruleta.jpg"><div><b>Ruleta</b><br>Ruleta con gajos de texto, color y peso. Gira al azar o cae en el gajo que elijas.</div></div><div class="m"><img src="img/sal_preguntas.jpg"><div><b>Preguntas con opciones</b><br>Pregunta con hasta 4 respuestas y comodín 50:50.</div></div><div class="m"><img src="img/sal_letras.jpg"><div><b>Panel de letras</b><br>Frase oculta en casillas; las letras pedidas se encienden donde aparecen.</div></div><div class="m"><img src="img/sal_tablero.jpg"><div><b>Tablero de categorías</b><br>Columnas de categorías con casillas de valor (estilo Jeopardy).</div></div><div class="m"><img src="img/sal_masomenos.jpg"><div><b>Más o menos</b><br>Una cifra conocida y otra oculta: ¿es más o menos?</div></div><div class="m"><img src="img/sal_revelado.jpg"><div><b>Foto que se revela</b><br>Imagen tapada que se descubre por casillas, pixelado o desenfoque.</div></div><div class="m"><img src="img/sal_rosco.jpg"><div><b>Rosco de letras</b><br>El rosco de Pasapalabra: una definición por letra.</div></div></div></div>
+
+<div class="sec"><h2><small>Parte 2</small>Instalar y arrancar</h2>
+<div class="step"><h3><span class="s">1</span>Descomprimir</h3><p>Descomprime «Estudio de Concursos 1.0 (Windows).zip» en una carpeta fija, por ejemplo <code>C:\Estudio de Concursos</code>. No hace falta instalar nada.</p></div>
+<div class="step"><h3><span class="s">2</span>Abrir</h3><p>Doble clic en <code>EstudioDeConcursos.exe</code>. Se abre una <b>ventana negra</b> (el servidor) y el navegador con la aplicación. <b>No cierres la ventana negra</b> mientras se use: si se cierra, las salidas se quedan quietas.</p>
+<div class="note">Si Windows pregunta por el cortafuegos, marca <b>Redes privadas</b> y pulsa <b>Permitir</b>. Sin eso, vMix en otro ordenador o una tablet no podrán conectarse.</div></div>
+<div class="step"><h3><span class="s">3</span>La primera vez</h3><p>Se crea solo un <b>Proyecto de ejemplo</b> con un concurso de cada tipo, listo para probar en vMix. Los proyectos se guardan en la carpeta <code>Proyectos</code>, junto al .exe. Para llevar todo a otro ordenador basta con copiar esa carpeta (o usar el archivo .estudio, parte 8).</p>
+<figure class="md"><img src="img/app_inicio.png"><figcaption>Inicio: episodios, plantillas, proyectos, copias e importación.</figcaption></figure></div>
+<div class="note blue">Si al abrir dice que el <b>puerto está ocupado</b>, el programa ya estaba abierto en otra ventana: se abre el navegador solo y esta segunda ventana se cierra.</div></div>
+
+<div class="sec"><h2><small>Parte 3</small>Montarlo en vMix</h2>
+<div class="step"><h3><span class="s">1</span>Copiar la dirección</h3><p>En la aplicación, <b>Salidas y vMix</b>. Hay dos salidas: <b>Concurso completo</b> (con fondo) y <b>Solo grafismo</b> (fondo transparente, para poner encima de cámaras u otro fondo). Si vMix está en el mismo ordenador vale <code>localhost</code>; si no, usa la dirección con la IP que aparece.</p>
+<figure class="md"><img src="img/app_salidas.png"></figure></div>
+<div class="step"><h3><span class="s">2</span>Añadir la entrada en vMix</h3><div class="vmix">vMix → <span class="vm">Add Input</span> → <span class="vm">Web Browser</span> → pega la dirección → tamaño <span class="vm">1920 x 1080</span> → OK.</div>
+<p>En «Conectados ahora» de la aplicación debe aparecer la salida. Para el audio, la entrada Web Browser tiene su propio canal en el mezclador de vMix: súbelo y, si quieres, mándalo al master.</p></div>
+<div class="step"><h3><span class="s">3</span>Que la aplicación mande órdenes a vMix (opcional)</h3><div class="vmix">vMix → <span class="vm">Settings</span> → <span class="vm">Web Controller</span> → activado, sin contraseña.</div><p>En «Conexión con vMix» escribe la IP del ordenador de vMix y pulsa <b>Probar</b>: aparece la lista de entradas y un botón para recargar las de navegador. En cada plantilla puedes añadir <b>acciones en vMix</b>: por ejemplo un <i>Stinger1</i> al ordenar los paneles o subir una cámara al acertar.</p></div>
+<div class="step"><h3><span class="s">4</span>Pantalla dividida con cámaras</h3><p>En pantalla dividida el concurso va en el centro y hay dos ventanas: invitado a la izquierda y presentadores a la derecha, con su rótulo. Si la plantilla no tiene foto para una ventana, esa ventana es un <b>hueco transparente</b> para ver debajo la cámara.</p>
+<div class="vmix">En vMix pon la cámara debajo de la salida: entrada de la cámara en el programa y la salida del concurso en una capa superior (<span class="vm">Layers</span> u <span class="vm">Overlay</span>). Ajusta la cámara con <span class="vm">Position</span> para que la cara quede en el hueco: invitado <span class="path">X 50 · Y 250 · 430×620</span>, presentadores <span class="path">X 1440 · Y 250 · 430×620</span>.</div>
+<figure class="md"><img src="img/sal_guias.jpg"><figcaption>Con «Guías» activado (Directo) se ven los huecos y sus medidas para encajar las cámaras. Recuerda quitarlas antes de emitir.</figcaption></figure></div></div>
+
+<div class="sec"><h2><small>Parte 4</small>Preparar un concurso</h2>
+<div class="step"><h3><span class="s">1</span>Plantilla</h3><p>Inicio → <b>Nueva plantilla</b> y elige el tipo. En <b>Plantillas</b> cambias el título del letrero, el diseño (completo o dividido), si salen marcador y cronómetro, las reglas, el sonido de cada momento (incluidos o tus propios archivos) y las acciones en vMix. A la derecha hay una <b>prueba</b> que funciona de verdad y no toca el directo.</p>
+<figure class="md"><img src="img/app_plantillas.png"></figure></div>
+<div class="step"><h3><span class="s">2</span>Posición y tamaño</h3><div class="pair"><figure class="sm"><img src="img/app_ajustar_c.png"></figure><p>Pulsa <b>Ajustar posiciones</b> y arrastra en la prueba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se guarda aparte para pantalla completa y para dividida. «Restablecer» vuelve a lo original.</p></div></div>
+<div class="step"><h3><span class="s">3</span>Contenido</h3><p>Inicio → <b>Nuevo episodio</b>. En <b>Contenido</b> escribe las filas; en concursos con imágenes puedes soltar varias fotos a la vez y se crea una fila por foto. Aquí también van los jugadores del marcador, los rótulos de la pantalla dividida y los segundos del cronómetro.</p>
+<figure class="md"><img src="img/app_contenido.png"></figure></div>
+<div class="step"><h3><span class="s">4</span>Tema y biblioteca</h3><p><b>Tema</b>: colores, tipografías (puedes importar las tuyas), fondo (ciudad de neón, degradado, imagen, vídeo en bucle o transparente), efectos y volumen. <b>Modo ligero</b> quita brillos y desenfoques para ordenadores justos. <b>Biblioteca</b>: todas las imágenes, vídeos, sonidos y fuentes; avisa si borras algo que se está usando.</p>
+<figure class="md"><img src="img/app_tema.png"></figure></div></div>
+
+<div class="sec"><h2><small>Parte 5</small>En directo</h2>
+<figure><img src="img/app_directo.png"><figcaption>Directo: escaleta arriba, botones del concurso a la izquierda, copia de la salida y controles comunes a la derecha.</figcaption></figure>
+<ul class="leg"><li><b>Escaleta:</b> los concursos de la emisión en orden. <b>Siguiente</b> (o <kbd>Av Pág</kbd>) carga el próximo.</li>
+<li><b>Presentar:</b> entrada animada del concurso con su sonido.</li>
+<li><b>Escena:</b> concurso, solo letrero o vacía. <b>Pantalla completa / dividida</b> cambia con transición.</li>
+<li><b>Rótulos, marcador y cronómetro:</b> se editan y se muestran u ocultan al momento. El punto de cada acierto va al jugador con <b>Turno</b>.</li>
+<li><b>Deshacer</b> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>): vuelve atrás cualquier cosa, también varias veces.</li>
+<li><b>Ensayo:</b> todo funciona igual pero no se mandan órdenes a vMix.</li>
+<li><b>Comprobaciones:</b> avisa si no hay salida conectada, si estás en ensayo o con las guías visibles.</li></ul>
+<div class="note">Si se cierra el programa o se apaga el ordenador a mitad, al volver a abrirlo y cargar el episodio <b>sigue exactamente donde estaba</b>.</div>
+<div class="note blue">Pulsa <kbd>?</kbd> en cualquier momento para ver los atajos de teclado del concurso cargado.</div></div>
+
+<div class="sec"><h2><small>Parte 6</small>Cada concurso, desde realización</h2><p>Izquierda: lo que sale en vMix. Derecha: los botones de la pestaña Directo.</p><h3>Paneles que se revelan</h3><div class="ctl"><img src="img/sal_paneles.jpg"><div><img src="img/ctl_paneles.png"><p>Pulsa <b>Iluminar</b> en la casilla que pida el invitado (o su letra en el teclado) y <b>Revelar</b> (Intro) para mostrar su posición. «Ordenar» coloca todas en orden con confeti y rótulo. Cada tarjeta del control dice cuál es su posición real («Es la 4.ª»), solo la ve realización.</p></div></div><h3>Ruleta</h3><div class="ctl"><img src="img/sal_ruleta.jpg"><div><img src="img/ctl_ruleta.png"><p><b>Girar (azar)</b> tira la ruleta. <b>Girar aquí</b> en un gajo hace que caiga justo ahí (para resultados decididos por guion). Con «Sumar puntos» en las reglas, el valor del gajo se suma al jugador con turno.</p></div></div><h3>Preguntas con opciones</h3><div class="ctl"><img src="img/sal_preguntas.jpg"><div><img src="img/ctl_preguntas.png"><p>Orden habitual: <b>Mostrar pregunta</b> → <b>Mostrar opciones</b> → pulsa la que dice el concursante (queda en amarillo y suena el suspense) → <b>Revelar correcta</b>. En el control la correcta va marcada en verde.</p></div></div><h3>Panel de letras</h3><div class="ctl"><img src="img/sal_letras.jpg"><div><img src="img/ctl_letras.png"><p>Pulsa la letra en el teclado de la pantalla o en el teclado del ordenador. Verde: estaba; rojo: no estaba. <b>Resolver</b> descubre todo el panel. Las tildes no cuentan (A también enciende Á).</p></div></div><h3>Tablero de categorías</h3><div class="ctl"><img src="img/sal_tablero.jpg"><div><img src="img/ctl_tablero.png"><p>Pulsa una casilla para abrirla: la pregunta sale en grande. <b>Mostrar respuesta</b>, y luego <b>Acierto</b> (suma el valor al jugador con turno) o <b>Fallo</b> (resta, si la regla está activada). <b>Volver al tablero</b> la deja gastada; un clic en una gastada la recupera.</p></div></div><h3>Más o menos</h3><div class="ctl"><img src="img/sal_masomenos.jpg"><div><img src="img/ctl_masomenos.png"><p>El concursante elige con <b>MÁS</b> o <b>MENOS</b> (flechas ↑ ↓), <b>Revelar cifra</b> (Intro) cuenta hasta el número y pone el sello ✓ o ✗. <b>Siguiente</b> (→) desplaza las tarjetas. Lleva la racha.</p></div></div><h3>Foto que se revela</h3><div class="ctl"><img src="img/sal_revelado.jpg"><div><img src="img/ctl_revelado.png"><p><b>Descubrir</b> (Espacio) quita una parte; el indicador «vale» baja si has puesto puntos. <b>Resolver</b> (Intro) descubre todo, enseña la respuesta y da los puntos al jugador con turno.</p></div></div><h3>Rosco de letras</h3><div class="ctl"><img src="img/sal_rosco.jpg"><div><img src="img/ctl_rosco.png"><p><b>Empezar / seguir</b> (Espacio) pone en marcha el tiempo. <b>Acierto</b> (Intro), <b>Fallo</b> (F) o <b>Pasapalabra</b> (P) avanzan a la siguiente letra pendiente; al fallar o pasar el tiempo se para solo y, al fallar, sale la respuesta. Pulsa una letra de la lista para corregir.</p></div></div></div>
+
+<div class="sec"><h2><small>Parte 7</small>Stream Deck, mando MIDI y tablet</h2>
+<p><b>Stream Deck / Bitfocus Companion:</b> cada acción tiene una dirección web en «Salidas y vMix». En Companion usa el módulo <b>Generic HTTP</b>, acción <b>GET</b>, y pega la dirección en el botón. Hay botones comunes (presentar, deshacer, marcador, crono, rótulos, escaleta) y los del concurso en directo.</p>
+<figure class="md"><img src="img/app_atajos.png"></figure>
+<p><b>Mando MIDI</b> (pads, teclado, APC, nanoKONTROL…): conéctalo al ordenador del programa y abre la aplicación en Chrome o Edge en ese ordenador. Pulsa <b>Asignar</b> en la fila y luego el botón del mando. Se guarda en el proyecto.</p>
+<p><b>Tablet u otro ordenador:</b> abre <code>http://IP:8770/control</code>; solo muestra la pestaña Directo. Para que nadie toque sin permiso, pon un <b>PIN</b> en «Salidas y vMix»: los demás equipos lo pedirán (este ordenador y las salidas de vMix nunca). Con PIN, las direcciones del Stream Deck lo llevan incluido.</p></div>
+
+<div class="sec"><h2><small>Parte 8</small>Copias de seguridad y compartir</h2>
+<ul class="leg"><li><b>Copias automáticas</b> (Inicio): una al día, antes de importar y antes de restaurar. <b>Restaurar</b> vuelve a esa versión de plantillas, episodios y tema.</li>
+<li><b>Guardar proyecto entero (.estudio)</b>: un archivo con todo, archivos incluidos. Sirve de copia o para llevar el programa a otro ordenador (<b>Abrir copia .estudio</b>).</li>
+<li><b>Exportar plantilla (.concurso)</b> en Plantillas: una plantilla con sus archivos y, si quieres, sus episodios y el tema. Se importa en Inicio.</li>
+<li><b>Importar «Antes o después»</b>: trae el concurso de la app anterior; selecciona a la vez su <code>config.js</code> y las fotos.</li>
+<li><b>Borrar proyecto</b> no lo elimina: lo mueve a <code>Proyectos/_papelera</code>.</li></ul></div>
+
+<div class="sec"><h2><small>Parte 9</small>Antes de emitir y si algo falla</h2>
+<h3>Lista antes de emitir</h3><ul class="cl"><li>Ventana negra del programa abierta.</li><li>En «Salidas y vMix → Conectados ahora» aparece la salida de vMix.</li><li>Escaleta en orden y primer episodio cargado.</li><li>«Ensayo» y «Guías» desactivados.</li><li>Audio de la entrada Web Browser subido en vMix.</li><li>Rótulos con los nombres correctos.</li><li>Una pasada completa con «Reiniciar» al final.</li></ul>
+<h3>Si algo falla</h3>
+<table><tr><th>Pasa esto</th><th>Haz esto</th></tr>
+<tr><td>vMix no muestra nada o se ha quedado quieto</td><td>Comprueba que la ventana negra sigue abierta y la IP es la correcta. En vMix: clic derecho en la entrada → <i>Reload</i>, o «Recargar» desde «Salidas y vMix».</td></tr>
+<tr><td>No suena</td><td>Sube el canal de la entrada Web Browser en el mezclador de vMix y revisa el volumen en Tema.</td></tr>
+<tr><td>Va a tirones</td><td>Tema → «Modo ligero»; quita polvo y focos. Cierra otras pestañas del navegador.</td></tr>
+<tr><td>He pulsado algo que no tocaba</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> o «Deshacer».</td></tr>
+<tr><td>He borrado un episodio o una plantilla</td><td>Inicio → Copias automáticas → Restaurar.</td></tr>
+<tr><td>La tablet pide PIN</td><td>Lo pone quien maneja el programa en «Salidas y vMix».</td></tr>
+<tr><td>Algo raro que no se explica</td><td>Guarda <code>Proyectos/registro.log</code> y pásalo a quien lo mantenga.</td></tr></table>
+<p style="margin-top:14px;color:#777;font-size:9pt">Estudio de Concursos 1.0 · Fuentes incluidas: Pacifico, Fraunces e Inter (SIL Open Font License). Las imágenes del proyecto de ejemplo son ilustraciones propias del programa.</p></div>
+</body></html>

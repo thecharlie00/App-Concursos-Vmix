@@ -1,4 +1,4 @@
-ESTUDIO DE CONCURSOS · versión 0.3 · Guía rápida
+ESTUDIO DE CONCURSOS · versión 1.0 · Guía rápida
 ===================================================
 
 QUÉ ES
@@ -19,7 +19,9 @@ ARRANCAR
    NO cierres la ventana negra mientras lo uses.
 2. Si Windows pregunta por el firewall, pulsa «Permitir» (redes privadas)
    para que vMix y la tablet de control puedan conectarse.
-3. Los proyectos se guardan en la carpeta «Proyectos», junto al .exe.
+3. La primera vez se crea un «Proyecto de ejemplo» con un concurso de
+   cada tipo para probar.
+4. Los proyectos se guardan en la carpeta «Proyectos», junto al .exe.
    Para hacer copia o llevarlo a otro ordenador, copia esa carpeta.
 
 PREPARAR UN CONCURSO
@@ -79,6 +81,18 @@ mando. Las asignaciones se guardan en el proyecto.
 Si el ordenador se apaga a mitad, al volver a cargar el episodio sigue
 exactamente donde estaba.
 
+COPIAS DE SEGURIDAD
+Inicio → «Copias automáticas»: una al día y antes de importar o
+restaurar. «Guardar proyecto entero (.estudio)» crea un archivo con
+todo, para guardarlo o llevarlo a otro ordenador.
+
+PIN
+En «Salidas y vMix» puedes poner un PIN: las tablets y otros
+ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
+
+El manual completo con capturas está en «Manual Estudio de Concursos
+1.0.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
+
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está
   abierta y que la IP es la del ordenador del programa. En la página
@@ -86,5 +100,7 @@ PROBLEMAS
 · No suena: en vMix, la entrada Web Browser tiene su propio audio;
   súbelo en el mezclador. En el navegador normal hace falta un clic.
 · Va lento: Tema → «Modo ligero».
+· He borrado algo: Inicio → Copias automáticas → Restaurar.
+· Registro de errores: Proyectos/registro.log
 
 Fuentes incluidas: Pacifico, Fraunces e Inter (licencia SIL OFL).

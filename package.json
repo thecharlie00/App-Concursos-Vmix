@@ -1,12 +1,12 @@
 {
   "name": "estudio-de-concursos",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Programa local para crear y emitir concursos de TV (paneles, ruleta, preguntas, panel de letras) en vMix",
   "main": "server/index.js",
   "bin": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node test/motor.test.js",
+    "test": "node test/motor.test.js && node test/fuzz.test.js",
     "exe": "pkg . --targets node22-win-x64 --output dist/EstudioDeConcursos.exe"
   },
   "pkg": {

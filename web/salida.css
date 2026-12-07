@@ -246,7 +246,7 @@ body.transp, body.huecos { background: transparent; }
 .mm .vs { position: absolute; width: 150px; height: 150px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--placa); border: 4px solid var(--oro); box-shadow: 0 0 30px var(--oro); z-index: 2; }
 .mm .vs .bw { font-size: 64px; }
 .mm .bots { position: absolute; display: flex; gap: 22px; justify-content: center; }
-.mm .bot { font: 900 40px var(--f-texto); letter-spacing: 2px; padding: 14px 42px; border-radius: 60px; border: 4px solid var(--neon); background: var(--placa); color: var(--texto); transition: all .4s cubic-bezier(.3,1.6,.5,1); }
+.mm .bot { white-space: nowrap; font: 900 40px var(--f-texto); letter-spacing: 2px; padding: 14px 42px; border-radius: 60px; border: 4px solid var(--neon); background: var(--placa); color: var(--texto); transition: all .4s cubic-bezier(.3,1.6,.5,1); }
 .mm .bot.on { background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 85%, #fff), var(--oro)); border-color: #fff3c0; color: #2b1a00; transform: scale(1.12); box-shadow: 0 0 30px var(--oro); }
 .mm .bot.off { opacity: .25; transform: scale(.9); }
 .mm .racha { position: absolute; font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: color-mix(in srgb, var(--neon) 30%, #fff); text-align: center; }

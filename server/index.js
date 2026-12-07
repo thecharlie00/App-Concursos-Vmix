@@ -15,7 +15,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '0.3.0';
+const VERSION = '1.0.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -89,6 +89,17 @@ function refrescarTodo() {
 }
 function mensajeCompleto() { return JSON.stringify({ t: 'completo', ctx: contexto(), estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [], ahora: Date.now() }); }
 
+
+/* --------------------------- PIN para equipos remotos --------------------------- */
+// Si hay PIN, los equipos que no son este ordenador necesitan PIN para editar o controlar. Las salidas para vMix siempre van libres.
+const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(c => c.trim().split('=').map(decodeURIComponent)).filter(c => c[0]));
+const pinActual = () => (almacen.ajustes.pin || '').trim();
+function autorizado(req, u) {
+  const pin = pinActual(); if (!pin || esLocal(req)) return true;
+  return cookies(req).estudio_pin === pin || (u && u.searchParams.get('pin') === pin) || req.headers['x-pin'] === pin;
+}
+
 /* --------------------------- WebSocket --------------------------- */
 const servidor = http.createServer(rutas);
 const wss = new WebSocketServer({ server: servidor, path: '/ws' });
@@ -96,7 +107,7 @@ const clientes = new Set();
 function difundir(msg, filtro) { for (const c of clientes) if (c.readyState === 1 && (!filtro || filtro(c))) c.send(msg); }
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x'); ws.rol = u.searchParams.get('rol') || 'salida'; ws.salida = u.searchParams.get('salida') || '';
-  ws.ip = req.socket.remoteAddress || ''; ws.demo = u.searchParams.get('demo') || ''; ws.demoEp = u.searchParams.get('episodio') || ''; ws.sesion = u.searchParams.get('sesion') || ('s' + Math.random());
+  ws.autorizado = autorizado(req, new URL(req.url, 'http://x')); ws.ip = req.socket.remoteAddress || ''; ws.demo = u.searchParams.get('demo') || ''; ws.demoEp = u.searchParams.get('episodio') || ''; ws.sesion = u.searchParams.get('sesion') || ('s' + Math.random());
   if (ws.demo) ws.rol = 'demo';
   ws.vivo = true; ws.on('pong', () => ws.vivo = true);
   clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
@@ -104,6 +115,7 @@ wss.on('connection', (ws, req) => {
   difundirConexiones();
   ws.on('message', data => {
     let m; try { m = JSON.parse(data); } catch (e) { return; } if (!m || typeof m !== 'object') return;
+    if (m.t === 'accion' && ws.rol !== 'demo' && !ws.autorizado) { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este equipo necesita el PIN para controlar' })); return; }
     if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) partida.ejecutar(m.a); }
     else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true, true);
     else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', ahora: Date.now() }));
@@ -276,12 +288,19 @@ async function rutas(req, res) {
     if (ruta.startsWith('/salida')) return enviarArchivo(req, res, path.join(WEB, 'salida.html'));
     if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
     if (ruta.startsWith('/recursos/')) { if (!almacen.actual) { res.writeHead(404); return res.end(); } return enviarArchivo(req, res, almacen.rutaRecurso(ruta.slice(10)), true); }
+    if (ruta.startsWith('/atajo/') && !autorizado(req, u)) return json(res, 401, { error: 'Falta el PIN (añade ?pin=XXXX a la dirección)' });
     if (ruta.startsWith('/atajo/')) return atajo(ruta.slice(7).split('/').filter(Boolean), u.searchParams, res);
     if (!ruta.startsWith('/api/')) { res.writeHead(404); return res.end('No encontrado'); }
 
     // API
     const M = req.method;
-    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { version: VERSION, puerto: PUERTO, ips: ipsLocales(), datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
+    if (ruta === '/api/pin' && M === 'POST') {
+      const b = await leerJSON(req); if (!pinActual() || String(b.pin || '').trim() === pinActual()) { res.setHeader('Set-Cookie', `estudio_pin=${encodeURIComponent(pinActual())}; Path=/; Max-Age=31536000; SameSite=Lax`); return json(res, 200, { ok: true }); }
+      return json(res, 403, { error: 'PIN incorrecto' });
+    }
+    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, puerto: PUERTO, ips: ipsLocales(), datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
+    if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' });
+    if (ruta === '/api/ajustes/pin' && M === 'POST') { if (!esLocal(req)) return json(res, 403, { error: 'El PIN solo se puede cambiar en el ordenador del programa' }); const b = await leerJSON(req); almacen.ajustes.pin = String(b.pin || '').trim().slice(0, 20); almacen.guardarAjustes(); return json(res, 200, { ok: true }); }
     if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
     if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
     if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = b.ejemplos ? crearProyectoEjemplo(b.nombre) : almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }

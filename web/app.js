@@ -391,7 +391,7 @@
       const l = P.recursos.filter(r => (!tp || r.tipo === tp) && r.nombre.toLowerCase().includes(q));
       $('#bGrid').innerHTML = l.map(r => { const u = '/recursos/' + encodeURI(r.archivo); const n = (usos[r.id] || []).length;
         return `<div class="rec" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('${u}')` : ''}">${r.tipo === 'video' ? `<video src="${u}" muted preload="metadata"></video>` : r.tipo === 'audio' ? '🔊' : r.tipo === 'fuente' ? '<span style="font-size:22px">Aa</span>' : r.tipo === 'imagen' ? '' : '📄'}</div>
-        <div class="inf"><input value="${esc(r.nombre)}"><div class="fila" style="margin-top:5px;gap:4px"><small class="crece">${r.tipo} · ${(r.tam / 1048576).toFixed(1)} MB${n ? ` · en uso (${n})` : ''}</small>${r.tipo === 'audio' ? '<button class="peq" data-a="play">▶</button>' : ''}<button class="peq" data-a="del">🗑</button></div></div></div>`; }).join('') || '<p class="ayuda">No hay archivos.</p>';
+        <div class="inf"><input value="${esc(r.nombre)}"><div class="fila" style="margin-top:5px;gap:4px"><small class="crece">${r.tipo} · ${r.tam < 1048576 ? Math.max(1, Math.round(r.tam / 1024)) + ' KB' : (r.tam / 1048576).toFixed(1) + ' MB'}${n ? ` · en uso (${n})` : ''}</small>${r.tipo === 'audio' ? '<button class="peq" data-a="play">▶</button>' : ''}<button class="peq" data-a="del">🗑</button></div></div></div>`; }).join('') || '<p class="ayuda">No hay archivos.</p>';
       $$('#bGrid .rec').forEach(el => {
         const id = el.dataset.id, r = P.recursos.find(x => x.id === id);
         el.querySelector('input').onchange = async e => { r.nombre = e.target.value; await api('/api/recursos/' + id, { method: 'PATCH', body: { nombre: r.nombre } }); };
@@ -428,15 +428,17 @@
           ${(INFO.ips || []).length > 1 ? `<p class="ayuda">Otras IP de este equipo: ${INFO.ips.slice(1).join(', ')}</p>` : ''}
         </div>
         <div class="tarj"><h2 style="margin-top:0">Conectados ahora</h2><div id="sCon"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">PIN para otros equipos</h2>${INFO.local ? `<p class="ayuda">Con PIN, una tablet u otro ordenador de la red necesitan escribirlo para editar o controlar. Este ordenador y las salidas de vMix nunca lo piden. Vacío = sin PIN.</p><div class="fila"><input id="pinSet" class="crece" placeholder="Sin PIN" value="${esc(INFO.pin || '')}" maxlength="20"><button id="pinGu">Guardar</button></div>` : '<p class="ayuda">Solo se puede cambiar en el ordenador del programa.</p>'}</div>
         <div class="tarj"><h2 style="margin-top:0">Datos</h2><p class="ayuda">Proyectos guardados en:<br><code>${esc(INFO.datos)}</code><br>Versión ${esc(INFO.version)}</p></div>
       </div><div>
-        <div class="tarj"><h2 style="margin-top:0">Stream Deck, Companion y mando MIDI</h2><p class="ayuda">Cada botón del Stream Deck puede ser una petición web. En Companion: módulo <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL. Con un mando <b>MIDI</b> (pads, teclado, APC, nanoKONTROL…) conectado a este ordenador, pulsa «Asignar» y luego el botón del mando.</p>
-          <div class="fila" style="margin-bottom:8px"><span class="ayuda crece">${LIVE.ctx && LIVE.ctx.plantilla ? 'Botones para el episodio en directo: <b>' + esc(LIVE.ctx.episodio.nombre) + '</b>' : 'Carga un episodio en Directo para ver también los botones de su concurso.'}</span><button class="peq" id="atTodo">Copiar lista</button></div>
-          <p class="ayuda" id="midiEst"></p><div id="atajos" style="max-height:460px;overflow:auto"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
           <div class="fila"><label class="c crece">IP del ordenador de vMix<input id="vIp"></label><label class="c">Puerto<input id="vPu" type="number" style="width:90px"></label><button class="rosa" id="vTest">Probar</button></div>
           <div id="vRes"></div></div>
-      </div></div>`;
+      </div></div>
+        <div class="tarj"><h2 style="margin-top:0">Stream Deck, Companion y mando MIDI</h2><p class="ayuda">Cada botón del Stream Deck puede ser una petición web. En Companion: módulo <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL. Con un mando <b>MIDI</b> (pads, teclado, APC, nanoKONTROL…) conectado a este ordenador, pulsa «Asignar» y luego el botón del mando.</p>
+          <div class="fila" style="margin-bottom:8px"><span class="ayuda crece">${LIVE.ctx && LIVE.ctx.plantilla ? 'Botones para el episodio en directo: <b>' + esc(LIVE.ctx.episodio.nombre) + '</b>' : 'Carga un episodio en Directo para ver también los botones de su concurso.'}</span><button class="peq" id="atTodo">Copiar lista</button></div>
+          <p class="ayuda" id="midiEst"></p><div id="atajos" style="max-height:460px;overflow:auto"></div></div>`;
+    if ($('#pinGu')) $('#pinGu').onclick = async () => { await api('/api/ajustes/pin', { method: 'POST', body: { pin: $('#pinSet').value } }); toast($('#pinSet').value.trim() ? 'PIN guardado' : 'PIN quitado'); ir('salidas'); };
     $$('[data-c]', m).forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.c).then(() => toast('Copiado')).catch(() => toast('Selecciona y copia a mano', true)); });
     $('#vIp').value = v.ip; $('#vPu').value = v.puerto;
     $('#vIp').oninput = e => { v.ip = e.target.value.trim(); cambiado(); }; $('#vPu').oninput = e => { v.puerto = Number(e.target.value) || 8088; cambiado(); };
@@ -451,7 +453,7 @@
     };
     const lista = listaAtajos(base);
     const pintaAtajos = () => {
-      const mp = P.ajustes.midi || [], ruta = u => u.split('/atajo/')[1];
+      const mp = P.ajustes.midi || [], ruta = u => u.split('/atajo/')[1].replace(/[?&]pin=[^&]*/, '');
       $('#atajos').innerHTML = '<table class="t">' + lista.map(([g, l, u]) => { if (g) return `<tr><th colspan="4">${esc(g)}</th></tr>`; const m = mp.find(x => x.atajo === ruta(u)), apr = MIDI.aprendiendo && MIDI.aprendiendo.atajo === ruta(u);
         return `<tr><td>${esc(l)}</td><td><span class="url" style="display:block;font-size:11px">${esc(u)}</span></td><td><button class="peq" data-c="${esc(u)}">Copiar</button></td><td style="white-space:nowrap"><button class="peq ${apr ? 'oro' : m ? 'on' : ''}" data-midi="${esc(ruta(u))}" data-n="${esc(l)}" title="Asignar a un botón del mando MIDI">${apr ? 'Pulsa en el mando…' : m ? '🎹 ' + esc(m.clave) : '🎹 Asignar'}</button>${m ? `<button class="peq" data-quitar="${esc(ruta(u))}">✕</button>` : ''}</td></tr>`; }).join('') + '</table>';
       $$('#atajos [data-c]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.c).then(() => toast('Copiado')));
@@ -464,11 +466,12 @@
     pintaConex();
   };
   function listaAtajos(base) {
-    const A = base + '/atajo/', L = [['Comunes'], ['', 'Presentar (entrada)', A + 'presentar'], ['', 'Deshacer', A + 'deshacer'], ['', 'Escena: concurso', A + 'escena/juego'], ['', 'Escena: solo letrero', A + 'escena/portada'], ['', 'Escena: vacía', A + 'escena/vacia'],
+    const A = base + '/atajo/', conPin = u => INFO.pin ? u + (u.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(INFO.pin) : u, L = [['Comunes'], ['', 'Presentar (entrada)', A + 'presentar'], ['', 'Deshacer', A + 'deshacer'], ['', 'Escena: concurso', A + 'escena/juego'], ['', 'Escena: solo letrero', A + 'escena/portada'], ['', 'Escena: vacía', A + 'escena/vacia'],
       ['', 'Pantalla completa / dividida', A + 'diseno/alternar'], ['', 'Marcador visible / oculto', A + 'marcador/alternar'], ['', 'Cronómetro iniciar / pausar', A + 'crono/alternar'], ['', 'Cronómetro reiniciar a 30 s', A + 'crono/reiniciar/30'],
       ['', 'Cronómetro visible / oculto', A + 'crono/visible/alternar'], ['', 'Rótulo invitado', A + 'rotulo/invitado/alternar'], ['', 'Rótulo presentadores', A + 'rotulo/presentador/alternar'], ['', 'Guías', A + 'guias/alternar'], ['', 'Ensayo', A + 'ensayo/alternar'], ['', 'Estado (JSON, para mostrar puntos)', A + 'estado'], ['Escaleta'], ['', 'Siguiente concurso', A + 'escaleta/siguiente'], ['', 'Concurso anterior', A + 'escaleta/anterior'], ['', 'Primer concurso', A + 'escaleta/primero']];
     (LIVE.ctx && LIVE.ctx.episodio ? LIVE.ctx.episodio.jugadores || [] : []).forEach((j, i) => L.push(['', `Turno: ${j.nombre}`, A + 'turno/' + i], ['', `+100 a ${j.nombre}`, A + `puntos/${i}/100`], ['', `−100 a ${j.nombre}`, A + `puntos/${i}/-100`]));
-    const ctx = LIVE.ctx; if (!ctx || !ctx.plantilla) return L;
+    const fin = () => L.map(x => x[2] ? [x[0], x[1], conPin(x[2])] : x);
+    const ctx = LIVE.ctx; if (!ctx || !ctx.plantilla) return fin();
     const d = MODS[ctx.plantilla.modulo], items = ctx.episodio.contenido.items || [], est = LIVE.estado;
     L.push([d.nombre]);
     (LIVE.acciones || []).forEach(b => L.push(['', b.label.replace(/[▲▼◀▶✓✗]/g, '').replace(/\(.*\)/, '').trim(), A + 'mod/' + b.id]));
@@ -476,12 +479,57 @@
     if (ctx.plantilla.modulo === 'paneles') { const perm = est.mod.perm || items.map((_, i) => i); perm.forEach((i, bp) => { const le = String.fromCharCode(65 + bp); L.push(['', `${le}: iluminar (${tit(items[i])})`, A + 'mod/iluminar?i=' + i], ['', `${le}: revelar`, A + 'mod/revelar?i=' + i]); }); }
     else if (ctx.plantilla.modulo === 'preguntas') ['a', 'b', 'c', 'd'].forEach(k => L.push(['', 'Elegir ' + k.toUpperCase(), A + 'mod/elegir?k=' + k]));
     else (d.porItem || []).forEach(b => items.forEach((it, i) => L.push(['', `${b.label}: ${tit(it) || (it.categoria ? it.categoria + ' ' + it.valor : i + 1)}`, A + `mod/${b.id}?i=${i}`])));
-    return L;
+    return fin();
   }
   function pintaConex() {
     const el = $('#sCon'); if (!el) return;
     el.innerHTML = `<p>${CONEX.salidas.length ? CONEX.salidas.map(s => `<span class="bien">●</span> Salida <b>${esc(s.salida || '?')}</b> ${s.ancho ? `(${s.ancho}×${s.alto})` : ''} ${s.ip ? '· ' + esc(s.ip) : ''}`).join('<br>') : '<span class="mal">●</span> Ninguna salida conectada (¿está la entrada en vMix?)'}</p><p class="ayuda">Paneles de control abiertos: ${CONEX.controles}</p>`;
   }
+
+  /* ================= AYUDA ================= */
+  const ATAJOS = {
+    comunes: [['Ctrl + Z', 'Deshacer la última acción'], ['Av Pág / Re Pág', 'Siguiente / anterior concurso de la escaleta'], ['?', 'Ver los atajos']],
+    paneles: [['A … H', 'Iluminar la casilla con esa letra'], ['Intro', 'Revelar la casilla iluminada'], ['Retroceso', 'Tapar la casilla iluminada']],
+    letras: [['A … Z, Ñ', 'Pedir esa letra']],
+    masomenos: [['↑ / ↓', 'El concursante dice más / menos'], ['Intro', 'Revelar la cifra'], ['→', 'Siguiente pareja']],
+    revelado: [['Espacio', 'Descubrir una parte'], ['Intro', 'Resolver'], ['← / →', 'Imagen anterior / siguiente']],
+    tablero: [['Intro', 'Mostrar respuesta / volver al tablero']],
+    rosco: [['Intro', 'Acierto'], ['F o Supr', 'Fallo'], ['P', 'Pasapalabra'], ['Espacio', 'Empezar o seguir el tiempo']]
+  };
+  const tablaAtajos = mods => '<table class="t">' + mods.flatMap(k => (ATAJOS[k] || []).map(([t, d]) => `<tr><td style="width:160px"><kbd>${esc(t)}</kbd></td><td>${esc(d)}</td><td class="ayuda">${k === 'comunes' ? 'Siempre' : esc((MODS[k] || {}).nombre || '')}</td></tr>`)).join('') + '</table>';
+  PAGINAS.ayuda = m => {
+    m.innerHTML = `<h1>Ayuda</h1><p class="sub">Estudio de Concursos ${esc(INFO.version || '')}. Guía rápida; el manual completo en PDF va junto al programa.</p>
+      <div class="col2"><div>
+        <div class="tarj"><h2 style="margin-top:0">Antes del programa</h2><ol class="check">
+          <li><b>Plantillas:</b> el tipo de concurso, sus reglas, sonidos y aspecto. Prueba a la derecha sin tocar el directo.</li>
+          <li><b>Contenido:</b> las fotos, preguntas o frases de cada episodio. Suelta varias fotos de golpe.</li>
+          <li><b>Tema:</b> colores, letras, fondo y efectos de todo el programa.</li>
+          <li><b>Salidas y vMix:</b> copia la dirección y añádela en vMix como <i>Web Browser</i> 1920×1080. Pulsa «Probar» para ver si vMix responde.</li>
+          <li><b>Directo → Escaleta:</b> pon los concursos de la emisión en orden.</li>
+          <li><b>Ensayo:</b> en Directo activa «Ensayo» para practicar sin mandar órdenes a vMix.</li></ol></div>
+        <div class="tarj"><h2 style="margin-top:0">Durante el programa</h2><ol class="check">
+          <li>Deja abierta la ventana negra del programa.</li>
+          <li>Carga el episodio (o «Siguiente» en la escaleta) y pulsa <b>Presentar</b> para la entrada animada.</li>
+          <li>Cualquier error se arregla con <b>Deshacer</b> (Ctrl + Z).</li>
+          <li>Si el ordenador o el programa se cierran, al volver a cargar el episodio sigue donde estaba.</li>
+          <li>Desde una tablet: <code>http://IP:8770/control</code>. Desde un Stream Deck o un mando MIDI: «Salidas y vMix».</li></ol></div>
+        <div class="tarj"><h2 style="margin-top:0">Si algo falla</h2><ul class="check">
+          <li><b>vMix no muestra nada:</b> mira en «Salidas y vMix → Conectados ahora». Si no sale, revisa la dirección y la IP, y que la ventana negra siga abierta. En vMix, clic derecho en la entrada → <i>Reload</i>.</li>
+          <li><b>No se oye:</b> la entrada Web Browser de vMix tiene su propio canal de audio; súbelo en el mezclador.</li>
+          <li><b>Va a tirones:</b> Tema → «Modo ligero» y, si hace falta, quita polvo y focos.</li>
+          <li><b>He borrado algo:</b> Inicio → «Copias automáticas» → Restaurar.</li>
+          <li><b>El programa no arranca porque el puerto está ocupado:</b> ya está abierto en otra ventana; se abre el navegador solo.</li>
+          <li>El registro de errores está en <code>${esc(INFO.datos || 'Proyectos')}/registro.log</code>.</li></ul></div>
+      </div><div>
+        <div class="tarj"><h2 style="margin-top:0">Atajos de teclado (pestaña Directo)</h2>${tablaAtajos(Object.keys(ATAJOS))}</div>
+        <div class="tarj"><h2 style="margin-top:0">Los concursos</h2>${Object.values(MODS).map(d => `<h3>${esc(d.nombre)} <small class="ayuda">· ${esc(d.como || '')}</small></h3><p class="ayuda" style="margin:0 0 6px">${esc(d.descripcion)}</p>`).join('')}</div>
+      </div></div>`;
+  };
+  addEventListener('keydown', ev => {
+    if (ev.key !== '?' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const mod = LIVE.ctx && LIVE.ctx.plantilla ? LIVE.ctx.plantilla.modulo : null;
+    modal('Atajos de teclado', tablaAtajos(['comunes'].concat(mod && ATAJOS[mod] ? [mod] : Object.keys(ATAJOS).slice(1))));
+  });
 
   /* ================= DIRECTO ================= */
   async function cargarDirecto(id) {
@@ -517,7 +565,7 @@
       if (!compacto) html += '<p class="atajos">Atajo: pulsa la letra en el teclado del ordenador.</p>';
     } else if (mod === 'rosco') {
       const it = items[m.actual] || {}, ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length;
-      html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">Vuelta ${m.vuelta} · ${ok} aciertos · ${mal} fallos${m.terminado ? ' · TERMINADO' : ''}</div><b>${esc((it.tipo === 'contiene' ? 'Contiene la ' : 'Empieza por ') + (it.letra || ''))}:</b> ${esc(it.definicion || '')}<div style="color:var(--ok);margin-top:4px">Respuesta: <b>${esc(it.respuesta || '')}</b></div></div>`;
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">Vuelta ${m.vuelta} · ${ok} ${ok === 1 ? "acierto" : "aciertos"} · ${mal} ${mal === 1 ? "fallo" : "fallos"}${m.terminado ? ' · TERMINADO' : ''}</div><b>${esc((it.tipo === 'contiene' ? 'Contiene la ' : 'Empieza por ') + (it.letra || ''))}:</b> ${esc(it.definicion || '')}<div style="color:var(--ok);margin-top:4px">Respuesta: <b>${esc(it.respuesta || '')}</b></div></div>`;
       html += `<div class="botonera">${items.map((x, i) => `<button class="peq ${i === m.actual && !m.terminado ? 'on' : ''}" style="min-width:34px;${m.e[i] === 1 ? 'background:var(--ok);border-color:var(--ok)' : m.e[i] === 2 ? 'background:var(--mal);border-color:var(--mal)' : ''}" data-it="ir" data-i="${i}" title="Ir a esta letra">${esc((x.letra || '?').toUpperCase())}</button>`).join('')}</div>`;
       if (!compacto) html += '<p class="atajos">Atajos: <kbd>Intro</kbd> acierto · <kbd>Supr</kbd> o <kbd>F</kbd> fallo · <kbd>P</kbd> pasapalabra · <kbd>Espacio</kbd> empezar/seguir. Pulsa una letra de la lista para corregir.</p>';
     } else if (mod === 'tablero') {
@@ -672,11 +720,23 @@
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
   }, ok => { $('#conex').textContent = ok ? '● Conectado' : '● Sin conexión'; $('#conex').className = ok ? 'bien' : 'mal'; });
 
+  function pedirPin() {
+    return new Promise(ok => {
+      modal('PIN de acceso', `<p class="ayuda">Este programa tiene PIN para los equipos que no son el ordenador del programa. Pídeselo a quien lo maneja.</p><div class="fila"><input id="pinIn" type="password" inputmode="numeric" class="crece" placeholder="PIN" autofocus><button class="rosa" id="pinOk">Entrar</button></div>`, c => {
+        $('#mcerrar').style.display = 'none';
+        const enviar = async () => { const r = await fetch('/api/pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: $('#pinIn', c).value }) }); if (r.ok) { $('#mcerrar').style.display = ''; cerrarModal(); ok(); } else toast('PIN incorrecto', true); };
+        $('#pinOk', c).onclick = enviar; $('#pinIn', c).onkeydown = e => { if (e.key === 'Enter') enviar(); }; $('#pinIn', c).focus();
+      });
+    });
+  }
+
   /* ---------------- arranque ---------------- */
   (async () => {
     if (SOLO_DIRECTO) document.body.classList.add('solo-directo');
     try {
-      [INFO, MODS] = await Promise.all([api('/api/info'), api('/api/modulos').then(r => r.modulos)]);
+      INFO = await api('/api/info');
+      while (INFO.pinRequerido && !INFO.autorizado) { await pedirPin(); INFO = await api('/api/info'); }
+      MODS = (await api('/api/modulos')).modulos;
       $('#ver').textContent = 'v' + INFO.version;
       if (INFO.proyecto) await recargarProyecto();
       if (P && (P.ajustes.midi || []).length) iniciarMidi(false);
