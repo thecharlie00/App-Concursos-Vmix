@@ -1,0 +1,539 @@
+/* Estudio de Concursos — aplicación (editor + directo) */
+(function () {
+  'use strict';
+  const { esc } = EC;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const SOLO_DIRECTO = location.pathname === '/control';
+  const SESION = 'app' + Math.random().toString(36).slice(2);
+  const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const snd = EC.Sonidos();
+
+  let P = null, MODS = {}, INFO = {}, PAGINA = '', LIVE = { ctx: null, estado: null, acciones: [] }, CONEX = { salidas: [], controles: 0 };
+  const UI = { plantilla: null, episodio: null, demo: null };
+
+  /* ---------------- utilidades ---------------- */
+  function toast(t, err) { const d = document.createElement('div'); d.textContent = t; if (err) d.className = 'err'; $('#toast').appendChild(d); setTimeout(() => d.remove(), err ? 6000 : 2600); }
+  async function api(u, o = {}) {
+    const r = await fetch(u, Object.assign({ headers: { 'Content-Type': 'application/json' } }, o, o.body && typeof o.body !== 'string' && !(o.body instanceof Blob) && !(o.body instanceof ArrayBuffer) ? { body: JSON.stringify(o.body) } : {}));
+    const j = await r.json().catch(() => ({})); if (!r.ok && r.status !== 409) throw new Error(j.error || ('Error ' + r.status)); return Object.assign(j, { _status: r.status });
+  }
+  const recUrl = id => { const r = P && P.recursos.find(x => x.id === id); return r ? '/recursos/' + r.archivo : ''; };
+  const recs = tipo => (P ? P.recursos.filter(r => !tipo || r.tipo === tipo) : []);
+  function modal(titulo, html, alAbrir) { $('#mtit').textContent = titulo; $('#mcuerpo').innerHTML = html; $('#modal').classList.remove('oculto'); if (alAbrir) alAbrir($('#mcuerpo')); }
+  function cerrarModal() { $('#modal').classList.add('oculto'); $('#mcuerpo').innerHTML = ''; }
+  $('#mcerrar').onclick = cerrarModal; $('#modal').onclick = e => { if (e.target.id === 'modal') cerrarModal(); };
+
+  /* ---------------- guardado automático ---------------- */
+  let tGuardar = null, guardando = false, otraVez = false;
+  function cambiado(inmediato) { $('#guardado').textContent = '● Guardando…'; $('#guardado').className = 'pend'; clearTimeout(tGuardar); tGuardar = setTimeout(guardar, inmediato ? 0 : 700); }
+  async function guardar() {
+    if (guardando) { otraVez = true; return; } guardando = true;
+    try { const r = await api('/api/proyecto', { method: 'PUT', body: P }); P.cambiado = r.cambiado; $('#guardado').textContent = '✓ Guardado'; $('#guardado').className = ''; }
+    catch (e) { $('#guardado').textContent = '⚠ No se pudo guardar'; $('#guardado').className = 'mal'; toast('No se pudo guardar: ' + e.message, true); }
+    guardando = false; if (otraVez) { otraVez = false; guardar(); }
+  }
+  async function recargarProyecto() { P = await api('/api/proyecto'); $('#proyNombre').textContent = P.nombre; }
+
+  /* ---------------- selector de recurso ---------------- */
+  function elegirRecurso(tipo, alElegir) {
+    const pinta = c => {
+      const lista = recs(tipo);
+      c.innerHTML = `<div class="soltar" id="mSoltar">Arrastra aquí ${tipo === 'audio' ? 'sonidos' : tipo === 'video' ? 'vídeos' : 'imágenes'} o <u>haz clic para elegir</u></div>
+        <div class="grid">${tipo === 'imagen' || !tipo ? '' : ''}<div class="rec pick" data-id=""><div class="vis">∅</div><div class="inf">Ninguno</div></div>` +
+        lista.map(r => `<div class="rec pick" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('/recursos/${encodeURI(r.archivo)}')` : ''}">${r.tipo === 'imagen' ? '' : r.tipo === 'audio' ? '🔊' : r.tipo === 'video' ? '🎬' : '📄'}</div><div class="inf">${esc(r.nombre)}</div></div>`).join('') + '</div>';
+      $$('.pick', c).forEach(el => el.onclick = () => { alElegir(el.dataset.id); cerrarModal(); });
+      zonaSubida($('#mSoltar', c), tipo === 'audio' ? 'audio/*' : tipo === 'video' ? 'video/*' : 'image/*', subidos => { if (subidos.length === 1) { alElegir(subidos[0].id); cerrarModal(); } else pinta(c); });
+    };
+    modal('Elegir de la biblioteca', '', pinta);
+  }
+  function zonaSubida(el, accept, alAcabar) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; if (accept) inp.accept = accept; inp.style.display = 'none'; el.appendChild(inp);
+    el.onclick = e => { if (e.target === el || e.target.tagName === 'U') inp.click(); };
+    inp.onchange = () => subir([...inp.files]).then(alAcabar);
+    el.ondragover = e => { e.preventDefault(); el.classList.add('enc'); }; el.ondragleave = () => el.classList.remove('enc');
+    el.ondrop = e => { e.preventDefault(); el.classList.remove('enc'); subir([...e.dataTransfer.files]).then(alAcabar); };
+  }
+  async function subir(files) {
+    const hechos = [];
+    for (const f of files) {
+      try { const r = await fetch('/api/recursos?nombre=' + encodeURIComponent(f.name), { method: 'POST', body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.error); hechos.push(j); }
+      catch (e) { toast(`No se pudo importar ${f.name}: ${e.message}`, true); }
+    }
+    if (hechos.length) { const keep = clone(P); await recargarProyecto(); Object.assign(P, { plantillas: keep.plantillas, episodios: keep.episodios, tema: keep.tema, nombre: keep.nombre, ajustes: keep.ajustes }); toast(hechos.length === 1 ? 'Importado: ' + hechos[0].nombre : hechos.length + ' archivos importados'); }
+    return hechos;
+  }
+  function campoRecurso(valor, tipo, alCambiar) {
+    const d = document.createElement('div'); d.className = 'mini';
+    const pinta = v => { const u = recUrl(v); d.style.backgroundImage = u && tipo === 'imagen' ? `url('${u}')` : ''; d.textContent = u ? (tipo === 'imagen' ? '' : (P.recursos.find(r => r.id === v) || {}).nombre) : '+ ' + (tipo === 'imagen' ? 'Imagen' : tipo === 'video' ? 'Vídeo' : 'Archivo'); };
+    pinta(valor); d.onclick = () => elegirRecurso(tipo, v => { pinta(v); alCambiar(v); });
+    return d;
+  }
+  function selectSonido(valor, alCambiar) {
+    const s = document.createElement('select');
+    s.innerHTML = `<option value="ninguno">— Ninguno —</option><optgroup label="Sonidos incluidos">${Object.entries(EC.LISTA_SYNTH).map(([k, v]) => `<option value="synth:${k}">${esc(v)}</option>`).join('')}</optgroup>` +
+      `<optgroup label="Tus sonidos">${recs('audio').map(r => `<option value="rec:${r.id}">${esc(r.nombre)}</option>`).join('')}<option value="__subir">＋ Importar sonido…</option></optgroup>`;
+    s.value = valor || 'ninguno';
+    s.onchange = () => { if (s.value === '__subir') { s.value = valor || 'ninguno'; elegirRecurso('audio', id => { if (id) { valor = 'rec:' + id; const o = document.createElement('option'); o.value = valor; o.textContent = (P.recursos.find(r => r.id === id) || {}).nombre; s.querySelector('optgroup:last-child').prepend(o); s.value = valor; alCambiar(valor); } }); return; } valor = s.value; alCambiar(s.value); };
+    return s;
+  }
+  const probarSonido = v => { snd.desbloquear(); snd.volumen(P.tema.volumen != null ? P.tema.volumen : .8); snd.tocar(v, {}, id => recUrl(id)); };
+
+  /* formulario genérico a partir de una lista de campos {k,label,tipo,opciones,def} */
+  function formCampos(defs, obj, alCambiar) {
+    const f = document.createElement('div');
+    defs.forEach(d => {
+      const v = obj[d.k] !== undefined ? obj[d.k] : d.def;
+      if (d.tipo === 'bool') { const l = document.createElement('label'); l.className = 'ch'; l.innerHTML = `<input type="checkbox" ${v ? 'checked' : ''}> ${esc(d.label)}`; l.querySelector('input').onchange = e => { obj[d.k] = e.target.checked; alCambiar(); }; f.appendChild(l); return; }
+      const l = document.createElement('label'); l.className = 'c'; l.textContent = d.label; let inp;
+      if (d.tipo === 'select') { inp = document.createElement('select'); inp.innerHTML = d.opciones.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); inp.value = v; }
+      else { inp = document.createElement('input'); inp.type = d.tipo === 'numero' ? 'number' : 'text'; inp.value = v == null ? '' : v; if (d.min != null) inp.min = d.min; if (d.max != null) inp.max = d.max; }
+      inp.oninput = inp.onchange = () => { obj[d.k] = d.tipo === 'numero' ? Number(inp.value) : inp.value; alCambiar(); };
+      l.appendChild(inp); f.appendChild(l);
+    });
+    return f;
+  }
+
+  /* ---------------- navegación ---------------- */
+  const PAGINAS = {};
+  function ir(p) {
+    if (SOLO_DIRECTO) p = 'directo';
+    PAGINA = p; if (location.hash.slice(1) !== p) location.hash = p; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
+    if (UI.demo) { UI.demo.cerrar(); UI.demo = null; }
+    const m = $('#pagina'); m.innerHTML = ''; m.scrollTop = 0;
+    if (!P && p !== 'inicio') { m.innerHTML = '<div class="aviso">Abre o crea un proyecto en Inicio.</div>'; return; }
+    PAGINAS[p](m);
+  }
+  $$('nav a').forEach(a => a.onclick = () => ir(a.dataset.p));
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in PAGINAS && h !== PAGINA) ir(h); });
+
+  /* ================= INICIO ================= */
+  PAGINAS.inicio = async m => {
+    const lp = await api('/api/proyectos');
+    m.innerHTML = `<h1>Inicio</h1><p class="sub">Un <b>proyecto</b> es un programa o temporada. Dentro tienes <b>plantillas</b> (el tipo de concurso y su aspecto) y <b>episodios</b> (el contenido de cada emisión).</p>
+      <div class="col2"><div>
+        <div class="tarj"><h2 style="margin-top:0">Episodios de «${esc(P ? P.nombre : '')}»</h2><div id="eps" class="lista"></div>
+          <div class="fila" style="margin-top:12px"><select id="nPl" class="crece"></select><button class="rosa" id="nEp">＋ Nuevo episodio</button></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Nueva plantilla</h2><p class="ayuda">Elige el tipo de concurso. Luego podrás cambiar textos, reglas, sonidos y aspecto.</p><div id="tipos" class="grid"></div></div>
+      </div><div>
+        <div class="tarj"><h2 style="margin-top:0">Proyectos</h2><div id="proys" class="lista"></div>
+          <div class="fila" style="margin-top:10px"><input id="nProyN" class="crece" placeholder="Nombre del proyecto nuevo"><button id="nProy">Crear</button></div>
+          <label class="c" style="margin-top:12px">Nombre del proyecto abierto<input id="pNom"></label></div>
+        <div class="tarj"><h2 style="margin-top:0">Importar «Antes o después»</h2><p class="ayuda">Selecciona a la vez el <code>config.js</code> y las fotos de la carpeta <code>fotos</code> de la app anterior (Concurso2026). Se crea una plantilla de paneles y un episodio con sus fotos, títulos y fechas.</p>
+          <input type="file" id="impAod" accept=".js,.txt,image/*" multiple></div>
+      </div></div>`;
+    $('#proys').innerHTML = lp.proyectos.map(x => `<div class="it ${x.id === lp.actual ? 'sel' : ''}" data-id="${x.id}">📁 <span class="crece" style="flex:1">${esc(x.nombre)}</span><small>${new Date(x.cambiado || x.creado).toLocaleDateString()}</small></div>`).join('') || '<p class="ayuda">No hay proyectos.</p>';
+    $$('#proys .it').forEach(el => el.onclick = async () => { if (el.dataset.id === lp.actual) return; await api('/api/proyectos/abrir', { method: 'POST', body: { id: el.dataset.id } }); await recargarProyecto(); ir('inicio'); });
+    $('#nProy').onclick = async () => { const n = $('#nProyN').value.trim(); if (!n) return toast('Escribe un nombre', true); await api('/api/proyectos', { method: 'POST', body: { nombre: n } }); await recargarProyecto(); ir('inicio'); };
+    if (!P) return;
+    $('#pNom').value = P.nombre; $('#pNom').oninput = e => { P.nombre = e.target.value; $('#proyNombre').textContent = P.nombre; cambiado(); };
+    const pintaEps = () => {
+      $('#nPl').innerHTML = P.plantillas.map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc((MODS[p.modulo] || {}).nombre || p.modulo)})</option>`).join('') || '<option value="">Crea antes una plantilla →</option>';
+      $('#eps').innerHTML = P.episodios.map(e => { const pl = P.plantillas.find(x => x.id === e.plantillaId); return `<div class="it" data-id="${e.id}">🎬 <span style="flex:1"><b>${esc(e.nombre)}</b><br><small>${esc(pl ? pl.nombre : 'sin plantilla')} · ${(e.contenido.items || []).length} elementos</small></span>${INFO.directo === e.id ? '<span class="tag vivo">EN DIRECTO</span>' : ''}<button class="peq" data-a="ed">Contenido</button><button class="peq" data-a="dup">Duplicar</button><button class="peq rosa" data-a="vivo">Al directo</button><button class="peq" data-a="del">🗑</button></div>`; }).join('') || '<p class="ayuda">Aún no hay episodios.</p>';
+      $$('#eps .it').forEach(el => el.onclick = async ev => {
+        const id = el.dataset.id, a = ev.target.dataset.a, e = P.episodios.find(x => x.id === id);
+        if (a === 'dup') { const c = clone(e); c.id = uid('ep'); c.nombre += ' (copia)'; P.episodios.push(c); cambiado(); pintaEps(); }
+        else if (a === 'del') { if (INFO.directo === id) return toast('No se puede borrar el episodio que está en directo', true); if (confirm(`¿Borrar el episodio «${e.nombre}»?`)) { P.episodios = P.episodios.filter(x => x.id !== id); cambiado(); pintaEps(); } }
+        else if (a === 'vivo') { await guardarYa(); await cargarDirecto(id); ir('directo'); }
+        else { UI.episodio = id; ir('contenido'); }
+      });
+    };
+    pintaEps();
+    $('#nEp').onclick = () => { const pl = P.plantillas.find(x => x.id === $('#nPl').value); if (!pl) return toast('Primero crea una plantilla', true); const e = nuevoEpisodio(pl); P.episodios.push(e); cambiado(); UI.episodio = e.id; ir('contenido'); };
+    $('#tipos').innerHTML = Object.entries(MODS).map(([k, d]) => `<div class="rec pick" data-k="${k}" style="padding:12px"><b style="font-size:15px">${esc(d.nombre)}</b><p class="ayuda" style="margin:6px 0 0">${esc(d.descripcion)}</p></div>`).join('');
+    $$('#tipos .pick').forEach(el => el.onclick = () => { const pl = nuevaPlantilla(el.dataset.k); P.plantillas.push(pl); cambiado(); UI.plantilla = pl.id; ir('plantillas'); });
+    $('#impAod').onchange = async e => {
+      const fs = [...e.target.files], cfg = fs.find(f => /\.(js|txt)$/i.test(f.name)); if (!cfg) return toast('Falta el archivo config.js', true);
+      toast('Importando…');
+      try {
+        await guardarYa(); await subir(fs.filter(f => f !== cfg)); await guardarYa();
+        const r = await fetch('/api/importar/antes-o-despues', { method: 'POST', body: cfg }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+        await recargarProyecto(); toast(`Importado: ${j.fotos} fotos` + (j.sinImagen ? ` (${j.sinImagen} sin imagen: añádelas en Contenido)` : ''), !!j.sinImagen); UI.episodio = j.episodio; ir('contenido');
+      } catch (err) { toast('No se pudo importar: ' + err.message, true); }
+    };
+  };
+  async function guardarYa() { clearTimeout(tGuardar); await guardar(); }
+  function nuevaPlantilla(mod) {
+    const d = MODS[mod], reglas = {}; d.reglas.forEach(r => reglas[r.k] = r.def);
+    return { id: uid('pl'), nombre: d.nombre, modulo: mod, reglas, sonidos: {}, vmix: [],
+      escena: { titulo: d.nombre, subtitulo: String(new Date().getFullYear()), mostrarTitulo: true, diseno: 'completo', mostrarMarcador: mod !== 'paneles', mostrarCrono: false, ventanas: { invitado: { etiqueta: 'Invitado', foto: '' }, presentadores: { etiqueta: 'Presentan', foto: '' } } } };
+  }
+  function nuevoEpisodio(pl) {
+    return { id: uid('ep'), nombre: 'Episodio ' + (P.episodios.length + 1), plantillaId: pl.id, contenido: clone(MODS[pl.modulo].ejemplo || { items: [] }),
+      jugadores: pl.modulo === 'paneles' ? [] : [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
+      rotulos: { invitado: { nombre: '', detalle: 'Invitado' }, presentador: { nombre: '', detalle: 'Presenta' } }, crono: { segundos: 30 } };
+  }
+
+  /* ---------- vista previa de prueba (sandbox) ---------- */
+  function vistaPrevia(cont, plantillaId, episodioId, conControles) {
+    const url = `/salida/principal?demo=${encodeURIComponent(plantillaId)}&episodio=${encodeURIComponent(episodioId || '')}&sesion=${SESION}`;
+    cont.innerHTML = `<div class="prev"><iframe src="${url}"></iframe></div>` + (conControles ? `<div class="fila" style="margin:8px 0"><b>Prueba</b><span class="ayuda crece">No afecta al directo. Haz clic dentro para activar el sonido.</span><button class="peq" id="dReini">↺ Reiniciar prueba</button></div><div id="dCtl"></div>` : '');
+    if (UI.demo) UI.demo.cerrar();
+    const st = { ctx: null, estado: null, acciones: [] };
+    UI.demo = EC.conectar({ rol: 'demo', demo: plantillaId, episodio: episodioId || '', sesion: SESION }, msg => {
+      if (msg.t === 'completo') { st.ctx = msg.ctx; st.estado = msg.estado; st.acciones = msg.acciones || []; }
+      else if (msg.t === 'estado') { st.estado = msg.estado; st.acciones = msg.acciones || []; }
+      if (conControles && $('#dCtl', cont)) controlesModulo($('#dCtl', cont), st, a => UI.demo.enviar({ t: 'accion', a }), true);
+    });
+    if (conControles) $('#dReini', cont).onclick = () => UI.demo.enviar({ t: 'demoReiniciar' });
+  }
+
+  /* ================= PLANTILLAS ================= */
+  PAGINAS.plantillas = m => {
+    if (!P.plantillas.length) { m.innerHTML = '<h1>Plantillas</h1><div class="aviso">No hay plantillas. Crea una desde Inicio eligiendo el tipo de concurso.</div>'; return; }
+    if (!P.plantillas.some(p => p.id === UI.plantilla)) UI.plantilla = P.plantillas[0].id;
+    const pl = P.plantillas.find(p => p.id === UI.plantilla), d = MODS[pl.modulo];
+    pl.escena = pl.escena || {}; pl.reglas = pl.reglas || {}; pl.sonidos = pl.sonidos || {}; pl.vmix = pl.vmix || [];
+    pl.escena.ventanas = pl.escena.ventanas || { invitado: {}, presentadores: {} };
+    m.innerHTML = `<h1>Plantillas</h1><p class="sub">Cómo es y cómo suena cada concurso. Los cambios se ven al momento en la prueba de la derecha.</p>
+      <div class="cols"><div class="tarj lista" id="lpl"></div>
+      <div class="col2"><div>
+        <div class="tarj"><div class="fila"><label class="c crece">Nombre de la plantilla<input id="plN"></label><button id="plDup">Duplicar</button><button id="plDel">🗑 Borrar</button></div>
+          <p class="ayuda"><b>${esc(d.nombre)}</b>: ${esc(d.como || d.descripcion)}</p></div>
+        <div class="tarj"><h2 style="margin-top:0">Escena</h2><div id="fEsc"></div>
+          <h3>Pantalla dividida (ventanas)</h3><p class="ayuda">Sin foto la ventana queda transparente para poner debajo la cámara en vMix (huecos de 430×620 px en X 50 y X 1440, Y 250).</p><div id="fVen"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Reglas</h2><div id="fReg"></div></div>
+      </div><div>
+        <div class="tarj" style="position:sticky;top:0;z-index:2"><div id="prev"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Sonidos por momento</h2><table class="t" id="tSon"></table></div>
+        <div class="tarj"><h2 style="margin-top:0">Acciones en vMix</h2><p class="ayuda">Cuando pase algo en el concurso, el programa puede mandar una orden a vMix (por ejemplo, un <i>Stinger</i> al ordenar o subir una cámara al acertar). No se envían en modo ensayo.</p><table class="t" id="tVmix"></table><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
+      </div></div></div>`;
+    $('#lpl').innerHTML = P.plantillas.map(p => `<div class="it ${p.id === pl.id ? 'sel' : ''}" data-id="${p.id}">🧩 <span style="flex:1">${esc(p.nombre)}<br><small>${esc((MODS[p.modulo] || {}).nombre || p.modulo)}</small></span></div>`).join('');
+    $$('#lpl .it').forEach(el => el.onclick = () => { UI.plantilla = el.dataset.id; ir('plantillas'); });
+    let tPrev = null; const cambio = () => { cambiado(); clearTimeout(tPrev); };
+    $('#plN').value = pl.nombre; $('#plN').oninput = e => { pl.nombre = e.target.value; cambio(); };
+    $('#plDup').onclick = () => { const c = clone(pl); c.id = uid('pl'); c.nombre += ' (copia)'; P.plantillas.push(c); cambiado(); UI.plantilla = c.id; ir('plantillas'); };
+    $('#plDel').onclick = () => { const n = P.episodios.filter(e => e.plantillaId === pl.id).length; if (n) return toast(`La usan ${n} episodio(s). Bórralos o cámbialos antes.`, true); if (confirm(`¿Borrar la plantilla «${pl.nombre}»?`)) { P.plantillas = P.plantillas.filter(x => x !== pl); cambiado(); ir('plantillas'); } };
+    $('#fEsc').appendChild(formCampos([
+      { k: 'titulo', label: 'Título del letrero (letra de neón)', tipo: 'texto' }, { k: 'subtitulo', label: 'Subtítulo (letras grandes)', tipo: 'texto' },
+      { k: 'mostrarTitulo', label: 'Mostrar el letrero', tipo: 'bool', def: true },
+      { k: 'diseno', label: 'Diseño al cargar', tipo: 'select', opciones: [['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida (invitado · concurso · presentadores)']], def: 'completo' },
+      { k: 'mostrarMarcador', label: 'Marcador visible al empezar', tipo: 'bool' }, { k: 'mostrarCrono', label: 'Cronómetro visible al empezar', tipo: 'bool' }
+    ], pl.escena, cambio));
+    const fv = $('#fVen');
+    [['invitado', 'Ventana izquierda'], ['presentadores', 'Ventana derecha']].forEach(([k, t]) => {
+      const v = pl.escena.ventanas[k] = pl.escena.ventanas[k] || {};
+      const row = document.createElement('div'); row.className = 'fila'; row.style.marginBottom = '8px';
+      row.innerHTML = `<label class="c crece" style="margin:0">${t} · etiqueta<input value="${esc(v.etiqueta || '')}"></label>`;
+      row.querySelector('input').oninput = e => { v.etiqueta = e.target.value; cambio(); };
+      row.appendChild(campoRecurso(v.foto, 'imagen', id => { v.foto = id; cambio(); })); fv.appendChild(row);
+    });
+    $('#fReg').appendChild(d.reglas.length ? formCampos(d.reglas, pl.reglas, cambio) : Object.assign(document.createElement('p'), { className: 'ayuda', textContent: 'Este concurso no tiene reglas configurables.' }));
+    const tSon = $('#tSon'); tSon.innerHTML = '<tr><th>Momento</th><th>Sonido</th><th></th></tr>';
+    const etiquetas = Object.assign({}, d.eventos, { suspense: 'Suspense (en bucle mientras se espera)' });
+    Object.keys(d.sonidos).forEach(k => {
+      const tr = document.createElement('tr'); tr.innerHTML = `<td>${esc(etiquetas[k] || k)}</td><td></td><td><button class="peq">▶</button></td>`;
+      const sel = selectSonido(pl.sonidos[k] || d.sonidos[k], v => { if (v === d.sonidos[k]) delete pl.sonidos[k]; else pl.sonidos[k] = v; cambio(); });
+      tr.children[1].appendChild(sel); tr.querySelector('button').onclick = () => probarSonido(sel.value); tSon.appendChild(tr);
+    });
+    const pintaVmix = () => {
+      const t = $('#tVmix'); t.innerHTML = pl.vmix.length ? '<tr><th>Cuando</th><th>Función vMix</th><th>Input</th><th>Valor</th><th>Retardo ms</th><th></th></tr>' : '<tr><td class="ayuda">Ninguna acción.</td></tr>';
+      pl.vmix.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><select>${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></td><td><input type="text" list="fnVmix" placeholder="Stinger1"></td><td><input type="text" placeholder="nº o nombre"></td><td><input type="text"></td><td><input type="number" style="width:80px"></td><td><button class="peq">🗑</button></td>`;
+        const [s, fn, inp, val, ret] = $$('select,input', tr); s.value = r.evento; fn.value = r.funcion || ''; inp.value = r.input || ''; val.value = r.valor || ''; ret.value = r.retardo || 0;
+        s.onchange = () => { r.evento = s.value; cambio(); }; fn.oninput = () => { r.funcion = fn.value.trim(); cambio(); }; inp.oninput = () => { r.input = inp.value; cambio(); }; val.oninput = () => { r.valor = val.value; cambio(); }; ret.oninput = () => { r.retardo = Number(ret.value) || 0; cambio(); };
+        tr.querySelector('button').onclick = () => { pl.vmix.splice(i, 1); cambio(); pintaVmix(); }; t.appendChild(tr);
+      });
+    };
+    if (!$('#fnVmix')) document.body.insertAdjacentHTML('beforeend', `<datalist id="fnVmix">${['Cut', 'Fade', 'Stinger1', 'Stinger2', 'Merge', 'OverlayInput1In', 'OverlayInput1Out', 'OverlayInput2In', 'OverlayInput2Out', 'PreviewInput', 'ActiveInput', 'Play', 'Pause', 'Restart', 'SetText', 'SetImage', 'StartRecording', 'ReplayMarkInOut'].map(x => `<option value="${x}">`).join('')}</datalist>`);
+    pintaVmix(); $('#vAdd').onclick = () => { pl.vmix.push({ evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
+    const ep = P.episodios.find(e => e.plantillaId === pl.id);
+    vistaPrevia($('#prev'), pl.id, ep ? ep.id : '', true);
+  };
+
+  /* ================= CONTENIDO ================= */
+  PAGINAS.contenido = m => {
+    if (!P.episodios.length) { m.innerHTML = '<h1>Contenido</h1><div class="aviso">No hay episodios. Crea uno en Inicio.</div>'; return; }
+    if (!P.episodios.some(e => e.id === UI.episodio)) UI.episodio = P.episodios[0].id;
+    const ep = P.episodios.find(e => e.id === UI.episodio), pl = P.plantillas.find(p => p.id === ep.plantillaId);
+    if (!pl) { m.innerHTML = '<div class="aviso">Este episodio no tiene plantilla.</div>'; return; }
+    const d = MODS[pl.modulo]; ep.contenido = ep.contenido || { items: [] }; ep.contenido.items = ep.contenido.items || []; ep.jugadores = ep.jugadores || []; ep.rotulos = ep.rotulos || { invitado: {}, presentador: {} }; ep.crono = ep.crono || { segundos: 30 };
+    m.innerHTML = `<h1>Contenido</h1><p class="sub">Lo que sale en cada emisión.</p>
+      <div class="cols"><div class="tarj lista" id="leps"></div><div>
+        <div class="tarj"><div class="fila"><label class="c crece">Nombre del episodio<input id="eN"></label><label class="c">Plantilla<select id="ePl"></select></label></div></div>
+        <div class="tarj"><h2 style="margin-top:0">${esc(d.nombre)}</h2><p class="ayuda">${esc(d.ayudaContenido || '')}</p><table class="t" id="tIt"></table>
+          <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
+        <div class="col2"><div class="tarj"><h2 style="margin-top:0">Rótulos (pantalla dividida)</h2><div id="fRot"></div></div>
+          <div class="tarj"><h2 style="margin-top:0">Jugadores y tiempo</h2><div id="fJug"></div><button class="peq" id="jAdd">＋ Jugador</button><label class="c" style="margin-top:12px">Segundos del cronómetro<input type="number" id="cS" min="5" max="3600"></label></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Prueba</h2><div id="prev"></div></div>
+      </div></div>`;
+    $('#leps').innerHTML = P.episodios.map(e => `<div class="it ${e.id === ep.id ? 'sel' : ''}" data-id="${e.id}">🎬 <span style="flex:1">${esc(e.nombre)}</span>${INFO.directo === e.id ? '<span class="tag vivo">VIVO</span>' : ''}</div>`).join('');
+    $$('#leps .it').forEach(el => el.onclick = () => { UI.episodio = el.dataset.id; ir('contenido'); });
+    $('#eN').value = ep.nombre; $('#eN').oninput = e => { ep.nombre = e.target.value; cambiado(); };
+    $('#ePl').innerHTML = P.plantillas.filter(p => p.modulo === pl.modulo).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join(''); $('#ePl').value = pl.id;
+    $('#ePl').onchange = e => { ep.plantillaId = e.target.value; cambiado(); ir('contenido'); };
+    let tPrev = null; const refPrev = () => { clearTimeout(tPrev); };
+    const cambio = () => { cambiado(); refPrev(); };
+    const pintaItems = () => {
+      const t = $('#tIt'), items = ep.contenido.items;
+      t.innerHTML = `<tr><th>#</th>${d.campos.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr>`;
+      items.forEach((it, i) => {
+        const tr = document.createElement('tr'); tr.innerHTML = `<td><b>${i + 1}</b></td>`;
+        d.campos.forEach(c => {
+          const td = document.createElement('td');
+          if (c.tipo === 'imagen') td.appendChild(campoRecurso(it[c.k], 'imagen', v => { it[c.k] = v; cambio(); }));
+          else if (c.tipo === 'select') { const s = document.createElement('select'); s.innerHTML = c.opciones.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join(''); s.value = it[c.k] || c.opciones[0][0]; s.onchange = () => { it[c.k] = s.value; cambio(); }; td.appendChild(s); }
+          else if (c.tipo === 'color') { const x = document.createElement('input'); x.type = 'color'; x.value = it[c.k] || '#ff3d63'; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); const b = document.createElement('button'); b.className = 'peq'; b.textContent = 'auto'; b.title = 'Color automático'; b.onclick = () => { delete it[c.k]; cambio(); }; td.appendChild(b); }
+          else { const x = document.createElement('input'); x.type = c.tipo === 'numero' ? 'number' : 'text'; x.value = it[c.k] == null ? '' : it[c.k]; x.oninput = () => { it[c.k] = c.tipo === 'numero' ? Number(x.value) : x.value; cambio(); }; td.appendChild(x); }
+          tr.appendChild(td);
+        });
+        const acc = document.createElement('td'); acc.style.whiteSpace = 'nowrap';
+        acc.innerHTML = `<button class="peq" data-a="up" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-a="down" ${i < items.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-a="del">🗑</button>`;
+        acc.onclick = e => { const a = e.target.dataset.a; if (!a) return; if (a === 'del') items.splice(i, 1); else { const j = a === 'up' ? i - 1 : i + 1;[items[i], items[j]] = [items[j], items[i]]; } cambio(); pintaItems(); };
+        tr.appendChild(acc); t.appendChild(tr);
+      });
+    };
+    pintaItems();
+    $('#iAdd').onclick = () => { const it = {}; d.campos.forEach(c => it[c.k] = c.tipo === 'select' ? c.opciones[0][0] : c.tipo === 'numero' ? 1 : ''); ep.contenido.items.push(it); cambio(); pintaItems(); };
+    if ($('#iDrop')) zonaSubida($('#iDrop'), 'image/*', subidos => { const ci = d.campos.find(c => c.tipo === 'imagen').k, ct = d.campos.find(c => c.tipo === 'texto'); subidos.filter(r => r.tipo === 'imagen').forEach(r => { const it = {}; d.campos.forEach(c => it[c.k] = c.tipo === 'select' ? c.opciones[0][0] : ''); it[ci] = r.id; if (ct) it[ct.k] = r.nombre.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); ep.contenido.items.push(it); }); cambio(); pintaItems(); });
+    const fr = $('#fRot');
+    [['invitado', 'Invitado (izquierda)'], ['presentador', 'Presentadores (derecha)']].forEach(([k, t]) => {
+      const r = ep.rotulos[k] = ep.rotulos[k] || {}; const h = document.createElement('div'); h.innerHTML = `<h3>${t}</h3>`; fr.appendChild(h);
+      fr.appendChild(formCampos([{ k: 'nombre', label: 'Nombre', tipo: 'texto' }, { k: 'detalle', label: 'Detalle (cargo, profesión…)', tipo: 'texto' }], r, cambio));
+    });
+    const pintaJug = () => {
+      const f = $('#fJug'); f.innerHTML = ep.jugadores.length ? '' : '<p class="ayuda">Sin marcador.</p>';
+      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}"><button class="peq">🗑</button>`; const [c, n] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
+    };
+    pintaJug(); $('#jAdd').onclick = () => { ep.jugadores.push({ nombre: 'Jugador ' + (ep.jugadores.length + 1), color: ['#ff3d63', '#3d6bff', '#2f9e5f', '#f5b82e'][ep.jugadores.length % 4] }); cambio(); pintaJug(); };
+    $('#cS').value = ep.crono.segundos || 30; $('#cS').oninput = e => { ep.crono.segundos = Number(e.target.value) || 30; cambio(); };
+    vistaPrevia($('#prev'), pl.id, ep.id, true);
+  };
+
+  /* ================= TEMA ================= */
+  PAGINAS.tema = m => {
+    const t = P.tema; t.colores = t.colores || {}; t.fuentes = t.fuentes || {}; t.fondo = t.fondo || {}; t.efectos = t.efectos || {};
+    m.innerHTML = `<h1>Tema</h1><p class="sub">El aspecto común de todos los concursos del proyecto: colores, letras, fondo y efectos.</p>
+      <div class="col2"><div>
+        <div class="tarj"><h2 style="margin-top:0">Colores</h2><div id="fCol" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))"></div>
+          <div class="fila" style="margin-top:8px"><button class="peq" id="tReset">Volver a «Noche neón»</button></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Tipografías</h2><div id="fFue"></div><p class="ayuda">Importa fuentes .ttf, .otf o .woff2 en la Biblioteca y aparecerán aquí.</p></div>
+        <div class="tarj"><h2 style="margin-top:0">Fondo</h2><div id="fFon"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Efectos y sonido</h2><div id="fEf"></div></div>
+      </div><div><div class="tarj" style="position:sticky;top:0"><div id="prev"></div><div class="fila" style="margin-top:8px"><span class="ayuda crece">Vista con la plantilla</span><select id="tPl"></select></div></div></div></div>`;
+    const cambio = () => cambiado();
+    const nombres = { neon: 'Neón (principal)', oro: 'Oro (acento)', fondoArriba: 'Fondo arriba', fondoAbajo: 'Fondo abajo', placa: 'Placas', texto: 'Texto', tapado: 'Panel tapado', acierto: 'Acierto', fallo: 'Fallo' };
+    Object.entries(nombres).forEach(([k, n]) => { const l = document.createElement('label'); l.className = 'ch'; l.innerHTML = `<input type="color" value="${esc(t.colores[k] || '#000000')}"> ${n}`; l.querySelector('input').oninput = e => { t.colores[k] = e.target.value; cambio(); }; $('#fCol').appendChild(l); });
+    $('#tReset').onclick = () => { if (!confirm('¿Restaurar los colores y fuentes originales?')) return; t.colores = { neon: '#ff3d63', oro: '#f5b82e', fondoArriba: '#07060f', fondoAbajo: '#3e0a1a', placa: '#140309', texto: '#fff1f4', tapado: '#2a0a16', acierto: '#2f9e5f', fallo: '#d62f4b' }; t.fuentes = { rotulo: 'DL Script', grande: 'DL Leyendas', texto: 'Inter' }; cambio(); ir('tema'); };
+    const fuentes = [['DL Script', 'Pacifico (neón manuscrito)'], ['DL Leyendas', 'Fraunces itálica (grande)'], ['Inter', 'Inter (texto)'], ['Georgia', 'Georgia'], ['Arial Black', 'Arial Black'], ['Impact', 'Impact']].concat(recs('fuente').map(r => ['rec:' + r.id, r.nombre]));
+    $('#fFue').appendChild(formCampos([{ k: 'rotulo', label: 'Letra de neón (títulos)', tipo: 'select', opciones: fuentes }, { k: 'grande', label: 'Letras grandes (números, subtítulo)', tipo: 'select', opciones: fuentes }, { k: 'texto', label: 'Texto normal', tipo: 'select', opciones: fuentes }], t.fuentes, cambio));
+    const pintaFondo = () => {
+      const f = $('#fFon'); f.innerHTML = '';
+      f.appendChild(formCampos([{ k: 'tipo', label: 'Tipo de fondo', tipo: 'select', opciones: [['ciudad', 'Ciudad de neón (como las cortinillas)'], ['degradado', 'Degradado de colores'], ['imagen', 'Imagen de la biblioteca'], ['video', 'Vídeo en bucle de la biblioteca'], ['transparente', 'Transparente (para poner encima de otra fuente en vMix)']] }, { k: 'oscurecer', label: 'Oscurecer (0 a 1)', tipo: 'numero', min: 0, max: 1 }], t.fondo, () => { cambio(); pintaFondo(); }));
+      $$('input[type=number]', f).forEach(i => i.step = '0.05');
+      if (t.fondo.tipo === 'imagen' || t.fondo.tipo === 'video') { const r = document.createElement('div'); r.className = 'fila'; r.innerHTML = '<span>Archivo:</span>'; r.appendChild(campoRecurso(t.fondo.recurso, t.fondo.tipo, v => { t.fondo.recurso = v; cambio(); })); f.appendChild(r); }
+    };
+    pintaFondo();
+    const ef = $('#fEf');
+    ef.appendChild(formCampos([['bombillas', 'Bombillas del letrero'], ['focos', 'Focos de luz'], ['polvo', 'Polvo flotante'], ['chispas', 'Destellos al revelar'], ['temblor', 'Golpe de cámara'], ['confeti', 'Confeti']].map(([k, l]) => ({ k, label: l, tipo: 'bool', def: true })), t.efectos, cambio));
+    ef.appendChild(formCampos([{ k: 'rendimiento', label: 'Modo ligero (para ordenadores justos: quita brillos y desenfoques)', tipo: 'bool' }], t, cambio));
+    const lv = document.createElement('label'); lv.className = 'c'; lv.innerHTML = `Volumen de los efectos <input type="range" min="0" max="1" step="0.05" value="${t.volumen != null ? t.volumen : .8}">`; lv.querySelector('input').oninput = e => { t.volumen = Number(e.target.value); cambio(); }; ef.appendChild(lv);
+    if (!P.plantillas.length) { $('#prev').innerHTML = '<p class="ayuda">Crea una plantilla para ver el tema.</p>'; return; }
+    $('#tPl').innerHTML = P.plantillas.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+    const ver = () => { const pid = $('#tPl').value, ep = P.episodios.find(e => e.plantillaId === pid); vistaPrevia($('#prev'), pid, ep ? ep.id : '', false); };
+    $('#tPl').value = UI.plantilla && P.plantillas.some(p => p.id === UI.plantilla) ? UI.plantilla : P.plantillas[0].id; $('#tPl').onchange = ver; ver();
+  };
+
+  /* ================= BIBLIOTECA ================= */
+  PAGINAS.biblioteca = async m => {
+    m.innerHTML = `<h1>Biblioteca</h1><p class="sub">Imágenes, vídeos, sonidos y fuentes del proyecto. Se copian dentro de la carpeta del proyecto, así que puedes llevarte la carpeta a otro ordenador.</p>
+      <div class="soltar" id="bDrop">Arrastra aquí archivos (jpg, png, webp, gif, mp4, webm, mp3, wav, ogg, ttf, otf, woff2…) o <u>haz clic para elegir</u></div>
+      <div class="fila" style="margin-bottom:12px"><input id="bBus" placeholder="Buscar…" class="crece"><select id="bTipo"><option value="">Todo</option><option value="imagen">Imágenes</option><option value="video">Vídeos</option><option value="audio">Sonidos</option><option value="fuente">Fuentes</option></select></div>
+      <div class="grid" id="bGrid"></div>`;
+    let usos = await api('/api/recursos/usos').catch(() => ({}));
+    const pinta = () => {
+      const q = $('#bBus').value.toLowerCase(), tp = $('#bTipo').value;
+      const l = P.recursos.filter(r => (!tp || r.tipo === tp) && r.nombre.toLowerCase().includes(q));
+      $('#bGrid').innerHTML = l.map(r => { const u = '/recursos/' + encodeURI(r.archivo); const n = (usos[r.id] || []).length;
+        return `<div class="rec" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('${u}')` : ''}">${r.tipo === 'video' ? `<video src="${u}" muted preload="metadata"></video>` : r.tipo === 'audio' ? '🔊' : r.tipo === 'fuente' ? '<span style="font-size:22px">Aa</span>' : r.tipo === 'imagen' ? '' : '📄'}</div>
+        <div class="inf"><input value="${esc(r.nombre)}"><div class="fila" style="margin-top:5px;gap:4px"><small class="crece">${r.tipo} · ${(r.tam / 1048576).toFixed(1)} MB${n ? ` · en uso (${n})` : ''}</small>${r.tipo === 'audio' ? '<button class="peq" data-a="play">▶</button>' : ''}<button class="peq" data-a="del">🗑</button></div></div></div>`; }).join('') || '<p class="ayuda">No hay archivos.</p>';
+      $$('#bGrid .rec').forEach(el => {
+        const id = el.dataset.id, r = P.recursos.find(x => x.id === id);
+        el.querySelector('input').onchange = async e => { r.nombre = e.target.value; await api('/api/recursos/' + id, { method: 'PATCH', body: { nombre: r.nombre } }); };
+        const v = el.querySelector('video'); if (v) { el.onmouseenter = () => v.play().catch(() => {}); el.onmouseleave = () => v.pause(); }
+        el.onclick = async e => {
+          const a = e.target.dataset.a;
+          if (a === 'play') probarSonido('rec:' + id);
+          if (a === 'del') {
+            let rr = await api('/api/recursos/' + id, { method: 'DELETE' });
+            if (rr._status === 409) { if (!confirm(`«${r.nombre}» se usa en: ${rr.usos.join(', ')}.\n¿Borrarlo igualmente? Esos sitios se quedarán sin archivo.`)) return; rr = await api('/api/recursos/' + id + '?forzar=1', { method: 'DELETE' }); }
+            P.recursos = P.recursos.filter(x => x.id !== id); pinta();
+          }
+        };
+      });
+    };
+    $('#bBus').oninput = pinta; $('#bTipo').onchange = pinta;
+    zonaSubida($('#bDrop'), '', async () => { usos = await api('/api/recursos/usos').catch(() => ({})); pinta(); });
+    pinta();
+  };
+
+  /* ================= SALIDAS Y VMIX ================= */
+  PAGINAS.salidas = async m => {
+    INFO = await api('/api/info');
+    const ip = (INFO.ips || [])[0] || 'localhost', base = `http://${ip}:${INFO.puerto}`;
+    const v = P.ajustes.vmix = P.ajustes.vmix || { ip: '127.0.0.1', puerto: 8088 };
+    m.innerHTML = `<h1>Salidas y vMix</h1><p class="sub">Qué poner en vMix y cómo comprobar que todo está conectado.</p>
+      <div class="col2"><div>
+        <div class="tarj"><h2 style="margin-top:0">Direcciones para vMix</h2>
+          <p class="ayuda">En vMix: <b>Add Input → Web Browser</b>, pega la dirección, tamaño <b>1920×1080</b>. Usa la IP si vMix está en otro ordenador.</p>
+          <h3>Concurso completo (con fondo)</h3><div class="fila"><span class="url">${base}/salida/principal</span><button class="peq" data-c="${base}/salida/principal">Copiar</button></div>
+          <h3>Solo grafismo (fondo transparente)</h3><div class="fila"><span class="url">${base}/salida/capa</span><button class="peq" data-c="${base}/salida/capa">Copiar</button></div>
+          <p class="ayuda">Para poner encima de cámaras o de otro fondo: en vMix ponla en una capa (Layers / Overlay).</p>
+          <h3>Panel de control remoto (tablet, móvil u otro PC)</h3><div class="fila"><span class="url">${base}/control</span><button class="peq" data-c="${base}/control">Copiar</button></div>
+          ${(INFO.ips || []).length > 1 ? `<p class="ayuda">Otras IP de este equipo: ${INFO.ips.slice(1).join(', ')}</p>` : ''}
+        </div>
+        <div class="tarj"><h2 style="margin-top:0">Conectados ahora</h2><div id="sCon"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Datos</h2><p class="ayuda">Proyectos guardados en:<br><code>${esc(INFO.datos)}</code><br>Versión ${esc(INFO.version)}</p></div>
+      </div><div>
+        <div class="tarj"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
+          <div class="fila"><label class="c crece">IP del ordenador de vMix<input id="vIp"></label><label class="c">Puerto<input id="vPu" type="number" style="width:90px"></label><button class="rosa" id="vTest">Probar</button></div>
+          <div id="vRes"></div></div>
+      </div></div>`;
+    $$('[data-c]', m).forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.c).then(() => toast('Copiado')).catch(() => toast('Selecciona y copia a mano', true)); });
+    $('#vIp').value = v.ip; $('#vPu').value = v.puerto;
+    $('#vIp').oninput = e => { v.ip = e.target.value.trim(); cambiado(); }; $('#vPu').oninput = e => { v.puerto = Number(e.target.value) || 8088; cambiado(); };
+    $('#vTest').onclick = async () => {
+      await guardarYa(); $('#vRes').innerHTML = '<p class="ayuda">Conectando…</p>';
+      const r = await api('/api/vmix/estado');
+      if (!r.ok) { $('#vRes').innerHTML = `<div class="aviso">No responde vMix (${esc(r.error)}). Revisa que vMix esté abierto, el Web Controller activado y la IP correcta.</div>`; return; }
+      const nuestras = r.entradas.filter(e => /salida\/(principal|capa)/.test(e.titulo) || e.tipo === 'Browser');
+      $('#vRes').innerHTML = `<p class="bien">✓ Conectado a vMix ${esc(r.version)} ${esc(r.edicion || '')}</p><p class="ayuda">${nuestras.length ? `Entradas de navegador: ${nuestras.map(e => `<b>${e.numero}</b> ${esc(e.titulo)}`).join(', ')}` : 'No hay ninguna entrada Web Browser todavía.'}</p>
+        <table class="t"><tr><th>Nº</th><th>Entrada</th><th>Tipo</th><th></th></tr>${r.entradas.map(e => `<tr><td>${e.numero}</td><td>${esc(e.titulo)}${e.numero == r.programa ? ' <span class="tag vivo">PGM</span>' : ''}${e.numero == r.preview ? ' <span class="tag">PRV</span>' : ''}</td><td>${esc(e.tipo)}</td><td>${e.tipo === 'Browser' ? `<button class="peq" data-r="${e.numero}">Recargar</button>` : ''}</td></tr>`).join('')}</table>`;
+      $$('[data-r]', $('#vRes')).forEach(b => b.onclick = async () => { const x = await api('/api/vmix/funcion', { method: 'POST', body: { funcion: 'BrowserReload', input: b.dataset.r } }); toast(x.ok ? 'Recargada' : 'Error: ' + x.error, !x.ok); });
+    };
+    pintaConex();
+  };
+  function pintaConex() {
+    const el = $('#sCon'); if (!el) return;
+    el.innerHTML = `<p>${CONEX.salidas.length ? CONEX.salidas.map(s => `<span class="bien">●</span> Salida <b>${esc(s.salida || '?')}</b> ${s.ancho ? `(${s.ancho}×${s.alto})` : ''} ${s.ip ? '· ' + esc(s.ip) : ''}`).join('<br>') : '<span class="mal">●</span> Ninguna salida conectada (¿está la entrada en vMix?)'}</p><p class="ayuda">Paneles de control abiertos: ${CONEX.controles}</p>`;
+  }
+
+  /* ================= DIRECTO ================= */
+  async function cargarDirecto(id) {
+    const r = await api('/api/directo/cargar', { method: 'POST', body: { episodio: id } });
+    INFO.directo = id; toast(r.recuperada ? 'Recuperada la partida donde se quedó' : 'Episodio cargado en directo');
+  }
+  const enviarVivo = a => { if (!LIVE_CON.enviar({ t: 'accion', a })) toast('Sin conexión con el programa', true); };
+
+  /* botones del módulo (sirve para directo y para la prueba) */
+  function controlesModulo(cont, st, enviar, compacto) {
+    const ctx = st.ctx, e = st.estado;
+    if (!ctx || !ctx.plantilla || !e) { cont.innerHTML = '<p class="ayuda">Sin partida.</p>'; return; }
+    const mod = ctx.plantilla.modulo, d = ctx.modulo, items = ctx.episodio.contenido.items || [], m = e.mod;
+    const accion = (a, args) => enviar({ m: 'mod', a, args: args || {} });
+    let html = `<div class="botonera" style="margin-bottom:10px">${(st.acciones || []).map(b => `<button class="${b.estilo || ''}" data-acc="${b.id}" ${b.activo === false ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}<button data-acc="reiniciar">↺ Reiniciar</button></div>`;
+    if (mod === 'paneles') {
+      const BP = []; (m.perm || items.map((_, i) => i)).forEach((ci, bp) => BP[ci] = bp);
+      const orden = items.map((_, i) => i).sort((a, b) => BP[a] - BP[b]);
+      html += `<div class="items">${orden.map(i => { const it = items[i]; return `<div class="itc e${m.e[i]}"><div class="tt"><b>${String.fromCharCode(65 + BP[i])}</b><span title="${esc(it.titulo)}">${esc(it.titulo || '')}</span></div><div class="ayuda" style="margin:-4px 0 6px">Es la ${i + 1}.ª ${it.fecha ? '· ' + esc(it.fecha) : ''}</div><div class="botonera">${d.porItem.map(b => `<button class="peq ${b.estilo || ''}" data-it="${b.id}" data-i="${i}" ${(b.id === 'revelar' && m.e[i] === 2) || (b.id === 'tapar' && m.e[i] === 0) || (b.id === 'iluminar' && m.e[i] !== 0) ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}</div></div>`; }).join('')}</div>`;
+      if (!compacto) html += '<p class="atajos">Atajos: <kbd>A</kbd>…<kbd>H</kbd> ilumina la casilla por su letra · <kbd>Intro</kbd> revela la iluminada · <kbd>Retroceso</kbd> la tapa · <kbd>Ctrl+Z</kbd> deshacer</p>';
+    } else if (mod === 'ruleta') {
+      html += `<div class="items">${items.map((it, i) => `<div class="itc ${m.resultado === i ? 'e2' : ''}"><div class="tt"><i style="width:12px;height:12px;border-radius:3px;background:${esc(it.color || '#888')}"></i><span>${esc(it.texto)}</span></div><div class="botonera"><button class="peq oro" data-it="girarA" data-i="${i}" ${m.giro ? 'disabled' : ''}>Girar aquí</button></div></div>`).join('')}</div>`;
+      html += `<p class="ayuda">«Girar aquí» hace que la ruleta caiga en ese gajo (para un resultado decidido). Resultado: <b>${m.resultado !== null && items[m.resultado] ? esc(items[m.resultado].texto) : '—'}</b></p>`;
+    } else if (mod === 'preguntas') {
+      const q = items[m.idx] || {};
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px"><div class="ayuda">Pregunta ${m.idx + 1} de ${items.length} · fase: <b>${esc(m.fase)}</b></div><b>${esc(q.pregunta || '')}</b></div><div class="opcs">${['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim()).map(k => `<button data-elegir="${k}" class="${k === q.correcta ? 'ok' : ''} ${m.elegida === k ? 'on' : ''}" ${(m.quitadas || []).includes(k) || !['opciones', 'elegida'].includes(m.fase) ? 'disabled' : ''}><b>${k.toUpperCase()}</b> ${esc(q[k])}${k === q.correcta ? ' ✓' : ''}</button>`).join('')}</div><p class="ayuda">En verde la correcta (solo la ve realización). Pulsa la que diga el concursante y luego «Revelar correcta».</p>`;
+      if (!compacto) html += `<div class="botonera">${items.map((x, i) => `<button class="peq ${i === m.idx ? 'on' : ''}" data-ir="${i}">${i + 1}</button>`).join('')}</div>`;
+    } else if (mod === 'letras') {
+      const it = items[m.idx] || {}, norm = ch => ch.toUpperCase().replace('Ñ', '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace('\u0001', 'Ñ');
+      const en = new Set([...(it.frase || '')].map(norm));
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px"><div class="ayuda">Panel ${m.idx + 1} de ${items.length} · ${esc(it.categoria || '')}</div><b style="letter-spacing:2px">${esc(it.frase || '')}</b></div>
+        <div class="teclado">${'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('').map(l => `<button data-l="${l}" class="${m.usadas.includes(l) ? (en.has(l) ? 'si' : 'no') : ''}" ${m.usadas.includes(l) || m.resuelto ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
+      if (!compacto) html += '<p class="atajos">Atajo: pulsa la letra en el teclado del ordenador.</p>';
+    }
+    cont.innerHTML = html;
+    $$('[data-acc]', cont).forEach(b => b.onclick = () => b.dataset.acc === 'reiniciar' ? (compacto || confirm('¿Reiniciar el concurso? Se tapa todo (se puede deshacer).')) && enviar({ m: 'reiniciar' }) : accion(b.dataset.acc));
+    $$('[data-it]', cont).forEach(b => b.onclick = () => accion(b.dataset.it, { i: Number(b.dataset.i) }));
+    $$('[data-elegir]', cont).forEach(b => b.onclick = () => accion('elegir', { k: b.dataset.elegir }));
+    $$('[data-ir]', cont).forEach(b => b.onclick = () => accion('ir', { i: Number(b.dataset.ir) }));
+    $$('[data-l]', cont).forEach(b => b.onclick = () => accion('letra', { l: b.dataset.l }));
+  }
+
+  PAGINAS.directo = m => {
+    m.innerHTML = `<div class="vivo-cab" id="vCab"></div><div class="dgrid"><div>
+        <div class="tarj"><div id="dMod"></div></div>
+      </div><div>
+        <div class="tarj" style="padding:10px"><div class="prev"><iframe src="/salida/principal?preview=1&mute=1"></iframe></div><p class="ayuda" style="margin:6px 0 0">Copia de la salida (sin sonido). Lo que se ve aquí es lo que sale en vMix.</p></div>
+        <div class="tarj" id="dCom"></div>
+        <div class="tarj"><h2 style="margin-top:0">Comprobaciones</h2><ul class="check ayuda" id="dChk"></ul></div>
+      </div></div>`;
+    pintaDirecto();
+  };
+  function pintaDirecto() {
+    if (PAGINA !== 'directo' || !$('#vCab')) return;
+    const { ctx, estado: e } = LIVE;
+    const opts = (P ? P.episodios : []).map(x => `<option value="${x.id}" ${INFO.directo === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
+    $('#vCab').className = 'vivo-cab' + (e && e.ensayo ? ' ensayo' : '');
+    $('#vCab').innerHTML = `${e ? '<i class="luz"></i>' : ''}<h1 style="margin:0">${e ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'Directo'}</h1><span class="crece" style="flex:1"></span><select id="dEp"><option value="">— Elegir episodio —</option>${opts}</select><button class="rosa" id="dCar">Cargar</button><button id="dUndo" ${e ? '' : 'disabled'} title="Ctrl+Z">↶ Deshacer</button>`;
+    $('#dCar').onclick = async () => { const id = $('#dEp').value; if (!id) return; if (e && INFO.directo && INFO.directo !== id && !confirm('Hay otro episodio en directo. ¿Cambiar?')) return; await guardarYa(); await cargarDirecto(id); };
+    $('#dUndo').onclick = () => enviarVivo({ m: 'deshacer' });
+    if (!e || !ctx || !ctx.plantilla) { $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; $('#dCom').innerHTML = ''; pintaChecks(); return; }
+    controlesModulo($('#dMod'), LIVE, enviarVivo, false);
+    const js = ctx.episodio.jugadores || [], r = e.rotulos;
+    $('#dCom').innerHTML = `<h2 style="margin-top:0">Escena</h2>
+      <div class="botonera"><button class="oro" id="cPres" title="Animación de entrada">✨ Presentar</button>${[['juego', 'Concurso'], ['portada', 'Solo letrero'], ['vacia', 'Vacía']].map(([k, l]) => `<button data-esc="${k}" class="${e.escena === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="botonera" style="margin-top:6px">${[['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida']].map(([k, l]) => `<button data-dis="${k}" class="${e.diseno === k ? 'on' : ''}">${l}</button>`).join('')}<button id="cGui" class="${e.guias ? 'on' : ''}">Guías</button><button id="cEns" class="${e.ensayo ? 'on' : ''}" title="En ensayo no se mandan órdenes a vMix">Ensayo</button></div>
+      ${e.diseno === 'dividido' ? `<h2>Rótulos</h2>${['invitado', 'presentador'].map(k => `<div class="fila" style="margin-bottom:6px"><input class="crece" data-rn="${k}" value="${esc(r[k].nombre || '')}" placeholder="Nombre"><input class="crece" data-rd="${k}" value="${esc(r[k].detalle || '')}" placeholder="Detalle"><button class="peq ${r[k].visible !== false ? 'on' : ''}" data-rv="${k}">${r[k].visible !== false ? 'Visible' : 'Oculto'}</button></div>`).join('')}` : ''}
+      ${js.length ? `<h2>Marcador <button class="peq ${e.marcador.visible ? 'on' : ''}" id="cMar">${e.marcador.visible ? 'Visible' : 'Oculto'}</button></h2><div class="marc">${js.map((j, i) => `<div class="j ${e.marcador.turno === i ? 'turno' : ''}"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm">${esc(j.nombre)}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? '★ Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><span class="pt">${e.marcador.puntos[i] || 0}</span><button class="peq" data-ed="${i}">✎</button></div>`).join('')}</div>` : ''}
+      <h2>Cronómetro <button class="peq ${e.crono.visible ? 'on' : ''}" id="cCrV">${e.crono.visible ? 'Visible' : 'Oculto'}</button></h2>
+      <div class="botonera"><button class="rosa" id="cCrI" ${e.crono.corriendo ? 'disabled' : ''}>▶ Iniciar</button><button id="cCrP" ${e.crono.corriendo ? '' : 'disabled'}>⏸ Pausa</button><input type="number" id="cCrS" value="${e.crono.total}" style="width:80px"><button id="cCrR">↺ Poner</button><span id="cCrT" style="font-size:20px;font-weight:800;margin-left:6px"></span></div>`;
+    const S = $('#dCom');
+    $('#cPres').onclick = () => enviarVivo({ m: 'presentar' });
+    $$('[data-esc]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'escena', v: b.dataset.esc }));
+    $$('[data-dis]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'diseno', v: b.dataset.dis }));
+    $('#cGui').onclick = () => enviarVivo({ m: 'guias', v: !e.guias }); $('#cEns').onclick = () => enviarVivo({ m: 'ensayo', v: !e.ensayo });
+    $$('[data-rn],[data-rd]', S).forEach(i => i.onchange = () => { const k = i.dataset.rn || i.dataset.rd; enviarVivo({ m: 'rotulo', k, [i.dataset.rn ? 'nombre' : 'detalle']: i.value }); });
+    $$('[data-rv]', S).forEach(b => b.onclick = () => { const k = b.dataset.rv; enviarVivo({ m: 'rotulo', k, visible: r[k].visible === false }); });
+    if ($('#cMar')) $('#cMar').onclick = () => enviarVivo({ m: 'marcador', v: !e.marcador.visible });
+    $$('[data-tu]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'turno', j: e.marcador.turno === Number(b.dataset.tu) ? -1 : Number(b.dataset.tu) }));
+    $$('[data-pu]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'puntos', j: Number(b.dataset.pu), delta: Number(b.dataset.d) }));
+    $$('[data-ed]', S).forEach(b => b.onclick = () => { const v = prompt('Puntos de ' + js[b.dataset.ed].nombre, e.marcador.puntos[b.dataset.ed] || 0); if (v !== null && !isNaN(Number(v))) enviarVivo({ m: 'setPuntos', j: Number(b.dataset.ed), v: Number(v) }); });
+    $('#cCrV').onclick = () => enviarVivo({ m: 'crono', a: 'visible', v: !e.crono.visible });
+    $('#cCrI').onclick = () => enviarVivo({ m: 'crono', a: 'iniciar' }); $('#cCrP').onclick = () => enviarVivo({ m: 'crono', a: 'pausar' });
+    $('#cCrR').onclick = () => enviarVivo({ m: 'crono', a: 'reiniciar', segundos: Number($('#cCrS').value) || 30 });
+    pintaChecks();
+  }
+  setInterval(() => { const t = $('#cCrT'), c = LIVE.estado && LIVE.estado.crono; if (t && c) { const s = c.corriendo ? Math.max(0, (c.finEn - LIVE_CON.ahora()) / 1000) : c.restante; t.textContent = Math.ceil(s) + ' s'; } }, 200);
+  function pintaChecks() {
+    const el = $('#dChk'); if (!el) return; const e = LIVE.estado;
+    const items = [[CONEX.salidas.length > 0, CONEX.salidas.length ? `Salida conectada (${CONEX.salidas.map(s => s.salida).join(', ')})` : 'Ninguna salida conectada: añade la entrada Web Browser en vMix'],
+      [!!e, e ? 'Episodio cargado' : 'Ningún episodio cargado'], [!(e && e.ensayo), e && e.ensayo ? 'Modo ensayo activado: no se mandan órdenes a vMix' : 'Modo directo'], [!(e && e.guias), e && e.guias ? 'Las guías están visibles en la salida' : 'Guías ocultas']];
+    el.innerHTML = items.map(([ok, t]) => `<li><span class="${ok ? 'bien' : 'mal'}">${ok ? '✓' : '✗'}</span> ${esc(t)}</li>`).join('');
+  }
+  addEventListener('keydown', ev => {
+    if (PAGINA !== 'directo' || !LIVE.estado || !LIVE.ctx || !LIVE.ctx.plantilla) return;
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); enviarVivo({ m: 'deshacer' }); return; }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const mod = LIVE.ctx.plantilla.modulo, m = LIVE.estado.mod, k = ev.key.toUpperCase();
+    if (mod === 'letras' && /^[A-ZÑ]$/.test(k)) { enviarVivo({ m: 'mod', a: 'letra', args: { l: k } }); ev.preventDefault(); }
+    if (mod === 'paneles') {
+      const items = LIVE.ctx.episodio.contenido.items || [], perm = m.perm || items.map((_, i) => i);
+      if (/^[A-Z]$/.test(k)) { const bp = k.charCodeAt(0) - 65; if (bp < perm.length) { const i = perm[bp]; if (m.e[i] === 0) enviarVivo({ m: 'mod', a: 'iluminar', args: { i } }); } ev.preventDefault(); }
+      const lit = m.e.indexOf(1);
+      if (ev.key === 'Enter' && lit >= 0) { enviarVivo({ m: 'mod', a: 'revelar', args: { i: lit } }); ev.preventDefault(); }
+      if (ev.key === 'Backspace' && lit >= 0) { enviarVivo({ m: 'mod', a: 'tapar', args: { i: lit } }); ev.preventDefault(); }
+    }
+  });
+
+  /* ---------------- conexión con el programa ---------------- */
+  const LIVE_CON = EC.conectar({ rol: 'control' }, msg => {
+    if (msg.t === 'completo') { LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
+    else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
+    else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); }
+    else if (msg.t === 'aviso') toast(msg.texto, msg.error);
+  }, ok => { $('#conex').textContent = ok ? '● Conectado' : '● Sin conexión'; $('#conex').className = ok ? 'bien' : 'mal'; });
+
+  /* ---------------- arranque ---------------- */
+  (async () => {
+    if (SOLO_DIRECTO) document.body.classList.add('solo-directo');
+    try {
+      [INFO, MODS] = await Promise.all([api('/api/info'), api('/api/modulos').then(r => r.modulos)]);
+      $('#ver').textContent = 'v' + INFO.version;
+      if (INFO.proyecto) await recargarProyecto();
+    } catch (e) { toast('No se pudo conectar con el programa: ' + e.message, true); }
+    ir(SOLO_DIRECTO ? 'directo' : (location.hash.slice(1) in PAGINAS ? location.hash.slice(1) : 'inicio'));
+  })();
+  addEventListener('beforeunload', e => { if (tGuardar && $('#guardado').classList.contains('pend')) { guardar(); } });
+})();

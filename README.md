@@ -1,0 +1,48 @@
+# Estudio de Concursos
+
+Local program for building TV game-show segments and running them live in vMix. A Node server serves the editor, the remote control and the outputs that vMix loads as Web Browser inputs.
+
+Modules in v0.1: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board). Shared: scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
+
+## Run
+
+```bash
+npm install
+npm start            # http://localhost:8770
+npm test             # engine tests
+npm run exe          # Windows executable in dist/ (@yao-pkg/pkg)
+```
+
+Env vars: `PUERTO` (8770), `ESTUDIO_DATOS` (data folder, default `./Proyectos`), `ESTUDIO_SIN_NAVEGADOR=1`.
+
+## URLs
+
+| Path | Use |
+|---|---|
+| `/` | Editor + live desk |
+| `/control` | Live desk only (tablet / second PC) |
+| `/salida/principal` | vMix output with background |
+| `/salida/capa` | vMix output, transparent background |
+| `/salida/principal?demo=<plantillaId>&sesion=<id>` | Sandbox preview used by the editor |
+
+## Layout
+
+```
+server/
+  index.js    HTTP + WebSocket, API, demo sandboxes, Antes-o-después import
+  motor.js    Partida: state machine, history/undo, journal, timers
+  modulos.js  Module definitions (fields, rules, actions, events, sounds)
+  almacen.js  Projects on disk, assets, atomic saves, daily backups
+  vmix.js     vMix HTTP API client
+web/
+  app.*       Editor and live desk
+  salida.*    Renderer (1920×1080 stage)
+  comun.*     Fonts, WebSocket client, synthesized sounds
+test/         Engine tests and Playwright scripts
+```
+
+Each project is a folder: `proyecto.json`, `recursos/`, `partidas/` (live-state journal), `copias/`.
+
+## Adding a module
+
+Add an entry to `MODULOS` in `server/modulos.js` (`campos`, `reglas`, `init`, `acciones`, `aplicar`, `eventos`, `sonidos`) and a renderer in `RENDER` in `web/salida.js` (`build`, `apply`). If it needs controls beyond the generic buttons, add them to `controlesModulo` in `web/app.js`.

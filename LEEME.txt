@@ -1,0 +1,58 @@
+ESTUDIO DE CONCURSOS · versión 0.1 · Guía rápida
+===================================================
+
+QUÉ ES
+Un programa que funciona en tu ordenador (sin internet) para preparar
+concursos de televisión y emitirlos en vMix:
+  · Paneles que se revelan (el «Antes o después» / ¿En qué orden pasó?)
+  · Ruleta
+  · Preguntas con opciones (A/B/C/D, comodín 50:50)
+  · Panel de letras (estilo Ruleta de la Fortuna)
+
+ARRANCAR
+1. Doble clic en EstudioDeConcursos.exe.
+   Se abre una ventana negra (el servidor) y el navegador con la aplicación.
+   NO cierres la ventana negra mientras lo uses.
+2. Si Windows pregunta por el firewall, pulsa «Permitir» (redes privadas)
+   para que vMix y la tablet de control puedan conectarse.
+3. Los proyectos se guardan en la carpeta «Proyectos», junto al .exe.
+   Para hacer copia o llevarlo a otro ordenador, copia esa carpeta.
+
+PREPARAR UN CONCURSO
+1. Inicio → «Nueva plantilla»: elige el tipo de concurso.
+2. Plantillas: título, reglas, pantalla completa o dividida, sonidos de
+   cada momento y órdenes automáticas a vMix. A la derecha tienes una
+   prueba que funciona de verdad y no toca el directo.
+3. Inicio → «Nuevo episodio» y en Contenido escribe las filas
+   (fotos, preguntas, frases…). Puedes soltar varias fotos a la vez.
+4. Tema: colores, tipografías, fondo (ciudad de neón, imagen, vídeo o
+   transparente) y efectos. Vale para todo el proyecto.
+5. Biblioteca: todas las imágenes, vídeos, sonidos y fuentes.
+
+Para traer el concurso anterior (Concurso2026): Inicio → Importar
+«Antes o después» y selecciona a la vez el config.js y las fotos.
+
+EN VMIX
+1. Salidas y vMix: copia la dirección «Concurso completo».
+2. vMix → Add Input → Web Browser → pega la dirección, 1920×1080.
+3. Para controlar vMix desde el programa: vMix → Settings →
+   Web Controller activado, sin contraseña. Escribe la IP en
+   «Salidas y vMix» y pulsa «Probar».
+
+EN DIRECTO
+Pestaña Directo (o http://IP:8770/control desde una tablet):
+elige el episodio, «Cargar», y usa los botones. Se ve una copia de la
+salida. Atajos: letras A–H iluminan paneles, Intro revela, Ctrl+Z
+deshace. «Ensayo» evita mandar órdenes a vMix.
+Si el ordenador se apaga a mitad, al volver a cargar el episodio sigue
+exactamente donde estaba.
+
+PROBLEMAS
+· La salida no aparece en vMix: comprueba que la ventana negra está
+  abierta y que la IP es la del ordenador del programa. En la página
+  «Salidas y vMix» → «Conectados ahora» debe salir la salida.
+· No suena: en vMix, la entrada Web Browser tiene su propio audio;
+  súbelo en el mezclador. En el navegador normal hace falta un clic.
+· Va lento: Tema → «Modo ligero».
+
+Fuentes incluidas: Pacifico, Fraunces e Inter (licencia SIL OFL).

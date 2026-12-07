@@ -1,0 +1,483 @@
+/* Estudio de Concursos — salida para vMix (entrada Web Browser). */
+(function () {
+  'use strict';
+  const { esc } = EC;
+  const Q = new URLSearchParams(location.search);
+  const NOMBRE_SALIDA = (location.pathname.split('/')[2] || 'principal');
+  const CAPA = NOMBRE_SALIDA === 'capa';                     // sin fondo, para overlay
+  const PREVIEW = Q.get('preview') === '1', DEMO = Q.get('demo') || '';
+  const W = 1920, H = 1080;
+  const snd = EC.Sonidos(); if (Q.get('mute') === '1') snd.mudo(true);
+
+  const stage = document.getElementById('stage');
+  const world = document.createElement('div'); world.className = 'world'; stage.appendChild(world);
+  const conDiv = document.createElement('div'); conDiv.className = 'estado-con'; conDiv.textContent = 'Sin conexión con el programa'; stage.appendChild(conDiv);
+  function fit() { const k = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(${(innerWidth - W * k) / 2}px,${(innerHeight - H * k) / 2}px) scale(${k})`; }
+  addEventListener('resize', fit); fit();
+
+  let CTX = null, ST = null, R = null, D = {}, timers = [], primero = true, lastP = null, curL = null, pend = null, cssTema = '', estiloEl = null;
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  const fx = (fn, ms) => setTimeout(fn, ms);
+  const reflow = el => void el.offsetWidth;
+  const recursoUrl = id => (CTX && CTX.recursos[id] ? CTX.recursos[id].url : '');
+  const bigText = (txt, sup) => { const i = esc(txt) + (sup ? `<sup>${esc(sup)}</sup>` : ''); return `<span class="bw"><span class="bw-s">${i}</span><span class="bw-f">${i}</span></span>`; };
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* ---------------- estilos resueltos con el tema (no depende de color-mix) ---------------- */
+  let CSS_BASE = null;
+  function hex2rgb(h) { h = h.trim(); if (h === 'transparent') return [0, 0, 0, 0]; if (h === '#fff' || h === 'white') return [255, 255, 255, 1]; if (h === '#000' || h === 'black') return [0, 0, 0, 1];
+    let m = /^#([0-9a-f]{3})$/i.exec(h); if (m) return [...m[1]].map(c => parseInt(c + c, 16)).concat(1);
+    m = /^#([0-9a-f]{6})$/i.exec(h); if (m) return [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)).concat(1);
+    return [255, 0, 255, 1]; }
+  function resolverCss(txt, vars) {
+    const val = s => { s = s.trim(); const v = /^var\((--[\w-]+)\)$/.exec(s); return v ? (vars[v[1]] || '#ff00ff') : s; };
+    return txt.replace(/color-mix\(in srgb,\s*([^,]+?)(?:\s+(\d+)%)?\s*,\s*([^,]+?)(?:\s+(\d+)%)?\s*\)/g, (_, a, pa, b, pb) => {
+      let wa = pa != null ? +pa : null, wb = pb != null ? +pb : null;
+      if (wa == null && wb == null) { wa = 50; wb = 50; } else if (wa == null) wa = 100 - wb; else if (wb == null) wb = 100 - wa;
+      const tot = wa + wb, A = hex2rgb(val(a)), B = hex2rgb(val(b)), fa = wa / tot, fb = wb / tot, alpha = Math.min(1, tot / 100);
+      const aa = A[3] * fa, ab = B[3] * fb, al = aa + ab || 1e-6;
+      const c = [0, 1, 2].map(i => Math.round((A[i] * aa + B[i] * ab) / al));
+      return `rgba(${c[0]},${c[1]},${c[2]},${+(al * alpha).toFixed(3)})`;
+    });
+  }
+  async function aplicarTema(tema) {
+    if (!CSS_BASE) CSS_BASE = await fetch('/web/salida.css').then(r => r.text());
+    const c = tema.colores || {}, f = tema.fuentes || {};
+    const fuente = v => { if (v && v.startsWith('rec:')) return `'F_${v.slice(4)}'`; return `'${v || 'Inter'}'`; };
+    const vars = { '--neon': c.neon, '--oro': c.oro, '--placa': c.placa, '--texto': c.texto, '--tapado': c.tapado, '--acierto': c.acierto, '--fallo': c.fallo, '--fondo1': c.fondoArriba, '--fondo2': c.fondoAbajo };
+    let fontFaces = '';
+    Object.values(f).forEach(v => { if (v && v.startsWith('rec:')) { const u = recursoUrl(v.slice(4)); if (u) fontFaces += `@font-face{font-family:'F_${v.slice(4)}';src:url(${u});}`; } });
+    const raiz = `#stage{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';')};--f-rotulo:${fuente(f.rotulo)};--f-grande:${fuente(f.grande)};--f-texto:${fuente(f.texto)};}`;
+    const css = fontFaces + resolverCss(CSS_BASE, vars) + raiz;
+    if (css !== cssTema) { cssTema = css; if (!estiloEl) { estiloEl = document.createElement('style'); document.head.appendChild(estiloEl); } estiloEl.textContent = css; }
+  }
+
+  /* ---------------- sonido por evento ---------------- */
+  const sonidoDe = tipo => { const pl = (CTX && CTX.plantilla) || {}; const s = (pl.sonidos || {})[tipo]; if (s) return s; return (CTX && CTX.modulo && CTX.modulo.sonidos[tipo]) || 'ninguno'; };
+  const tocar = (tipo, o) => snd.tocar(sonidoDe(tipo), o, recursoUrl);
+  let pararSuspense = null;
+  function suspense(on) { if (on && !pararSuspense) pararSuspense = snd.bucle(sonidoDe('suspense'), recursoUrl); else if (!on && pararSuspense) { pararSuspense(.25); pararSuspense = null; } }
+
+  /* ---------------- efectos ---------------- */
+  const efecto = k => !(CTX && CTX.tema && CTX.tema.efectos && CTX.tema.efectos[k] === false);
+  function sparkle(host, x0, y0, w, h, n) { if (!efecto('chispas')) return; for (let k = 0; k < n; k++) { const s = document.createElement('i'); s.className = 'spark'; s.style.left = (x0 + w * Math.random()) + 'px'; s.style.top = (y0 + h * Math.random()) + 'px'; s.style.animationDelay = (k * 45) + 'ms'; const sc = .5 + Math.random(); s.style.width = s.style.height = (46 * sc) + 'px'; host.appendChild(s); fx(() => s.remove(), 1600); } }
+  function confetti() { if (!efecto('confeti')) return; const c = CTX.tema.colores, cols = [c.oro, c.neon, '#fff1c4', '#ff9a2e', '#ffd3dd']; for (let k = 0; k < 150; k++) { const e = document.createElement('i'); e.className = 'conf'; e.style.left = (Math.random() * 1920) + 'px'; e.style.background = cols[k % cols.length]; const s = .6 + Math.random() * .9; e.style.width = (12 * s) + 'px'; e.style.height = (18 * s) + 'px'; e.style.setProperty('--dx', (Math.random() * 300 - 150) + 'px'); e.style.setProperty('--r', (Math.random() * 1440 - 720) + 'deg'); e.style.animationDuration = (2.6 + Math.random() * 2.2) + 's'; e.style.animationDelay = (Math.random() * .7) + 's'; world.appendChild(e); fx(() => e.remove(), 6000); } }
+  function shake() { if (!efecto('temblor')) return; world.classList.remove('shake'); reflow(world); world.classList.add('shake'); fx(() => world.classList.remove('shake'), 500); }
+
+  /* ---------------- fondo ---------------- */
+  function fondoCiudad() {
+    const rnd = mulberry32(1977), c = CTX.tema.colores;
+    let svg = `<svg width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="ng" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+    for (let i = 0; i < 140; i++) svg += `<circle cx="${(rnd() * 1920).toFixed(0)}" cy="${(rnd() * 620).toFixed(0)}" r="${(rnd() * 1.3 + .3).toFixed(1)}" fill="#fff" opacity="${(rnd() * .45 + .1).toFixed(2)}"/>`;
+    const base = 1036; let x = -20; const tops = [];
+    while (x < 1940) { const w = 80 + Math.floor(rnd() * 150), h = 170 + Math.floor(rnd() * 300); svg += `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="#0d0912" stroke="#1d1220" stroke-width="2"/>`;
+      const cols = [c.oro, c.oro, c.neon, '#d9cfc6', c.neon]; for (let wy = base - h + 18; wy < base - 16; wy += 30) for (let wx = x + 14; wx < x + w - 14; wx += 26) if (rnd() < .32) svg += `<rect x="${wx}" y="${wy}" width="9" height="11" fill="${cols[Math.floor(rnd() * cols.length)]}" opacity="${(rnd() * .4 + .45).toFixed(2)}"/>`;
+      tops.push([x, w, base - h]); x += w + Math.floor(rnd() * 6); }
+    const sign = (t, cx, y) => `<text x="${cx}" y="${y}" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="34" fill="none" stroke="${c.neon}" stroke-width="2.4" filter="url(#ng)" letter-spacing="3">${t}</text>`;
+    const tl = tops.find(t => t[0] + t[1] / 2 > 70) || tops[0], tr = [...tops].reverse().find(t => t[0] + t[1] / 2 < 1850) || tops[tops.length - 1];
+    svg += sign('HOTEL', Math.max(95, Math.min(120, tl[0] + tl[1] / 2)), tl[2] - 14) + sign('BAR', Math.min(1840, Math.max(1800, tr[0] + tr[1] / 2)), tr[2] - 14);
+    svg += `<rect x="0" y="${base}" width="1920" height="44" fill="#060205"/><line x1="0" y1="${base}" x2="1920" y2="${base}" stroke="${c.neon}" stroke-width="3" filter="url(#ng)"/></svg>`;
+    return svg;
+  }
+  function construirFondo(holes) {
+    const t = CTX.tema, f = t.fondo || {};
+    const bg = document.createElement('div'); bg.className = 'bg';
+    const tipo = CAPA ? 'transparente' : f.tipo;
+    document.body.classList.toggle('transp', tipo === 'transparente');
+    if (tipo === 'transparente') { bg.style.background = 'transparent'; world.appendChild(bg); return bg; }
+    let html = '';
+    if (tipo === 'ciudad') html += fondoCiudad();
+    else if (tipo === 'imagen' && recursoUrl(f.recurso)) html += `<img class="media" src="${esc(recursoUrl(f.recurso))}">`;
+    else if (tipo === 'video' && recursoUrl(f.recurso)) html += `<video class="media" src="${esc(recursoUrl(f.recurso))}" autoplay muted loop playsinline></video>`;
+    if (Number(f.oscurecer) > 0) html += `<div class="oscuro" style="opacity:${Number(f.oscurecer)}"></div>`;
+    if (efecto('focos')) html += `<div class="beam" data-x="460" style="left:330px;--a1:-24deg;--a2:-10deg"></div><div class="beam b2" data-x="1460" style="left:1330px;--a1:12deg;--a2:26deg"></div><div class="beam b3" style="left:830px;--a1:-6deg;--a2:8deg"></div>`;
+    if (efecto('polvo')) { const rnd = mulberry32(5); for (let i = 0; i < 26; i++) html += `<i class="dust" style="left:${(rnd() * 1900).toFixed(0)}px;top:${(rnd() * 800).toFixed(0)}px;animation-duration:${(6 + rnd() * 8).toFixed(1)}s;animation-delay:-${(rnd() * 10).toFixed(1)}s"></i>`; }
+    html += '<div class="vign"></div>';
+    bg.innerHTML = html;
+    if (holes.length) bg.style.clipPath = `path(evenodd, "M0 0H1920V1080H0Z ${holes.map(r => `M${r.x + 3} ${r.y + 3}h${r.w - 6}v${r.h - 6}h-${r.w - 6}Z`).join(' ')}")`;
+    world.appendChild(bg); return bg;
+  }
+
+  /* ---------------- letrero ---------------- */
+  function construirLetrero(L) {
+    const e = (CTX.plantilla && CTX.plantilla.escena) || {};
+    if (e.mostrarTitulo === false) return null;
+    const MW = L === 'dividido' ? 900 : 1280, MH = L === 'dividido' ? 156 : 196;
+    const mq = document.createElement('div'); mq.className = 'marquee'; mq.style.width = MW + 'px'; mq.style.height = MH + 'px';
+    mq.innerHTML = (e.titulo ? `<div class="script">${esc(e.titulo)}</div>` : '') + (e.subtitulo ? bigText(e.subtitulo) : '');
+    world.appendChild(mq);
+    const w = MW - 8, hh = MH - 8, step = 34, ins = 16, xs = [], ys = [], pts = [];
+    for (let x = ins + 14; x <= w - ins - 14; x += step) xs.push(x);
+    for (let y = ins + step; y <= hh - ins - step / 2; y += step) ys.push(y);
+    xs.forEach(x => pts.push([x, ins])); ys.forEach(y => pts.push([w - ins, y])); [...xs].reverse().forEach(x => pts.push([x, hh - ins])); [...ys].reverse().forEach(y => pts.push([ins, y]));
+    if (efecto('bombillas')) pts.forEach((p, k) => { const b = document.createElement('i'); b.className = 'bulb'; b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; b.style.setProperty('--d', (-((k * 3 / pts.length) % 1) * 2.4).toFixed(2) + 's'); mq.appendChild(b); });
+    const fit = (el, st, mn) => { if (!el) return; let fs = st; el.style.fontSize = fs + 'px'; while (el.offsetWidth > MW - 170 && fs > mn) { fs -= 2; el.style.fontSize = fs + 'px'; } };
+    if (L === 'dividido') { fit(mq.querySelector('.script'), 42, 24); fit(mq.querySelector('.bw'), 66, 30); } else { fit(mq.querySelector('.script'), e.subtitulo ? 54 : 80, 28); fit(mq.querySelector('.bw'), 86, 36); }
+    return mq;
+  }
+
+  /* ---------------- pantalla dividida ---------------- */
+  function ventanas() {
+    const v = ((CTX.plantilla || {}).escena || {}).ventanas || {}, xl = 50, xr = 1440, w = 430;
+    return [{ k: 'invitado', side: 'left', x: xl, y: 250, w, h: 620, tag: (v.invitado || {}).etiqueta || 'Invitado', foto: (v.invitado || {}).foto || '' },
+      { k: 'presentador', side: 'right', x: xr, y: 250, w, h: 620, tag: (v.presentadores || {}).etiqueta || 'Presentan', foto: (v.presentadores || {}).foto || '' }];
+  }
+  let winEls = {};
+  function construirVentanas(rects) {
+    winEls = {};
+    rects.forEach(r => {
+      const el = document.createElement('div'); el.className = 'win ' + r.side + (r.foto ? ' foto' : ' hueco');
+      Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      el.innerHTML = (r.foto && recursoUrl(r.foto) ? `<img src="${esc(recursoUrl(r.foto))}">` : '') + (r.tag ? `<div class="wtag"><span>${esc(r.tag)}</span></div>` : '') +
+        `<div class="chy"><i class="chy-bar"></i><div class="chy-n"></div><div class="chy-d"></div></div><div class="guia"><b>${r.k === 'invitado' ? 'INVITADO' : 'PRESENTADORES'}</b><span>X ${r.x} · Y ${r.y}<br>${r.w} × ${r.h} px</span></div>`;
+      world.appendChild(el); winEls[r.k] = el;
+    });
+  }
+  function actualizarRotulos(st) {
+    world.classList.toggle('guias', !!st.guias);
+    Object.entries(winEls).forEach(([k, el]) => {
+      const r = st.rotulos[k] || {}, chy = el.querySelector('.chy'), key = r.nombre + '|' + r.detalle, show = r.visible !== false && !!(r.nombre || r.detalle);
+      const setTxt = () => { chy.querySelector('.chy-n').innerHTML = r.nombre ? bigText(r.nombre) : ''; chy.querySelector('.chy-d').textContent = r.detalle || ''; chy.dataset.key = key;
+        const bw = chy.querySelector('.chy-n .bw'); if (bw) { let fs = 40; bw.style.fontSize = fs + 'px'; while (bw.scrollWidth > el.offsetWidth - 70 && fs > 20) { fs -= 2; bw.style.fontSize = fs + 'px'; } } };
+      if (chy.dataset.key !== key && chy.classList.contains('on') && show && !primero) { chy.classList.remove('on'); fx(() => { setTxt(); chy.classList.add('on'); }, 450); }
+      else { if (chy.dataset.key !== key) setTxt(); chy.classList.toggle('on', show); }
+    });
+  }
+
+  /* ---------------- zona de juego ---------------- */
+  function region(L) {
+    const e = (CTX.plantilla || {}).escena || {}, conTitulo = e.mostrarTitulo !== false;
+    const marcador = ST && ST.marcador && ST.marcador.visible && (CTX.episodio.jugadores || []).length;
+    const top = L === 'dividido' ? (conTitulo ? 200 : 40) : (conTitulo ? 238 : 50);
+    const bottom = 1080 - (marcador ? 150 : (L === 'dividido' ? 78 : 84));
+    return L === 'dividido' ? { x: 510, y: top, w: 900, h: bottom - top } : { x: 70, y: top, w: 1780, h: bottom - top };
+  }
+
+  /* ================= RENDERIZADORES DE MÓDULOS ================= */
+  const RENDER = {};
+
+  /* ---------- Paneles ---------- */
+  RENDER.paneles = {
+    build(Z, reg, ctx, st) {
+      const items = ctx.episodio.contenido.items || [], N = items.length, reglas = ctx.reglas, perm = st.mod.perm || items.map((_, i) => i);
+      const BP = []; perm.forEach((ci, bp) => BP[ci] = bp); this.BP = BP; this.perm = perm;
+      this.cards = []; this.slots = [];
+      if (!N) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin contenido</span><small>Añade filas en Contenido</small></div>'; return; }
+      const L = curL, gap = L === 'dividido' ? 20 : 34, rgap = L === 'dividido' ? 16 : 24, capOn = reglas.mostrarTitulo !== false;
+      const dims = cw => { const ph = Math.round(cw * .54), ch = capOn ? Math.round(Math.min(30, Math.max(16, cw * .075))) : 0, th = Math.round(Math.min(cw * .42, 150)); return { cw, ph, ch, th, h: ph + (ch ? ch * 1.35 + 8 : 0) + 12 + th }; };
+      const fitCols = c => { const rows = Math.ceil(N / c); let cw = Math.floor((reg.w - gap * (c - 1)) / c); while (rows * dims(cw).h + rgap * (rows - 1) > reg.h && cw > 80) cw -= 2; return cw; };
+      let cols = 1, best = 0; for (let c = 1; c <= Math.min(8, N); c++) { const cw = fitCols(c); if (cw > best + 2) { best = cw; cols = c; } }
+      const rows = Math.ceil(N / cols), cw = fitCols(cols), d = dims(cw); this.d = d;
+      const gridH = rows * d.h + rgap * (rows - 1), y0 = reg.y + Math.max(0, (reg.h - gridH) / 2), cx = reg.x + reg.w / 2;
+      for (let s = 0; s < N; s++) { const r = Math.floor(s / cols), inRow = Math.min(cols, N - r * cols), c = s % cols, rowW = inRow * cw + gap * (inRow - 1); this.slots.push([Math.round(cx - rowW / 2 + c * (cw + gap)), Math.round(y0 + r * (d.h + rgap))]); }
+      const inner = d.th - 32, fmt = reglas.formatoOrdinal;
+      const ord = n => fmt === 'es' ? [n, 'º'] : fmt === 'num' ? [n, ''] : [n, ({ 1: 'r', 2: 'n', 3: 'r', 4: 't' })[n] || 'è'];
+      items.forEach((f, i) => {
+        const [n, suf] = ord(i + 1), withDate = reglas.mostrarFecha !== false && f.fecha;
+        const el = document.createElement('div'); el.className = 'card ent'; el.style.width = cw + 'px'; el.style.setProperty('--i', BP[i]);
+        const img = recursoUrl(f.imagen);
+        el.innerHTML = `<div class="photo${img ? '' : ' noimg'}" style="height:${d.ph}px">${img ? `<img src="${esc(img)}">` : ''}<div class="ph">${esc(f.titulo)}</div><div class="letter" style="transform:scale(${Math.min(1.15, Math.max(.55, cw / 400))});transform-origin:0 0"><span>${String.fromCharCode(65 + BP[i])}</span></div></div>` +
+          (capOn ? `<div class="cap" style="font-size:${d.ch}px">${esc(f.titulo)}</div>` : '') +
+          `<div class="tile" style="height:${d.th}px"><div class="flip"><div class="face front"><span class="q" style="font-size:${Math.round(inner * .78)}px">?</span></div><div class="face back"><span class="on" style="font-size:${Math.round(inner * .98)}px">${bigText(String(n), suf)}</span>${withDate ? `<div class="date script" style="font-size:${Math.round(Math.min(inner * .36, cw * .085))}px">${esc(f.fecha)}</div>` : ''}</div></div><i class="flash"></i></div>`;
+        const im = el.querySelector('img'); if (im) im.onerror = () => el.querySelector('.photo').classList.add('noimg');
+        el.style.left = this.slots[BP[i]][0] + 'px'; el.style.top = this.slots[BP[i]][1] + 'px';
+        Z.appendChild(el); this.cards.push(el);
+      });
+      this.spot = document.createElement('div'); this.spot.className = 'spot'; Z.appendChild(this.spot);
+      this.banner = document.createElement('div'); this.banner.className = 'banner'; this.banner.innerHTML = `<span class="script">${esc(reglas.textoFinal || '¡Orden correcto!')}</span>`; world.appendChild(this.banner);
+      this.aimed = -1; this.prev = null;
+    },
+    aim(i) {
+      if (i === this.aimed) return; this.aimed = i;
+      if (this.spot) { if (i < 0) this.spot.classList.remove('on'); else { const el = this.cards[i], sw = this.d.cw * 1.7, top = parseFloat(el.style.top); this.spot.style.width = sw + 'px'; this.spot.style.left = (parseFloat(el.style.left) + this.d.cw / 2 - sw / 2) + 'px'; this.spot.style.height = (top + this.d.ph + 80) + 'px'; this.spot.classList.add('on'); } }
+      world.querySelectorAll('.beam[data-x]').forEach(b => {
+        if (i < 0) { b.style.setProperty('--aim', getComputedStyle(b).getPropertyValue('--a1')); fx(() => { if (this.aimed < 0) b.classList.remove('aim'); }, 1000); return; }
+        const el = this.cards[i], cx = parseFloat(el.style.left) + this.d.cw / 2, cy = parseFloat(el.style.top) + this.d.ph * .6;
+        b.classList.add('aim'); b.style.setProperty('--aim', (-Math.atan2(cx - (+b.dataset.x), cy + 140) * 180 / Math.PI).toFixed(1) + 'deg');
+      });
+    },
+    revelar(i, k) {
+      const el = this.cards[i]; el.classList.remove('lit', 'pop'); reflow(el); el.classList.add('rev', 'pop');
+      tocar('revelada', { k });
+      fx(() => { const t = el.querySelector('.tile'); sparkle(el, 0, t.offsetTop - 10, el.offsetWidth, t.offsetHeight + 20, 12); shake(); }, 320);
+      fx(() => el.classList.remove('pop'), 1800);
+    },
+    apply(st, ev, anim) {
+      if (!this.cards.length) return;
+      const s = st.mod, prev = this.prev || { e: s.e.map(() => 0), o: false }, reveals = [];
+      s.e.forEach((v, i) => {
+        const el = this.cards[i]; if (!el) return;
+        if (v === 2 && prev.e[i] !== 2 && anim) { reveals.push(i); return; }
+        if (anim && v === 1 && prev.e[i] !== 1) tocar('iluminada');
+        if (anim && v === 0 && prev.e[i] === 1) tocar('tapada');
+        el.classList.toggle('lit', v === 1); el.classList.toggle('rev', v === 2);
+      });
+      const lit = s.e.map((v, i) => v === 1 ? i : -1).filter(i => i >= 0);
+      world.classList.toggle('has-lit', lit.length > 0 && lit.length < s.e.length);
+      this.aim(lit.length === 1 ? lit[0] : -1);
+      suspense(anim && lit.length === 1 && !reveals.length);
+      reveals.sort((a, b) => a - b).forEach((i, k) => { if (k === 0) this.revelar(i, reveals.length > 1 ? 0 : 3); else later(() => this.revelar(i, k), k * 720); });
+      const ordering = anim && s.o && !prev.o, unordering = anim && !s.o && prev.o;
+      const place = () => {
+        if (!s.o && this.banner) this.banner.classList.remove('on');
+        this.cards.forEach((el, i) => { const sl = this.slots[s.o ? i : this.BP[i]]; if (ordering || unordering) { el.style.transitionDelay = (i * 70) + 'ms'; el.classList.add('moving'); later(() => { el.classList.remove('moving'); el.style.transitionDelay = ''; }, 1150 + i * 70); } el.style.left = sl[0] + 'px'; el.style.top = sl[1] + 'px'; });
+        if (ordering) { tocar('desordenado', { dur: 1.1 }); later(() => { if (this.banner) this.banner.classList.add('on'); confetti(); tocar('ordenado'); }, 1250 + this.cards.length * 70); }
+        else if (unordering) tocar('desordenado', { baja: true });
+        if (s.o && !anim && this.banner) this.banner.classList.add('on');
+      };
+      if (ordering && reveals.length) later(place, (reveals.length - 1) * 720 + 1100); else place();
+      this.prev = JSON.parse(JSON.stringify(s));
+    }
+  };
+
+  /* ---------- Ruleta ---------- */
+  RENDER.ruleta = {
+    build(Z, reg, ctx, st) {
+      const g = ctx.episodio.contenido.items || [], n = g.length; this.n = n; this.raf = null;
+      if (!n) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin gajos</span></div>'; return; }
+      const res = 96, size = Math.min(reg.w, reg.h - res), r = (size - 120) / 2, cx = reg.x + reg.w / 2, cy = reg.y + (reg.h - res) / 2;
+      const c = ctx.tema.colores, pal = [c.neon, c.oro, '#7b3fa0', '#2f9e8f', '#ff8a3d', '#3d6bff', '#d62f6b', '#9fc43a'];
+      const seg = 360 / n; let s = '';
+      const pt = (a, rr) => [rr * Math.sin(a * Math.PI / 180), -rr * Math.cos(a * Math.PI / 180)];
+      g.forEach((it, i) => {
+        const a0 = i * seg, a1 = (i + 1) * seg, [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r), col = it.color || pal[i % pal.length];
+        const light = parseInt((col.replace('#', '') + '000000').slice(0, 6), 16), lum = ((light >> 16) * .299 + ((light >> 8) & 255) * .587 + (light & 255) * .114);
+        s += `<path class="gj" data-i="${i}" d="M0 0 L${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${seg > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${esc(col)}" stroke="#fff" stroke-width="3"/>`;
+        const am = a0 + seg / 2, fsz = Math.max(16, Math.min(46, r * .9 * Math.PI * 2 / n / Math.max(4, (it.texto || '').length) * 1.6));
+        const img = recursoUrl(it.imagen);
+        if (img) s += `<image href="${esc(img)}" x="${-r * .14}" y="${-r * .86}" width="${r * .28}" height="${r * .28}" transform="rotate(${am})"/>`;
+        s += `<text transform="rotate(${am}) translate(0 ${-r * .58}) rotate(90)" text-anchor="middle" dominant-baseline="middle" font-family="Inter" font-weight="900" font-size="${fsz.toFixed(0)}" fill="${lum > 150 ? '#1b0710' : '#fff'}" style="paint-order:stroke" stroke="${lum > 150 ? 'transparent' : 'rgba(0,0,0,.35)'}" stroke-width="3">${esc(it.texto || '')}</text>`;
+      });
+      let bulbs = ''; const nb = Math.max(16, Math.round(r / 14)); for (let k = 0; k < nb; k++) { const [bx, by] = pt(k * 360 / nb, r + 14); bulbs += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="6" fill="${c.oro}" class="rb" style="animation-delay:${-(k % 2) * .5}s"/>`; }
+      const W2 = r + 60;
+      Z.innerHTML += `<div class="rueda ent" style="left:${cx - W2}px;top:${cy - W2}px;width:${W2 * 2}px;height:${W2 * 2 + res}px;--i:0">
+        <svg width="${W2 * 2}" height="${W2 * 2}" viewBox="${-W2} ${-W2} ${W2 * 2} ${W2 * 2}" style="overflow:visible">
+          <defs><filter id="rglow"><feGaussianBlur stdDeviation="8"/></filter></defs>
+          <circle r="${r + 26}" fill="${c.placa}" stroke="${c.neon}" stroke-width="5" style="filter:drop-shadow(0 0 14px ${c.neon})"/>
+          <g class="giro">${s}<circle r="${r * .16}" fill="${c.placa}" stroke="${c.oro}" stroke-width="6"/></g>
+          <g class="bombillas">${bulbs}</g>
+          <path d="M0 ${-r - 6} l-26 -46 h52 z" fill="${c.oro}" stroke="${c.placa}" stroke-width="5" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))"/>
+        </svg><div class="res"></div></div>`;
+      this.el = Z.querySelector('.rueda'); this.g = this.el.querySelector('.giro'); this.resEl = this.el.querySelector('.res'); this.lastSeg = null; this.prev = null;
+    },
+    angulo(st) { const m = st.mod; if (!m.giro) return m.angulo; const t = Math.min(1, Math.max(0, (CON.ahora() - m.giro.inicio) / m.giro.dur)); const e = 1 - Math.pow(1 - t, 4); return m.giro.desde + (m.giro.hasta - m.giro.desde) * e; },
+    pintar(a) { this.g.setAttribute('transform', `rotate(${a.toFixed(2)})`); const seg = 360 / this.n, bajo = Math.floor((((-a) % 360) + 360) % 360 / seg); if (this.lastSeg !== null && bajo !== this.lastSeg && this.girando) tocar('tic', { k: bajo % 6 }); this.lastSeg = bajo; },
+    apply(st, ev, anim) {
+      if (!this.n) return;
+      const m = st.mod, items = CTX.episodio.contenido.items || [];
+      cancelAnimationFrame(this.raf);
+      this.el.querySelectorAll('.gj').forEach(p => p.classList.toggle('gajo-on', m.resultado !== null && +p.dataset.i === m.resultado));
+      if (m.giro) {
+        this.resEl.classList.remove('on'); this.girando = true;
+        if (anim && ev.some(e => e.tipo === 'giro')) tocar('giro', { dur: 1 });
+        const loop = () => { this.pintar(this.angulo(st)); if (CON.ahora() < m.giro.inicio + m.giro.dur) this.raf = requestAnimationFrame(loop); };
+        loop();
+      } else {
+        this.girando = false; this.pintar(m.angulo);
+        if (m.resultado !== null) {
+          const it = items[m.resultado] || {}; this.resEl.innerHTML = bigText(it.valor || it.texto || ''); this.resEl.classList.add('on');
+          if (anim && ev.some(e => e.tipo === 'parada')) { tocar('parada', { k: 3 }); shake(); const b = this.el.getBoundingClientRect(); sparkle(world, this.el.offsetLeft + this.el.offsetWidth * .3, this.el.offsetTop, this.el.offsetWidth * .4, 120, 14); }
+        } else this.resEl.classList.remove('on');
+        if (anim && ev.some(e => e.tipo === 'reinicio')) tocar('reinicio');
+      }
+    }
+  };
+
+  /* ---------- Preguntas ---------- */
+  RENDER.preguntas = {
+    build(Z, reg, ctx, st) {
+      this.reg = reg; this.Z = Z; this.idx = -1; this.prev = null;
+      if (!(ctx.episodio.contenido.items || []).length) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin preguntas</span></div>'; this.vacio = true; return; }
+      this.vacio = false;
+      Z.innerHTML = `<div class="pq ent" style="left:${reg.x + 40}px;top:${reg.y}px;width:${reg.w - 80}px;height:${reg.h}px;justify-content:center"></div>`; this.el = Z.querySelector('.pq');
+    },
+    pintarPregunta(i) {
+      const items = CTX.episodio.contenido.items, q = items[i] || {}, img = recursoUrl(q.imagen), dividido = curL === 'dividido';
+      const opts = ['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim());
+      this.el.innerHTML = `<div class="num">Pregunta ${i + 1} de ${items.length}</div>` + (img ? `<div class="qimg oculto"><img src="${esc(img)}"></div>` : '') +
+        `<div class="hex preg oculto" style="font-size:${dividido ? 34 : 46}px">${esc(q.pregunta)}</div><div class="opts">` +
+        opts.map(k => `<div class="hex opt oculto" data-k="${k}" style="font-size:${dividido ? 26 : 36}px"><b>${k.toUpperCase()}</b><span>${esc(q[k])}</span></div>`).join('') + '</div>';
+      this.idx = i;
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod, q = (CTX.episodio.contenido.items || [])[m.idx] || {};
+      if (m.idx !== this.idx) this.pintarPregunta(m.idx);
+      const show = (sel, on, delayStep) => this.el.querySelectorAll(sel).forEach((e, j) => { if (on && e.classList.contains('oculto') && anim && delayStep) later(() => e.classList.remove('oculto'), j * delayStep); else e.classList.toggle('oculto', !on); });
+      const fase = m.fase, vis = { oculta: 0, pregunta: 1, opciones: 2, elegida: 2, resuelta: 2 }[fase];
+      show('.preg, .qimg', vis >= 1, 1); show('.opt', vis >= 2, 160);
+      this.el.querySelectorAll('.opt').forEach(o => {
+        const k = o.dataset.k; o.classList.toggle('quitada', (m.quitadas || []).includes(k));
+        o.classList.toggle('elegida', m.elegida === k && fase === 'elegida');
+        o.classList.toggle('ok', fase === 'resuelta' && k === q.correcta);
+        o.classList.toggle('mal', fase === 'resuelta' && k === m.elegida && k !== q.correcta);
+      });
+      if (anim) ev.forEach(e => {
+        if (['pregunta', 'opciones', 'elegida', 'comodin', 'cambio'].includes(e.tipo)) tocar(e.tipo);
+        if (e.tipo === 'correcta') { tocar('correcta'); const o = this.el.querySelector(`.opt[data-k="${e.k}"]`); if (o) { const b = o.getBoundingClientRect(), sb = stage.getBoundingClientRect(), k = W / sb.width; sparkle(world, (b.left - sb.left) * k, (b.top - sb.top) * k, b.width * k, b.height * k, 14); } confetti(); }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+      });
+      suspense(anim && fase === 'elegida');
+      if (fase !== 'elegida') suspense(false);
+    }
+  };
+
+  /* ---------- Panel de letras ---------- */
+  const normL = ch => ch.toUpperCase().replace('Ñ', '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace('\u0001', 'Ñ');
+  RENDER.letras = {
+    build(Z, reg, ctx, st) { this.reg = reg; this.Z = Z; this.idx = -1; this.vacio = !(ctx.episodio.contenido.items || []).length; if (this.vacio) Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin paneles</span></div>'; },
+    pintar(i) {
+      const it = CTX.episodio.contenido.items[i] || {}, cols = Math.max(8, Math.min(20, Number(CTX.reglas.columnas) || 14)), reg = this.reg;
+      const palabras = String(it.frase || '').toUpperCase().split(/\s+/).filter(Boolean), lineas = []; let cur = '';
+      palabras.forEach(p => { if (!cur) cur = p; else if ((cur + ' ' + p).length <= cols - 2) cur += ' ' + p; else { lineas.push(cur); cur = p; } }); if (cur) lineas.push(cur);
+      while (lineas.length < 3) lineas[lineas.length % 2 ? 'push' : 'unshift']('');
+      const anchoMax = reg.w - 80, cw = Math.min(86, Math.floor((anchoMax - 36 - (cols - 1) * 8) / cols)), ch = Math.round(cw * 1.3);
+      const fila = l => { const pad = Math.floor((cols - l.length) / 2), cells = []; for (let c = 0; c < cols; c++) { const ch2 = l[c - pad]; cells.push(ch2 === undefined || ch2 === ' ' ? null : ch2); } return cells; };
+      let html = `<div class="marco">`;
+      lineas.forEach(l => { html += '<div class="fila">' + fila(l).map(c => { if (c === null) return `<div class="cas vacia" style="width:${cw}px;height:${ch}px"><div class="in"><div class="f"></div></div></div>`; const esL = /[A-ZÁÉÍÓÚÜÑÇ]/i.test(c); return esL ? `<div class="cas letra" data-l="${normL(c)}" style="width:${cw}px;height:${ch}px"><div class="in"><div class="f"></div><div class="b" style="font-size:${Math.round(ch * .62)}px">${esc(c)}</div></div></div>` : `<div class="cas signo" style="width:${cw}px;height:${ch}px"><div class="in"><div class="f" style="font-size:${Math.round(ch * .62)}px">${esc(c)}</div></div></div>`; }).join('') + '</div>'; });
+      html += `</div><div class="hex cat">${esc(it.categoria || '')}</div>${it.pista ? `<div class="pista script">${esc(it.pista)}</div>` : ''}<div class="usadas"></div>`;
+      this.Z.innerHTML = `<div class="lt ent" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px;height:${reg.h}px;justify-content:center">${html}</div>`;
+      this.el = this.Z.querySelector('.lt'); this.idx = i; this.ver = new Set();
+      if (!it.categoria) this.el.querySelector('.cat').style.display = 'none';
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod; if (m.idx !== this.idx) this.pintar(m.idx);
+      const frase = (CTX.episodio.contenido.items[m.idx] || {}).frase || '';
+      this.el.querySelector('.usadas').innerHTML = m.usadas.map(l => `<span class="${[...frase].some(ch => normL(ch) === l) ? 'si' : 'no'}">${l}</span>`).join('');
+      const casillas = [...this.el.querySelectorAll('.cas.letra')];
+      const debeVer = c => m.resuelto || m.usadas.includes(c.dataset.l);
+      const nuevas = casillas.filter(c => debeVer(c) && !c.classList.contains('ver'));
+      if (!anim) { casillas.forEach(c => { c.classList.toggle('ver', debeVer(c)); c.classList.remove('lit'); }); return; }
+      ev.forEach(e => { if (e.tipo === 'fallo') { tocar('fallo'); shake(); } if (e.tipo === 'cambio') tocar('cambio'); });
+      const resuelto = ev.some(e => e.tipo === 'resuelto');
+      nuevas.forEach((c, k) => {
+        const paso = resuelto && !ev.some(e => e.tipo === 'acierto') ? 90 : 650;
+        later(() => { c.classList.add('lit'); if (!resuelto || ev.some(e => e.tipo === 'acierto')) tocar('acierto', { k: k % 8 }); }, k * paso);
+        later(() => { c.classList.remove('lit'); c.classList.add('ver'); }, k * paso + (resuelto && paso < 200 ? 120 : 480));
+      });
+      if (resuelto) later(() => { tocar('resuelto'); confetti(); sparkle(world, this.reg.x + 100, this.reg.y + 40, this.reg.w - 200, 300, 16); }, nuevas.length * (ev.some(e => e.tipo === 'acierto') ? 650 : 90) + 400);
+      casillas.forEach(c => { if (!debeVer(c)) c.classList.remove('ver', 'lit'); });
+    }
+  };
+
+  /* ---------------- marcador y cronómetro ---------------- */
+  let marcEl = null, cronoEl = null, cronoRaf = null, puntosMostrados = [];
+  function construirMarcador() {
+    const js = CTX.episodio.jugadores || []; if (!js.length) { marcEl = null; return; }
+    marcEl = document.createElement('div'); marcEl.className = 'marcador';
+    marcEl.innerHTML = js.map((j, i) => `<div class="jug ent" style="--c:${esc(j.color || CTX.tema.colores.neon)};--i:${i}"><div class="n">${esc(j.nombre || 'Jugador ' + (i + 1))}</div><div class="pts">${bigText('0')}</div></div>`).join('');
+    world.appendChild(marcEl); puntosMostrados = js.map(() => null);
+  }
+  function actualizarMarcador(st, anim) {
+    if (!marcEl) return; marcEl.classList.toggle('oculto-x', !st.marcador.visible);
+    [...marcEl.children].forEach((el, i) => {
+      el.classList.toggle('turno', st.marcador.turno === i);
+      const v = st.marcador.puntos[i] || 0, a = puntosMostrados[i];
+      const set = x => { el.querySelector('.pts').innerHTML = bigText(String(Math.round(x * 100) / 100)); };
+      if (a === null || !anim) set(v);
+      else if (a !== v) { el.classList.remove('sube'); reflow(el); el.classList.add('sube'); const t0 = performance.now(), d = 700; const step = now => { const t = Math.min(1, (now - t0) / d); set(a + (v - a) * (1 - Math.pow(1 - t, 3))); if (t < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+      puntosMostrados[i] = v;
+    });
+  }
+  function construirCrono(L) {
+    cronoEl = document.createElement('div'); cronoEl.className = 'crono ent';
+    const s = L === 'dividido' ? 130 : 170; Object.assign(cronoEl.style, L === 'dividido' ? { left: '1500px', top: '30px', width: s + 'px', height: s + 'px' } : { left: '1690px', top: '34px', width: s + 'px', height: s + 'px' });
+    const c = CTX.tema.colores;
+    cronoEl.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${c.placa}" stroke="${c.neon}" stroke-width="2" style="filter:drop-shadow(0 0 6px ${c.neon})"/><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/><circle class="arc" cx="50" cy="50" r="40" fill="none" stroke="${c.oro}" stroke-width="7" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="251.3" stroke-dashoffset="0"/></svg><div class="dig"></div>`;
+    world.appendChild(cronoEl);
+  }
+  function actualizarCrono(st) {
+    if (!cronoEl) return; const c = st.crono; cronoEl.classList.toggle('oculto-x', !c.visible);
+    cancelAnimationFrame(cronoRaf);
+    const pintar = () => {
+      const rest = c.corriendo ? Math.max(0, (c.finEn - CON.ahora()) / 1000) : c.restante, tot = c.total || 1;
+      const sec = Math.ceil(rest), txt = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec);
+      const dig = cronoEl.querySelector('.dig'); if (dig.dataset.t !== txt) { dig.innerHTML = bigText(txt); dig.dataset.t = txt; dig.querySelector('.bw').style.fontSize = (txt.length > 3 ? 40 : 54) * (cronoEl.offsetWidth / 170) + 'px'; }
+      cronoEl.querySelector('.arc').setAttribute('stroke-dashoffset', (251.3 * (1 - rest / tot)).toFixed(1));
+      cronoEl.querySelector('.arc').setAttribute('stroke', rest <= 10 ? CTX.tema.colores.fallo : CTX.tema.colores.oro);
+      cronoEl.classList.toggle('alerta', c.corriendo && rest <= 10 && rest > 0);
+      if (c.corriendo && rest > 0) cronoRaf = requestAnimationFrame(pintar);
+    };
+    pintar();
+  }
+
+  /* ---------------- construcción y aplicación ---------------- */
+  let zonaEl = null;
+  function construir() {
+    timers.forEach(clearTimeout); timers = []; suspense(false);
+    world.className = 'world'; world.innerHTML = '';
+    document.body.classList.remove('huecos');
+    if (!CTX || !CTX.tema) return;
+    world.classList.toggle('sin-bombillas', !efecto('bombillas'));
+    world.classList.toggle('perf', !!CTX.tema.rendimiento);
+    if (!CTX.plantilla || !ST) { construirFondo([]); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'Estudio de Concursos')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
+    const L = curL;
+    const rects = L === 'dividido' ? ventanas() : [];
+    const holes = rects.filter(r => !(r.foto && recursoUrl(r.foto)));
+    if (holes.length && !CAPA) document.body.classList.add('huecos');
+    construirFondo(holes);
+    construirLetrero(L);
+    if (rects.length) construirVentanas(rects); else winEls = {};
+    zonaEl = document.createElement('div'); zonaEl.className = 'zona'; zonaEl.style.position = 'absolute'; zonaEl.style.inset = '0'; world.appendChild(zonaEl);
+    R = RENDER[CTX.plantilla.modulo] || null;
+    if (R) R.build(zonaEl, region(L), CTX, ST);
+    construirMarcador(); construirCrono(L);
+    const fp = document.createElement('div'); fp.className = 'fpaviso'; world.appendChild(fp);
+    primero = true;
+  }
+  function presentar() {
+    timers.forEach(clearTimeout); timers = [];
+    world.classList.remove('entr'); reflow(world); world.classList.add('entr');
+    tocar('presentar');
+    fx(() => { const mq = world.querySelector('.marquee'); if (mq) sparkle(world, 560, 60, 800, 140, 12); shake(); }, 1000);
+    fx(() => world.classList.remove('entr'), 3800);
+  }
+  function aplicar(st, ev) {
+    if (!CTX || !CTX.plantilla) { ST = st; construir(); return; }
+    if (pend) { pend = st; return; }
+    const L = st.diseno === 'dividido' ? 'dividido' : 'completo';
+    const marcVis = !!(st.marcador && st.marcador.visible), marcAntes = !!(ST && ST.marcador && ST.marcador.visible);
+    if (L !== curL || (!primero && marcVis !== marcAntes)) {
+      curL = L;
+      if (primero) { ST = st; construir(); }
+      else { pend = st; world.classList.add('fuera'); tocar('escena', { baja: true });
+        fx(() => { const nx = pend; pend = null; ST = nx; const lp = lastP; construir(); aplicar(nx, []); lastP = lp; world.classList.add('entr'); fx(() => world.classList.remove('entr'), 2600); }, 380);
+        return; }
+    }
+    const anim = !primero; primero = false; ST = st;
+    world.classList.toggle('esc-portada', st.escena === 'portada'); world.classList.toggle('esc-vacia', st.escena === 'vacia');
+    if (anim && ev.some(e => e.tipo === 'escena')) tocar('escena');
+    if (R) R.apply(st, ev || [], anim);
+    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st);
+    if (anim) ev.forEach(e => {
+      if (e.tipo === 'puntos') tocar('puntos');
+      if (e.tipo === 'tiempoAviso') tocar('tiempoAviso');
+      if (e.tipo === 'tiempoFin') { tocar('tiempoFin'); shake(); }
+      if (e.tipo === 'rotuloEntra') tocar('rotuloEntra'); if (e.tipo === 'rotuloSale') tocar('rotuloSale');
+    });
+    if (lastP === null) lastP = st.p; else if (st.p > lastP) { lastP = st.p; presentar(); }
+  }
+
+  /* ---------------- conexión ---------------- */
+  const params = DEMO ? { rol: 'demo', demo: DEMO, episodio: Q.get('episodio') || '', sesion: Q.get('sesion') || '' } : { rol: PREVIEW ? 'preview' : 'salida', salida: NOMBRE_SALIDA };
+  const CON = EC.conectar(params, async m => {
+    if (m.t === 'completo') {
+      CTX = m.ctx; if (!CTX) return;
+      await aplicarTema(CTX.tema || {});
+      snd.volumen(CTX.tema.volumen != null ? CTX.tema.volumen : .8);
+      // precarga de sonidos importados
+      const s = Object.assign({}, (CTX.modulo || {}).sonidos, (CTX.plantilla || {}).sonidos);
+      Object.values(s).forEach(v => { if (v && v.startsWith('rec:')) { const u = recursoUrl(v.slice(4)); if (u) snd.precargar(u); } });
+      pend = null; curL = m.estado && m.estado.diseno === 'dividido' ? 'dividido' : 'completo'; ST = m.estado; lastP = null;
+      construir(); if (m.estado) aplicar(m.estado, []);
+      CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA } });
+    } else if (m.t === 'estado') {
+      if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
+      aplicar(m.estado, m.eventos || []);
+    }
+  }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
+  window.__salida = { aplicar: (s, e) => aplicar(s, e) };
+  // En el navegador interno de vMix el audio arranca solo; en un navegador normal hace falta un clic
+  addEventListener('pointerdown', () => snd.desbloquear());
+})();

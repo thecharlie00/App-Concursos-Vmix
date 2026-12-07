@@ -1,0 +1,260 @@
+'use strict';
+/*
+ * Estudio de Concursos para vMix — servidor local.
+ * Sirve la aplicación (/), las salidas para vMix (/salida/...), el panel remoto (/control),
+ * los recursos del proyecto (/recursos/...), una API JSON (/api/...) y WebSocket (/ws).
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const vm = require('vm');
+const { WebSocketServer } = require('ws');
+const { Almacen, nuevoId } = require('./almacen');
+const { Partida } = require('./motor');
+const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
+const vmix = require('./vmix');
+
+const VERSION = '0.1.0';
+const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
+const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
+const WEB = path.join(__dirname, '..', 'web');
+const DATOS = process.env.ESTUDIO_DATOS || path.join(BASE, 'Proyectos');
+const almacen = new Almacen(DATOS);
+let partida = null;
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.bmp': 'image/bmp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.ogv': 'video/ogg', '.ico': 'image/x-icon' };
+
+function ipsLocales() {
+  return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+}
+
+/* --------------------------- envío de archivos --------------------------- */
+function enviarArchivo(req, res, f, cache) {
+  fs.stat(f, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404); return res.end('No encontrado'); }
+    const tipo = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
+    const rango = req.headers.range;
+    const cab = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': cache ? 'public, max-age=31536000, immutable' : 'no-cache', 'Access-Control-Allow-Origin': '*' };
+    if (rango) { // necesario para vídeo y audio
+      const m = /bytes=(\d*)-(\d*)/.exec(rango); let a = m && m[1] ? Number(m[1]) : 0, b = m && m[2] ? Number(m[2]) : st.size - 1;
+      if (a >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      b = Math.min(b, st.size - 1);
+      res.writeHead(206, Object.assign(cab, { 'Content-Range': `bytes ${a}-${b}/${st.size}`, 'Content-Length': b - a + 1 }));
+      fs.createReadStream(f, { start: a, end: b }).pipe(res);
+    } else { res.writeHead(200, Object.assign(cab, { 'Content-Length': st.size })); fs.createReadStream(f).pipe(res); }
+  });
+}
+function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
+function leerCuerpo(req, max = 1024 * 1024 * 1024) {
+  return new Promise((ok, ko) => { const parts = []; let n = 0; req.on('data', c => { n += c.length; if (n > max) { ko(new Error('Archivo demasiado grande')); req.destroy(); } else parts.push(c); }); req.on('end', () => ok(Buffer.concat(parts))); req.on('error', ko); });
+}
+async function leerJSON(req) { const b = await leerCuerpo(req, 50 * 1024 * 1024); return b.length ? JSON.parse(b.toString('utf8')) : {}; }
+
+/* --------------------------- contexto para salidas --------------------------- */
+function contexto(par = partida) {
+  const p = almacen.proyecto; if (!p) return null;
+  const recursos = {}; p.recursos.forEach(r => { recursos[r.id] = { url: '/recursos/' + r.archivo, tipo: r.tipo, nombre: r.nombre }; });
+  const base = { proyecto: { id: p.id, nombre: p.nombre }, tema: p.tema, recursos, version: VERSION };
+  if (!par) return base;
+  const def = definiciones()[par.plantilla.modulo];
+  return Object.assign(base, { plantilla: par.plantilla, episodio: par.episodio, reglas: par.reglas, modulo: def });
+}
+// Modo prueba: partidas aisladas por sesión (vista previa + botones del editor), sin guardar nada ni tocar el directo
+const almacenFalso = { leerJSON: () => null, escribirJSON() {}, rutaPartida: () => '' };
+const demos = new Map(); // sesion -> { sb, plantilla }
+function clientesDemo(sesion) { return [...clientes].filter(c => c.rol === 'demo' && c.sesion === sesion && c.readyState === 1); }
+function crearDemo(ws, forzar) {
+  const p = almacen.proyecto; const pl = p && p.plantillas.find(x => x.id === ws.demo);
+  const enviar = m => clientesDemo(ws.sesion).forEach(c => c.send(m));
+  let d = demos.get(ws.sesion);
+  if (d && !forzar && d.plantilla === ws.demo && d.sb) { ws.send(JSON.stringify({ t: 'completo', ctx: contexto(d.sb), estado: d.sb.estado, acciones: d.sb.acciones(), ahora: Date.now(), demo: true })); return; }
+  if (d && d.sb) d.sb.cancelarTimers();
+  if (!pl || !MODULOS[pl.modulo]) { demos.delete(ws.sesion); enviar(JSON.stringify({ t: 'completo', ctx: contexto(null), estado: null, acciones: [], ahora: Date.now() })); return; }
+  const ep = (ws.demoEp && p.episodios.find(e => e.id === ws.demoEp && e.plantillaId === pl.id)) || p.episodios.find(e => e.plantillaId === pl.id) || {
+    id: 'demo', nombre: 'Contenido de ejemplo', plantillaId: pl.id, contenido: JSON.parse(JSON.stringify(EJEMPLOS[pl.modulo] || { items: [] })),
+    jugadores: [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
+    rotulos: { invitado: { nombre: 'Nombre del invitado', detalle: 'Invitado' }, presentador: { nombre: 'Presentador', detalle: 'Presenta' } }, crono: { segundos: 30 } };
+  const sb = new Partida({ almacen: almacenFalso, episodio: ep, plantilla: pl,
+    alEmitir: (estado, eventos) => enviar(JSON.stringify({ t: 'estado', estado, eventos, acciones: sb.acciones(), ahora: Date.now() })) });
+  demos.set(ws.sesion, { sb, plantilla: pl.id });
+  enviar(JSON.stringify({ t: 'completo', ctx: contexto(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true }));
+}
+function refrescarTodo() {
+  difundir(mensajeCompleto(), c => c.rol !== 'demo');
+  const hechas = new Set();
+  for (const c of clientes) if (c.rol === 'demo' && c.readyState === 1 && !hechas.has(c.sesion)) { hechas.add(c.sesion); crearDemo(c, true); }
+}
+function mensajeCompleto() { return JSON.stringify({ t: 'completo', ctx: contexto(), estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [], ahora: Date.now() }); }
+
+/* --------------------------- WebSocket --------------------------- */
+const servidor = http.createServer(rutas);
+const wss = new WebSocketServer({ server: servidor, path: '/ws' });
+const clientes = new Set();
+function difundir(msg, filtro) { for (const c of clientes) if (c.readyState === 1 && (!filtro || filtro(c))) c.send(msg); }
+wss.on('connection', (ws, req) => {
+  const u = new URL(req.url, 'http://x'); ws.rol = u.searchParams.get('rol') || 'salida'; ws.salida = u.searchParams.get('salida') || '';
+  ws.ip = req.socket.remoteAddress || ''; ws.demo = u.searchParams.get('demo') || ''; ws.demoEp = u.searchParams.get('episodio') || ''; ws.sesion = u.searchParams.get('sesion') || ('s' + Math.random());
+  if (ws.demo) ws.rol = 'demo';
+  ws.vivo = true; ws.on('pong', () => ws.vivo = true);
+  clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
+  if (ws.rol === 'demo') crearDemo(ws); else ws.send(mensajeCompleto());
+  difundirConexiones();
+  ws.on('message', data => {
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) partida.ejecutar(m.a); }
+    else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true);
+    else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', ahora: Date.now() }));
+    else if (m.t === 'info') { ws.info = m.info; difundirConexiones(); }
+  });
+});
+setInterval(() => { for (const c of clientes) { if (!c.vivo) { c.terminate(); continue; } c.vivo = false; try { c.ping(); } catch (e) {} } }, 5000);
+function difundirConexiones() {
+  const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', '') }));
+  difundir(JSON.stringify({ t: 'conexiones', salidas, controles: [...clientes].filter(c => c.rol === 'control').length }), c => c.rol === 'control');
+}
+function alEmitir(estado, eventos) {
+  difundir(JSON.stringify({ t: 'estado', estado, eventos, acciones: partida ? partida.acciones() : [], ahora: Date.now() }), c => c.rol !== 'demo');
+}
+// Acciones de vMix asociadas a eventos de la plantilla
+function alEventos(eventos) {
+  const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
+  const { ip, puerto } = p.ajustes.vmix;
+  if (partida.estado.ensayo) return;
+  for (const e of eventos) for (const regla of pl.vmix) {
+    if (regla.evento === e.tipo && regla.funcion) {
+      setTimeout(() => vmix.funcion(ip, puerto, regla.funcion, { Input: regla.input, Value: regla.valor, Duration: regla.duracion })
+        .catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control')), Number(regla.retardo) || 0);
+    }
+  }
+}
+function cargarPartida(epId) {
+  const p = almacen.proyecto; const ep = p.episodios.find(e => e.id === epId); if (!ep) throw new Error('Episodio no encontrado');
+  const pl = p.plantillas.find(x => x.id === ep.plantillaId); if (!pl) throw new Error('El episodio no tiene plantilla');
+  if (!MODULOS[pl.modulo]) throw new Error('Módulo desconocido: ' + pl.modulo);
+  if (partida) partida.cerrar();
+  partida = new Partida({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos });
+  p.ajustes.directo = epId; almacen.guardar(p);
+  refrescarTodo();
+  return partida;
+}
+
+/* --------------------------- importar «Antes o después» --------------------------- */
+function importarAntesODespues(texto) {
+  const sb = { window: {} }; vm.runInNewContext(String(texto), sb, { timeout: 2000 });
+  const C = sb.window.CONCURSO; if (!C || !Array.isArray(C.fotos)) throw new Error('El archivo no parece un config.js del concurso «Antes o después»');
+  const p = almacen.proyecto;
+  const guardarImagen = src => {
+    if (!src) return '';
+    const m = /^data:image\/(\w+);base64,(.*)$/.exec(src);
+    if (m) return almacen.añadirRecurso('importada.' + (m[1] === 'jpeg' ? 'jpg' : m[1]), Buffer.from(m[2], 'base64')).id;
+    // Ruta relativa (fotos/01.jpg): se busca en la biblioteca por nombre de archivo (las fotos se suben junto al config.js)
+    const base = String(src).split(/[\\/]/).pop().toLowerCase();
+    const r = [...p.recursos].reverse().find(x => x.nombre.toLowerCase() === base);
+    return r ? r.id : '';
+  };
+  const items = C.fotos.map(f => ({ titulo: f.titulo || '', fecha: f.fecha || '', imagen: guardarImagen(f.imagen) }));
+  const T = C.triptico || {};
+  const plantilla = {
+    id: nuevoId('p'), nombre: 'Antes o después (importada)', modulo: 'paneles',
+    reglas: { formatoOrdinal: C.formatoOrdinal || 'ca', mostrarTitulo: C.mostrarTitulo !== false, mostrarFecha: C.mostrarFecha !== false, semilla: C.semilla || 2026, textoFinal: '¡Orden correcto!' },
+    escena: { titulo: C.titulo || '¿En qué orden pasó?', subtitulo: C.subtitulo || '2026', mostrarTitulo: true, mostrarMarcador: false, mostrarCrono: false, diseno: C.diseno === 'triptico' ? 'dividido' : 'completo',
+      ventanas: { invitado: { etiqueta: (T.invitado || {}).etiqueta || 'Invitado', foto: guardarImagen((T.invitado || {}).foto) }, presentadores: { etiqueta: (T.presentadores || {}).etiqueta || 'Presentan', foto: guardarImagen((((T.presentadores || {}).personas) || [])[0] && T.presentadores.personas[0].foto) } }, estiloRotulo: C.estiloRotulo || 'neon' },
+    sonidos: {}, vmix: []
+  };
+  const pp = ((T.presentadores || {}).personas) || [];
+  const episodio = { id: nuevoId('e'), nombre: 'Episodio importado', plantillaId: plantilla.id, contenido: { items }, jugadores: [],
+    rotulos: { invitado: { nombre: (T.invitado || {}).nombre || '', detalle: (T.invitado || {}).detalle || '' }, presentador: { nombre: pp.map(x => x.nombre).filter(Boolean).join(' y '), detalle: (pp[0] || {}).detalle || '' } }, crono: { segundos: 60 } };
+  p.plantillas.push(plantilla); p.episodios.push(episodio);
+  if (typeof C.volumen === 'number') p.tema.volumen = C.volumen;
+  almacen.guardar(p);
+  return { plantilla: plantilla.id, episodio: episodio.id, fotos: items.length, sinImagen: items.filter(i => !i.imagen).length };
+}
+
+/* --------------------------- rutas --------------------------- */
+async function rutas(req, res) {
+  const u = new URL(req.url, 'http://localhost'); const ruta = decodeURIComponent(u.pathname);
+  try {
+    // páginas
+    if (ruta === '/' || ruta === '/index.html') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
+    if (ruta === '/favicon.ico') { res.writeHead(204); return res.end(); }
+    if (ruta === '/control') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
+    if (ruta.startsWith('/salida')) return enviarArchivo(req, res, path.join(WEB, 'salida.html'));
+    if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
+    if (ruta.startsWith('/recursos/')) { if (!almacen.actual) { res.writeHead(404); return res.end(); } return enviarArchivo(req, res, almacen.rutaRecurso(ruta.slice(10)), true); }
+    if (!ruta.startsWith('/api/')) { res.writeHead(404); return res.end('No encontrado'); }
+
+    // API
+    const M = req.method;
+    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { version: VERSION, puerto: PUERTO, ips: ipsLocales(), datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
+    if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
+    if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
+    if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
+    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); almacen.abrir(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (!almacen.proyecto) return json(res, 409, { error: 'No hay ningún proyecto abierto' });
+
+    if (ruta === '/api/proyecto' && M === 'GET') return json(res, 200, almacen.proyecto);
+    if (ruta === '/api/proyecto' && M === 'PUT') {
+      const p = await leerJSON(req); if (p.id !== almacen.actual) return json(res, 400, { error: 'El proyecto no coincide' });
+      p.recursos = almacen.proyecto.recursos; // los recursos solo se cambian por su API
+      almacen.guardar(p);
+      if (partida) { // si cambia lo que se está jugando, se recarga la partida conservando el estado si es compatible
+        const ep = p.episodios.find(e => e.id === partida.episodio.id), pl = ep && p.plantillas.find(x => x.id === ep.plantillaId);
+        if (ep && pl && MODULOS[pl.modulo]) {
+          const huellaAntes = partida.huella(), estadoAntes = partida.estado;
+          partida.episodio = ep; partida.plantilla = pl; partida.reglas = reglasCon(pl.modulo, pl.reglas); partida.mod = MODULOS[pl.modulo];
+          if (partida.huella() !== huellaAntes) { // cambió la estructura: estado nuevo, se conservan entrada, diseño y rótulos
+            partida.cancelarTimers(); partida.historial = [];
+            partida.estado = partida.inicial(); partida.estado.p = estadoAntes.p; partida.estado.diseno = estadoAntes.diseno; partida.estado.rotulos = estadoAntes.rotulos;
+          }
+          partida.guardar();
+        } else { partida.cerrar(); partida = null; }
+      }
+      refrescarTodo();
+      return json(res, 200, { ok: true, cambiado: p.cambiado });
+    }
+    if (ruta === '/api/recursos' && M === 'POST') { const nombre = u.searchParams.get('nombre') || 'archivo'; const buf = await leerCuerpo(req); const r = almacen.añadirRecurso(nombre, buf); refrescarTodo(); return json(res, 200, r); }
+    if (ruta.startsWith('/api/recursos/') && M === 'DELETE') { const id = ruta.split('/').pop(); const usos = almacen.usosRecurso(id); if (usos && u.searchParams.get('forzar') !== '1') return json(res, 409, { error: 'en uso', usos }); almacen.borrarRecurso(id); refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (ruta.startsWith('/api/recursos/') && M === 'PATCH') { const id = ruta.split('/').pop(); const b = await leerJSON(req); const r = almacen.proyecto.recursos.find(x => x.id === id); if (!r) return json(res, 404, { error: 'no existe' }); if (b.nombre) r.nombre = String(b.nombre); if (Array.isArray(b.etiquetas)) r.etiquetas = b.etiquetas; almacen.guardar(almacen.proyecto); return json(res, 200, r); }
+    if (ruta === '/api/recursos/usos' && M === 'GET') { const o = {}; almacen.proyecto.recursos.forEach(r => o[r.id] = almacen.usosRecurso(r.id)); return json(res, 200, o); }
+    if (ruta === '/api/importar/antes-o-despues' && M === 'POST') { const b = await leerCuerpo(req, 300 * 1024 * 1024); const r = importarAntesODespues(b.toString('utf8')); refrescarTodo(); return json(res, 200, r); }
+    if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); cargarPartida(b.episodio); return json(res, 200, { ok: true, recuperada: !!partida.recuperada }); }
+    if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
+    if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
+    if (ruta === '/api/vmix/estado') { const { ip, puerto } = almacen.proyecto.ajustes.vmix; try { const e = await vmix.estado(ip, puerto); return json(res, 200, Object.assign({ ok: true }, e)); } catch (e) { return json(res, 200, { ok: false, error: e.message }); } }
+    if (ruta === '/api/vmix/funcion' && M === 'POST') { const b = await leerJSON(req); const { ip, puerto } = almacen.proyecto.ajustes.vmix; try { await vmix.funcion(ip, puerto, b.funcion, { Input: b.input, Value: b.valor }); return json(res, 200, { ok: true }); } catch (e) { return json(res, 200, { ok: false, error: e.message }); } }
+    return json(res, 404, { error: 'Ruta desconocida' });
+  } catch (e) {
+    console.error(e); return json(res, 500, { error: e.message });
+  }
+}
+
+/* --------------------------- arranque --------------------------- */
+function arrancar() {
+  const ult = almacen.ajustes.ultimo;
+  try {
+    if (ult && almacen.lista().some(p => p.id === ult)) almacen.abrir(ult);
+    else if (!almacen.lista().length) { const id = almacen.crear('Mi primer proyecto'); almacen.abrir(id); }
+    else almacen.abrir(almacen.lista()[0].id);
+    const d = almacen.proyecto.ajustes.directo;
+    if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
+  } catch (e) { console.error('Aviso al abrir:', e.message); }
+  servidor.on('error', e => { if (e.code === 'EADDRINUSE') { console.error(`\n  El puerto ${PUERTO} ya está en uso. ¿Está el programa abierto en otra ventana?\n`); process.exit(1); } else throw e; });
+  servidor.listen(PUERTO, '0.0.0.0', () => {
+    const ips = ipsLocales();
+    console.log(`\n  Estudio de Concursos ${VERSION}`);
+    console.log(`  Aplicación:          http://localhost:${PUERTO}/`);
+    console.log(`  Salida para vMix:    http://${ips[0] || 'localhost'}:${PUERTO}/salida/principal`);
+    console.log(`  Panel remoto:        http://${ips[0] || 'localhost'}:${PUERTO}/control`);
+    console.log(`  Proyectos en:        ${DATOS}\n  Deja esta ventana abierta mientras uses el programa.\n`);
+    if (!process.argv.includes('--sin-navegador') && !process.env.ESTUDIO_SIN_NAVEGADOR) abrirNavegador(`http://localhost:${PUERTO}/`);
+  });
+}
+function abrirNavegador(url) {
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+process.on('SIGINT', () => { if (partida) partida.cerrar(); process.exit(0); });
+if (require.main === module) arrancar();
+module.exports = { arrancar, servidor };
