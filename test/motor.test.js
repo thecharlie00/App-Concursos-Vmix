@@ -52,6 +52,13 @@ P = run(pl, ep);
 for (let k = 0; k < 6; k++) P.ejecutar({ m: 'mod', a: 'descubrir' }); assert.strictEqual(P.estado.mod.paso, 4);
 P.ejecutar({ m: 'deshacer' }); P.ejecutar({ m: 'deshacer' }); P.ejecutar({ m: 'mod', a: 'resolver' });
 assert.deepStrictEqual(P.estado.marcador.puntos, [60, 0]);
+// respuestas ocultas
+({ pl, ep } = mk('respuestas', [{ pregunta: '¿?', respuestas: 'Paella 32\nTortilla: 20\nSin puntos' }], { sumar: 'turno', maxFallos: 3 }));
+P = run(pl, ep);
+P.ejecutar({ m: 'mod', a: 'revelar', args: { i: 1 } }); P.ejecutar({ m: 'mod', a: 'revelar', args: { i: 1 } }); assert.deepStrictEqual(P.estado.marcador.puntos, [20, 0]);
+for (let k = 0; k < 5; k++) P.ejecutar({ m: 'mod', a: 'fallo' }); assert.strictEqual(P.estado.mod.fallos, 3);
+P.ejecutar({ m: 'mod', a: 'revelarTodas' }); assert.deepStrictEqual(P.estado.mod.reveladas, [1, 0, 2]); assert.deepStrictEqual(P.estado.marcador.puntos, [20, 0]);
+assert.deepStrictEqual(require('../server/modulos').MODULOS.respuestas.lista({ respuestas: 'Paella 32\nTortilla: 20\nSin puntos' }).map(x => x.puntos), [32, 20, 0]);
 // rosco
 ({ pl, ep } = mk('rosco', [{ letra: 'A' }, { letra: 'B' }, { letra: 'C' }], { pararCrono: true, puntos: 10 }));
 P = run(pl, ep);

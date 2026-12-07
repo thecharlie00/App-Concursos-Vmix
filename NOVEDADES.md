@@ -1,5 +1,12 @@
 # Novedades
 
+## 1.1 (diciembre 2026)
+- Salida mucho más ligera: el brillo de las bombillas, el halo de la casilla iluminada, los pulsos y el reflejo del letrero ya no repintan la pantalla en cada fotograma, y los focos van con el desenfoque ya hecho. En la revisión completa la salida pasa de 17–36 a 49–61 imágenes por segundo en el mismo equipo de pruebas, y el trabajo del procesador baja de ~27 % a ~8 %.
+- Nuevo concurso: **Respuestas ocultas** («100 personas dijeron»), con X de fallo y teclas 1–8.
+- **Vista para presentadores** (`/presentador`): chuleta de solo lectura en tablet o móvil con la respuesta correcta, el marcador y el tiempo.
+- **Pegar desde hoja de cálculo** en Contenido (Excel, Google Sheets o CSV) con vista previa, y descarga en CSV.
+- Campo de texto largo en Contenido.
+
 ## 1.0 (diciembre 2026)
 - Copias automáticas (diaria, antes de importar y antes de restaurar) y restauración desde Inicio.
 - Proyecto entero en un archivo `.estudio` (copia de seguridad o traslado a otro ordenador).

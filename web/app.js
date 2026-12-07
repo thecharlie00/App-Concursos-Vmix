@@ -297,7 +297,7 @@
       <div class="cols"><div class="tarj lista" id="leps"></div><div>
         <div class="tarj"><div class="fila"><label class="c crece">Nombre del episodio<input id="eN"></label><label class="c">Plantilla<select id="ePl"></select></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">${esc(d.nombre)}</h2><p class="ayuda">${esc(d.ayudaContenido || '')}</p><table class="t" id="tIt"></table>
-          <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
+          <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button><button id="iPeg">📋 Pegar desde hoja de cálculo</button><button id="iCsv">⇩ CSV</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
         <div class="col2"><div class="tarj"><h2 style="margin-top:0">Rótulos (pantalla dividida)</h2><div id="fRot"></div></div>
           <div class="tarj"><h2 style="margin-top:0">Jugadores y tiempo</h2><div id="fJug"></div><button class="peq" id="jAdd">＋ Jugador</button><label class="c" style="margin-top:12px">Segundos del cronómetro<input type="number" id="cS" min="5" max="3600"></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">Prueba</h2><div id="prev"></div></div>
@@ -319,6 +319,7 @@
           if (c.tipo === 'imagen') td.appendChild(campoRecurso(it[c.k], 'imagen', v => { it[c.k] = v; cambio(); }));
           else if (c.tipo === 'select') { const s = document.createElement('select'); s.innerHTML = c.opciones.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join(''); s.value = it[c.k] || c.opciones[0][0]; s.onchange = () => { it[c.k] = s.value; cambio(); }; td.appendChild(s); }
           else if (c.tipo === 'color') { const x = document.createElement('input'); x.type = 'color'; x.value = it[c.k] || '#ff3d63'; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); const b = document.createElement('button'); b.className = 'peq'; b.textContent = 'auto'; b.title = 'Color automático'; b.onclick = () => { delete it[c.k]; cambio(); }; td.appendChild(b); }
+          else if (c.tipo === 'area') { const x = document.createElement('textarea'); x.rows = 5; x.style.width = '100%'; x.style.minWidth = '260px'; x.value = it[c.k] || ''; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); }
           else { const x = document.createElement('input'); x.type = c.tipo === 'numero' ? 'number' : 'text'; x.value = it[c.k] == null ? '' : it[c.k]; x.oninput = () => { it[c.k] = c.tipo === 'numero' ? Number(x.value) : x.value; cambio(); }; td.appendChild(x); }
           tr.appendChild(td);
         });
@@ -329,6 +330,13 @@
       });
     };
     pintaItems();
+    $('#iPeg').onclick = () => pegarHoja(d, ep, () => { cambio(); pintaItems(); });
+    $('#iCsv').onclick = () => {
+      const q = v => { v = v == null ? '' : String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const filas = [d.campos.map(c => c.label)].concat(ep.contenido.items.map(it => d.campos.map(c => c.tipo === 'imagen' ? ((P.recursos.find(r => r.id === it[c.k]) || {}).nombre || '') : c.tipo === 'area' ? String(it[c.k] || '').split(/\r?\n/).filter(Boolean).join('; ') : it[c.k])));
+      const blob = new Blob(['\ufeff' + filas.map(f => f.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (ep.nombre || 'contenido') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
     $('#iAdd').onclick = () => { const it = {}; d.campos.forEach(c => it[c.k] = c.tipo === 'select' ? c.opciones[0][0] : c.tipo === 'numero' ? 1 : ''); ep.contenido.items.push(it); cambio(); pintaItems(); };
     if ($('#iDrop')) zonaSubida($('#iDrop'), 'image/*', subidos => { const ci = d.campos.find(c => c.tipo === 'imagen').k, ct = d.campos.find(c => c.tipo === 'texto'); subidos.filter(r => r.tipo === 'imagen').forEach(r => { const it = {}; d.campos.forEach(c => it[c.k] = c.tipo === 'select' ? c.opciones[0][0] : ''); it[ci] = r.id; if (ct) it[ct.k] = r.nombre.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); ep.contenido.items.push(it); }); cambio(); pintaItems(); });
     const fr = $('#fRot');
@@ -344,6 +352,50 @@
     $('#cS').value = ep.crono.segundos || 30; $('#cS').oninput = e => { ep.crono.segundos = Number(e.target.value) || 30; cambio(); };
     vistaPrevia($('#prev'), pl.id, ep.id, true);
   };
+
+  /* pegar filas copiadas de Excel, Google Sheets o un CSV */
+  function leerTabla(txt) {
+    txt = String(txt || '').replace(/^﻿/, ''); const sep = txt.includes('\t') ? '\t' : (txt.split('\n')[0].split(';').length >= txt.split('\n')[0].split(',').length ? ';' : ',');
+    const filas = []; let f = [], c = '', q = false;
+    for (let i = 0; i < txt.length; i++) {
+      const ch = txt[i];
+      if (q) { if (ch === '"' && txt[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; }
+      else if (ch === '"' && c === '') q = true;
+      else if (ch === sep) { f.push(c); c = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && txt[i + 1] === '\n') i++; f.push(c); filas.push(f); f = []; c = ''; }
+      else c += ch;
+    }
+    if (c !== '' || f.length) { f.push(c); filas.push(f); }
+    return filas.filter(r => r.some(x => x.trim()));
+  }
+  function pegarHoja(d, ep, alAcabar) {
+    const cols = d.campos;
+    modal('Pegar desde hoja de cálculo', `<p class="ayuda">Copia las filas en Excel o Google Sheets y pégalas aquí (Ctrl+V). Las columnas, en este orden: <b>${cols.map(c => esc(c.label)).join(' · ')}</b>. Si la primera fila son los títulos, se salta sola. Las imágenes se buscan por nombre de archivo en la biblioteca.${cols.some(c => c.tipo === 'area') ? ' Para varias respuestas en una celda, sepáralas con «;».' : ''}</p>
+      <textarea id="pgT" rows="8" style="width:100%;font-family:ui-monospace,monospace" placeholder="Pega aquí…"></textarea><div id="pgV" style="max-height:260px;overflow:auto;margin:8px 0"></div>
+      <div class="fila"><button class="rosa" id="pgA" disabled>Añadir al final</button><button id="pgS" disabled>Sustituir todo</button><span class="ayuda crece" id="pgN"></span></div>`, c => {
+      let filas = [];
+      const conv = (col, v) => {
+        v = String(v == null ? '' : v).trim();
+        if (col.tipo === 'numero') { if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) return Number(v.replace(/\./g, '').replace(',', '.')); return Number(v.replace(',', '.')) || 0; } // «1.706» = mil setecientos seis; «172,5» y «172.5» = decimales
+        if (col.tipo === 'select') { const o = col.opciones.find(o => o[0].toLowerCase() === v.toLowerCase() || o[1].toLowerCase() === v.toLowerCase()); return o ? o[0] : col.opciones[0][0]; }
+        if (col.tipo === 'imagen') { const r = P.recursos.find(r => r.nombre.toLowerCase() === v.toLowerCase() || r.nombre.replace(/\.[^.]+$/, '').toLowerCase() === v.toLowerCase()); return r ? r.id : ''; }
+        if (col.tipo === 'area') return v.split(/\s*;\s*|\r?\n/).filter(Boolean).join('\n');
+        return v;
+      };
+      const ver = () => {
+        filas = leerTabla($('#pgT', c).value);
+        if (filas.length && filas[0].some((x, i) => cols[i] && x.trim().toLowerCase() === cols[i].label.toLowerCase())) filas.shift();
+        const imgFalta = filas.reduce((n, f) => n + cols.filter((col, i) => col.tipo === 'imagen' && (f[i] || '').trim() && !conv(col, f[i])).length, 0);
+        $('#pgV', c).innerHTML = filas.length ? '<table class="t"><tr>' + cols.map(x => `<th>${esc(x.label)}</th>`).join('') + '</tr>' + filas.slice(0, 50).map(f => '<tr>' + cols.map((x, i) => `<td>${esc(f[i] || '')}</td>`).join('') + '</tr>').join('') + '</table>' : '';
+        $('#pgN', c).textContent = filas.length ? `${filas.length} fila(s)` + (imgFalta ? ` · ${imgFalta} imagen(es) no encontradas en la biblioteca` : '') : '';
+        $('#pgA', c).disabled = $('#pgS', c).disabled = !filas.length;
+      };
+      $('#pgT', c).oninput = ver;
+      const meter = sust => { const nuevos = filas.map(f => { const it = {}; cols.forEach((col, i) => it[col.k] = conv(col, f[i])); return it; }); if (sust && !confirm(`¿Sustituir las ${ep.contenido.items.length} filas actuales?`)) return; ep.contenido.items = sust ? nuevos : ep.contenido.items.concat(nuevos); cerrarModal(); toast(nuevos.length + ' fila(s) ' + (sust ? 'puestas' : 'añadidas')); alAcabar(); };
+      $('#pgA', c).onclick = () => meter(false); $('#pgS', c).onclick = () => meter(true);
+      setTimeout(() => $('#pgT', c).focus(), 50);
+    });
+  }
 
   /* ================= TEMA ================= */
   PAGINAS.tema = m => {
@@ -424,6 +476,8 @@
           <h3>Concurso completo (con fondo)</h3><div class="fila"><span class="url">${base}/salida/principal</span><button class="peq" data-c="${base}/salida/principal">Copiar</button></div>
           <h3>Solo grafismo (fondo transparente)</h3><div class="fila"><span class="url">${base}/salida/capa</span><button class="peq" data-c="${base}/salida/capa">Copiar</button></div>
           <p class="ayuda">Para poner encima de cámaras o de otro fondo: en vMix ponla en una capa (Layers / Overlay).</p>
+          <h3>Vista para presentadores (tablet o móvil)</h3><div class="fila"><span class="url">${base}/presentador</span><button class="peq" data-c="${base}/presentador">Copiar</button></div>
+          <p class="ayuda">Solo lectura y letra grande: lo que hay en pantalla y la respuesta correcta, el marcador y el tiempo.</p>
           <h3>Panel de control remoto (tablet, móvil u otro PC)</h3><div class="fila"><span class="url">${base}/control</span><button class="peq" data-c="${base}/control">Copiar</button></div>
           ${(INFO.ips || []).length > 1 ? `<p class="ayuda">Otras IP de este equipo: ${INFO.ips.slice(1).join(', ')}</p>` : ''}
         </div>
@@ -494,6 +548,7 @@
     masomenos: [['↑ / ↓', 'El concursante dice más / menos'], ['Intro', 'Revelar la cifra'], ['→', 'Siguiente pareja']],
     revelado: [['Espacio', 'Descubrir una parte'], ['Intro', 'Resolver'], ['← / →', 'Imagen anterior / siguiente']],
     tablero: [['Intro', 'Mostrar respuesta / volver al tablero']],
+    respuestas: [['1 … 8', 'Destapar esa respuesta'], ['X', 'Fallo (sale la X grande)'], ['Intro', 'Mostrar la pregunta']],
     rosco: [['Intro', 'Acierto'], ['F o Supr', 'Fallo'], ['P', 'Pasapalabra'], ['Espacio', 'Empezar o seguir el tiempo']]
   };
   const tablaAtajos = mods => '<table class="t">' + mods.flatMap(k => (ATAJOS[k] || []).map(([t, d]) => `<tr><td style="width:160px"><kbd>${esc(t)}</kbd></td><td>${esc(d)}</td><td class="ayuda">${k === 'comunes' ? 'Siempre' : esc((MODS[k] || {}).nombre || '')}</td></tr>`)).join('') + '</table>';
@@ -563,6 +618,11 @@
       html += `<div class="tarj" style="padding:10px;margin-bottom:8px"><div class="ayuda">Panel ${m.idx + 1} de ${items.length} · ${esc(it.categoria || '')}</div><b style="letter-spacing:2px">${esc(it.frase || '')}</b></div>
         <div class="teclado">${'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('').map(l => `<button data-l="${l}" class="${m.usadas.includes(l) ? (en.has(l) ? 'si' : 'no') : ''}" ${m.usadas.includes(l) || m.resuelto ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
       if (!compacto) html += '<p class="atajos">Atajo: pulsa la letra en el teclado del ordenador.</p>';
+    } else if (mod === 'respuestas') {
+      const it = items[m.idx] || {}, L = String(it.respuestas || '').split(/\r?\n|;/).map(l => l.trim()).filter(Boolean).slice(0, 8).map(l => { const x = /^(.*?)[\s:=\-–]+(\d+)\s*$/.exec(l); return x ? [x[1].trim(), x[2]] : [l, '']; });
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px"><div class="ayuda">Pregunta ${m.idx + 1} de ${items.length} · ${m.fallos} ✗${m.fallos ? ' <button class="peq" data-acc2="quitarFallo">quitar una ✗</button>' : ''}</div><b>${esc(it.pregunta || '')}</b></div>
+        <div class="opcs">${L.map(([t, p], i) => `<button data-it="revelar" data-i="${i}" class="${m.reveladas.includes(i) ? 'ok' : ''}" ${m.reveladas.includes(i) ? 'disabled' : ''}><b>${i + 1}</b> ${esc(t)} <span style="float:right">${esc(p)}</span></button>`).join('')}</div>`;
+      if (!compacto) html += '<p class="atajos">Atajos: <kbd>1</kbd>…<kbd>8</kbd> destapar esa respuesta · <kbd>X</kbd> fallo · <kbd>Intro</kbd> mostrar pregunta</p>';
     } else if (mod === 'rosco') {
       const it = items[m.actual] || {}, ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length;
       html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">Vuelta ${m.vuelta} · ${ok} ${ok === 1 ? "acierto" : "aciertos"} · ${mal} ${mal === 1 ? "fallo" : "fallos"}${m.terminado ? ' · TERMINADO' : ''}</div><b>${esc((it.tipo === 'contiene' ? 'Contiene la ' : 'Empieza por ') + (it.letra || ''))}:</b> ${esc(it.definicion || '')}<div style="color:var(--ok);margin-top:4px">Respuesta: <b>${esc(it.respuesta || '')}</b></div></div>`;
@@ -590,6 +650,7 @@
     $$('[data-elegir]', cont).forEach(b => b.onclick = () => accion('elegir', { k: b.dataset.elegir }));
     $$('[data-ir]', cont).forEach(b => b.onclick = () => accion('ir', { i: Number(b.dataset.ir) }));
     $$('[data-l]', cont).forEach(b => b.onclick = () => accion('letra', { l: b.dataset.l }));
+    $$('[data-acc2]', cont).forEach(b => b.onclick = () => accion(b.dataset.acc2));
     $$('[data-dev]', cont).forEach(b => b.onclick = () => accion('devolver', { i: Number(b.dataset.dev) }));
   }
 
@@ -676,6 +737,7 @@
     const A = (a, args) => { enviarVivo({ m: 'mod', a, args: args || {} }); ev.preventDefault(); };
     if (mod === 'masomenos') { if (ev.key === 'ArrowUp') A('mas'); else if (ev.key === 'ArrowDown') A('menos'); else if (ev.key === 'Enter') A('revelar'); else if (ev.key === 'ArrowRight') A('siguiente'); return; }
     if (mod === 'revelado') { if (ev.key === ' ') A('descubrir'); else if (ev.key === 'Enter') A('resolver'); else if (ev.key === 'ArrowRight') A('siguiente'); else if (ev.key === 'ArrowLeft') A('anterior'); return; }
+    if (mod === 'respuestas') { if (/^[1-8]$/.test(ev.key)) A('revelar', { i: Number(ev.key) - 1 }); else if (k === 'X') A('fallo'); else if (ev.key === 'Enter') A('mostrarPregunta'); return; }
     if (mod === 'rosco') { if (ev.key === 'Enter') A('acierto'); else if (ev.key === 'Delete' || k === 'F') A('fallo'); else if (k === 'P') A('pasa'); else if (ev.key === ' ') A('empezar'); return; }
     if (mod === 'tablero') { if (ev.key === 'Enter') A(m.fase === 'pregunta' ? 'mostrarRespuesta' : 'cerrar'); return; }
     if (mod === 'letras' && /^[A-ZÑ]$/.test(k)) { enviarVivo({ m: 'mod', a: 'letra', args: { l: k } }); ev.preventDefault(); }

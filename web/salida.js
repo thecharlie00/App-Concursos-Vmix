@@ -115,6 +115,7 @@
     if (efecto('bombillas')) pts.forEach((p, k) => { const b = document.createElement('i'); b.className = 'bulb'; b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; b.style.setProperty('--d', (-((k * 3 / pts.length) % 1) * 2.4).toFixed(2) + 's'); mq.appendChild(b); });
     const fit = (el, st, mn) => { if (!el) return; let fs = st; el.style.fontSize = fs + 'px'; while (el.offsetWidth > MW - 170 && fs > mn) { fs -= 2; el.style.fontSize = fs + 'px'; } };
     if (L === 'dividido') { fit(mq.querySelector('.script'), 42, 24); fit(mq.querySelector('.bw'), 66, 30); } else { fit(mq.querySelector('.script'), e.subtitulo ? 54 : 80, 28); fit(mq.querySelector('.bw'), 86, 36); }
+    clearInterval(construirLetrero.t); construirLetrero.t = setInterval(() => { if (!mq.isConnected) return clearInterval(construirLetrero.t); mq.classList.add('glint'); setTimeout(() => mq.classList.remove('glint'), 1700); }, 6000);
     return mq;
   }
 
@@ -180,7 +181,7 @@
         const img = recursoUrl(f.imagen);
         el.innerHTML = `<div class="photo${img ? '' : ' noimg'}" style="height:${d.ph}px">${img ? `<img src="${esc(img)}">` : ''}<div class="ph">${esc(f.titulo)}</div><div class="letter" style="transform:scale(${Math.min(1.15, Math.max(.55, cw / 400))});transform-origin:0 0"><span>${String.fromCharCode(65 + BP[i])}</span></div></div>` +
           (capOn ? `<div class="cap" style="font-size:${d.ch}px">${esc(f.titulo)}</div>` : '') +
-          `<div class="tile" style="height:${d.th}px"><div class="flip"><div class="face front"><span class="q" style="font-size:${Math.round(inner * .78)}px">?</span></div><div class="face back"><span class="on" style="font-size:${Math.round(inner * .98)}px">${bigText(String(n), suf)}</span>${withDate ? `<div class="date script" style="font-size:${Math.round(Math.min(inner * .36, cw * .085))}px">${esc(f.fecha)}</div>` : ''}</div></div><i class="flash"></i></div>`;
+          `<div class="tile" style="height:${d.th}px"><div class="flip"><div class="face front"><span class="q" style="font-size:${Math.round(inner * .78)}px">?</span></div><div class="face back"><span class="on" style="font-size:${Math.round(inner * .98)}px">${bigText(String(n), suf)}</span>${withDate ? `<div class="date script" style="font-size:${Math.round(Math.min(inner * .36, cw * .085))}px">${esc(f.fecha)}</div>` : ''}</div></div><i class="flash"></i><i class="halo"></i></div>`;
         const im = el.querySelector('img'); if (im) im.onerror = () => el.querySelector('.photo').classList.add('noimg');
         el.style.left = this.slots[BP[i]][0] + 'px'; el.style.top = this.slots[BP[i]][1] + 'px';
         Z.appendChild(el); this.cards.push(el);
@@ -601,6 +602,38 @@
         if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
         if (e.tipo === 'pasa') tocar('pasa');
         if (e.tipo === 'fin') later(() => { tocar('fin'); confetti(); }, 500);
+      });
+    }
+  };
+
+  /* ---------- Respuestas ocultas ---------- */
+  const listaResp = it => String((it || {}).respuestas || '').split(/\r?\n|;/).map(l => l.trim()).filter(Boolean).slice(0, 8).map(l => { const m = /^(.*?)[\s:=\-–]+(\d+)\s*$/.exec(l); return m ? { texto: m[1].trim(), puntos: Number(m[2]) } : { texto: l, puntos: 0 }; });
+  RENDER.respuestas = {
+    build(Z, reg, ctx, st) { this.Z = Z; this.reg = reg; this.idx = -1; this.vacio = !(ctx.episodio.contenido.items || []).length; if (this.vacio) Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin preguntas</span></div>'; },
+    pintar(i) {
+      const it = CTX.episodio.contenido.items[i] || {}, L = listaResp(it), reg = this.reg, div = curL === 'dividido';
+      const filas = Math.max(2, Math.ceil(Math.max(L.length, 4) / 2)), hp = div ? 80 : 100, hTab = reg.h - hp - 110, fh = Math.min(div ? 96 : 128, (hTab - 44 - (filas - 1) * 14) / filas), fs = Math.round(fh * .42);
+      let slots = ''; for (let k = 0; k < filas * 2; k++) { const a = L[k];
+        slots += `<div class="hue${a ? '' : ' nada'}" data-k="${k}" style="height:${fh}px;font-size:${fs}px">${a ? `<div class="in"><div class="f"><span>${k + 1}</span></div><div class="b"><em>${esc(a.texto)}</em><b>${a.puntos || ''}</b></div></div>` : `<div class="in"><div class="f" style="opacity:.35"></div></div>`}</div>`; }
+      this.Z.innerHTML = `<div class="rs ent" style="left:${reg.x + (div ? 0 : 60)}px;top:${reg.y}px;width:${reg.w - (div ? 0 : 120)}px"><div class="hex preg oculto" style="${div ? 'font-size:28px;min-height:80px;padding:12px 26px' : ''}">${esc(it.pregunta || '')}</div><div class="tab" style="grid-template-rows:repeat(${filas},${fh}px)">${slots}</div><div class="fila2" style="display:flex;gap:40px;align-items:center"><div class="xs"></div><div class="total"><span>Total</span><span class="tv"></span></div></div></div>`;
+      this.el = this.Z.querySelector('.rs'); this.idx = i; this.L = L;
+      $$('.b em', this.el).forEach(e => { let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > 14) { f -= 2; e.style.fontSize = f + 'px'; } });
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod; if (m.idx !== this.idx) this.pintar(m.idx);
+      this.el.querySelector('.preg').classList.toggle('oculto', m.fase === 'oculta');
+      const todas = ev.find(e => e.tipo === 'todas');
+      $$('.hue', this.el).forEach(h => { const k = +h.dataset.k, ver = m.reveladas.includes(k), antes = h.classList.contains('ver');
+        if (ver && !antes && anim && todas) { const j = todas.nuevas.indexOf(k); later(() => { h.classList.add('ver'); tocar('todas', { k: j }); }, Math.max(0, j) * 260); }
+        else h.classList.toggle('ver', ver); });
+      const tot = m.reveladas.reduce((a, k) => a + ((this.L[k] || {}).puntos || 0), 0), r = CTX.reglas;
+      this.el.querySelector('.tv').innerHTML = bigText(String(tot) + (r.textoPuntos ? ' ' + r.textoPuntos : ''));
+      this.el.querySelector('.xs').innerHTML = '<i>✗</i>'.repeat(m.fallos);
+      if (anim) ev.forEach(e => {
+        if (e.tipo === 'pregunta' || e.tipo === 'cambio') tocar(e.tipo);
+        if (e.tipo === 'revelada') { tocar('revelada'); const h = this.el.querySelector(`.hue[data-k="${e.i}"]`); if (h) later(() => sparkle(this.el, h.offsetLeft, h.offsetTop, h.offsetWidth, h.offsetHeight, 8), 350); }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); const x = document.createElement('div'); x.className = 'rs-x'; x.innerHTML = '<i>✗</i>'.repeat(e.n); world.appendChild(x); fx(() => x.remove(), 1700); }
       });
     }
   };

@@ -1,4 +1,4 @@
-ESTUDIO DE CONCURSOS · versión 1.0 · Guía rápida
+ESTUDIO DE CONCURSOS · versión 1.1 · Guía rápida
 ===================================================
 
 QUÉ ES
@@ -12,6 +12,7 @@ concursos de televisión y emitirlos en vMix:
   · Más o menos (¿la cifra es mayor o menor que la anterior?)
   · Foto que se revela (por casillas, pixelado o desenfoque)
   · Rosco de letras (como el de Pasapalabra)
+  · Respuestas ocultas (100 personas dijeron)
 
 ARRANCAR
 1. Doble clic en EstudioDeConcursos.exe.
@@ -30,7 +31,8 @@ PREPARAR UN CONCURSO
    cada momento y órdenes automáticas a vMix. A la derecha tienes una
    prueba que funciona de verdad y no toca el directo.
 3. Inicio → «Nuevo episodio» y en Contenido escribe las filas
-   (fotos, preguntas, frases…). Puedes soltar varias fotos a la vez.
+   (fotos, preguntas, frases…). Puedes soltar varias fotos a la vez
+   o pegar filas copiadas de Excel o Google Sheets.
 4. Tema: colores, tipografías, fondo (ciudad de neón, imagen, vídeo o
    transparente) y efectos. Vale para todo el proyecto.
 5. Biblioteca: todas las imágenes, vídeos, sonidos y fuentes.
@@ -58,6 +60,9 @@ Pestaña Directo (o http://IP:8770/control desde una tablet):
 elige el episodio, «Cargar», y usa los botones. Se ve una copia de la
 salida. Atajos: letras A–H iluminan paneles, Intro revela, Ctrl+Z
 deshace. «Ensayo» evita mandar órdenes a vMix.
+PRESENTADORES: en una tablet o móvil abre http://IP:8770/presentador
+para ver la respuesta correcta, el marcador y el tiempo (solo lectura).
+
 ESCALETA: en Directo, añade los concursos del programa en orden.
 «Siguiente» (o la tecla Av Pág) carga el próximo; Re Pág el anterior.
 
@@ -91,7 +96,7 @@ En «Salidas y vMix» puedes poner un PIN: las tablets y otros
 ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
 
 El manual completo con capturas está en «Manual Estudio de Concursos
-1.0.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
+1.1.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
 
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está

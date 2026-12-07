@@ -6,7 +6,7 @@ def req(u, d=None):
     r=urllib.request.Request(B+u, data=json.dumps(d).encode() if d is not None else None, headers={'Content-Type':'application/json'}); return json.loads(urllib.request.urlopen(r).read())
 GUION={'paneles':[('iluminar',{'i':0}),('revelar',{'i':0}),('revelarTodas',{}),('ordenar',{})],'ruleta':[('girar',{})],'preguntas':[('mostrarPregunta',{}),('mostrarOpciones',{}),('elegir',{'k':'b'}),('revelar',{})],
  'letras':[('letra',{'l':'E'}),('letra',{'l':'A'}),('resolver',{})],'tablero':[('abrir',{'i':0}),('mostrarRespuesta',{}),('acierto',{})],'masomenos':[('mas',{}),('revelar',{})],
- 'revelado':[('descubrir',{})]*5+[('resolver',{})],'rosco':[('empezar',{}),('acierto',{}),('fallo',{}),('pasa',{})]}
+ 'revelado':[('descubrir',{})]*5+[('resolver',{})],'rosco':[('empezar',{}),('acierto',{}),('fallo',{}),('pasa',{})],'respuestas':[('mostrarPregunta',{}),('revelar',{'i':0}),('fallo',{}),('revelar',{'i':2})]}
 async def m():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')

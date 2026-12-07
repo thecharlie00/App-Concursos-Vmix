@@ -2,7 +2,7 @@
 
 Local program for building TV game-show segments and running them live in vMix. A Node server serves the editor, the remote control and the outputs that vMix loads as Web Browser inputs.
 
-Version 1.0. Modules: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board), **tablero** (Jeopardy-style board), **masomenos** (higher or lower), **revelado** (picture reveal: tiles, pixelate or blur), **rosco** (Pasapalabra-style letter wheel). Shared: per-template position/scale of title, game area, scoreboard and timer (drag in the editor preview), HTTP shortcuts for Stream Deck / Companion, MIDI learn (Web MIDI, mappings stored in `ajustes.midi`), run-of-show (`ajustes.escaleta`), template export/import as `.concurso` (JSON with base64 assets), scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
+Version 1.1. Modules: **paneles** (Antes o después), **ruleta**, **preguntas** (A–D, 50:50), **letras** (Wheel-of-Fortune board), **tablero** (Jeopardy-style board), **masomenos** (higher or lower), **revelado** (picture reveal: tiles, pixelate or blur), **rosco** (Pasapalabra-style letter wheel), **respuestas** (Family Feud-style hidden answers). Shared: per-template position/scale of title, game area, scoreboard and timer (drag in the editor preview), HTTP shortcuts for Stream Deck / Companion, MIDI learn (Web MIDI, mappings stored in `ajustes.midi`), run-of-show (`ajustes.escaleta`), template export/import as `.concurso` (JSON with base64 assets), scoreboard, timer, split layout with camera holes and chyrons, theme, sound per event, vMix actions per event, undo, crash recovery, rehearsal mode.
 
 ## Run
 
@@ -21,6 +21,7 @@ Env vars: `PUERTO` (8770), `ESTUDIO_DATOS` (data folder, default `./Proyectos`),
 |---|---|
 | `/` | Editor + live desk |
 | `/control` | Live desk only (tablet / second PC) |
+| `/presentador` | Read-only presenter cheat sheet with correct answers |
 | `/salida/principal` | vMix output with background |
 | `/salida/capa` | vMix output, transparent background |
 | `/salida/principal?demo=<plantillaId>&sesion=<id>` | Sandbox preview used by the editor (`&editar=1` shows drag handles) |
@@ -56,4 +57,6 @@ Projects are saved atomically. `copias/` keeps the last 40 snapshots of `proyect
 
 Optional PIN (`ajustes.json` → `pin`): requests that are not from localhost need it for `/api/*`, `/atajo/*` (as `?pin=`) and live actions over WebSocket. Outputs (`/salida/*`, `/recursos/*`) never need it.
 
-Docs: `docs/Manual Estudio de Concursos 1.0.pdf` (Spanish user manual), `LEEME.txt` (quick guide), `NOVEDADES.md` (changelog).
+Docs: `docs/Manual Estudio de Concursos 1.1.pdf` (Spanish user manual), `LEEME.txt` (quick guide), `NOVEDADES.md` (changelog).
+
+Performance check: `python3 test/rendimiento.py` (FPS and main-thread load of the output, with and without each effect).

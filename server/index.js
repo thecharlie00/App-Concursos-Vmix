@@ -15,7 +15,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -111,6 +111,7 @@ wss.on('connection', (ws, req) => {
   if (ws.demo) ws.rol = 'demo';
   ws.vivo = true; ws.on('pong', () => ws.vivo = true);
   clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
+  if (ws.rol === 'presentador' && !ws.autorizado) { ws.close(); return; }
   if (ws.rol === 'demo') crearDemo(ws); else ws.send(mensajeCompleto());
   difundirConexiones();
   ws.on('message', data => {
@@ -285,6 +286,7 @@ async function rutas(req, res) {
     if (ruta === '/' || ruta === '/index.html') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
     if (ruta === '/favicon.ico') { res.writeHead(204); return res.end(); }
     if (ruta === '/control') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
+    if (ruta === '/presentador') return enviarArchivo(req, res, path.join(WEB, 'presentador.html'));
     if (ruta.startsWith('/salida')) return enviarArchivo(req, res, path.join(WEB, 'salida.html'));
     if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
     if (ruta.startsWith('/recursos/')) { if (!almacen.actual) { res.writeHead(404); return res.end(); } return enviarArchivo(req, res, almacen.rutaRecurso(ruta.slice(10)), true); }

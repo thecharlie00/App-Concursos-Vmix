@@ -284,6 +284,59 @@ const MODULOS = {
     }
   },
   /* ------------------------------------------------------------------ */
+  respuestas: {
+    nombre: 'Respuestas ocultas',
+    descripcion: 'Una pregunta hecha a 100 personas y sus respuestas más repetidas, tapadas con sus puntos. Se van destapando; los fallos suman una X.',
+    como: '100 españoles dijeron / Family Feud',
+    campos: [
+      { k: 'pregunta', label: 'Pregunta', tipo: 'texto' },
+      { k: 'respuestas', label: 'Respuestas (una por línea, con sus puntos al final)', tipo: 'area' }
+    ],
+    ayudaContenido: 'Una fila por pregunta. En respuestas, una por línea y los puntos al final, de más a menos: «Paella 32». Hasta 8 respuestas.',
+    reglas: [
+      { k: 'sumar', label: 'Al destapar una respuesta', tipo: 'select', opciones: [['turno', 'Sumar sus puntos al jugador con turno'], ['nada', 'No sumar (solo mostrar)']], def: 'turno' },
+      { k: 'maxFallos', label: 'Fallos máximos (X)', tipo: 'numero', def: 3 },
+      { k: 'textoPuntos', label: 'Texto junto a los puntos', tipo: 'texto', def: '' }
+    ],
+    eventos: { pregunta: 'Aparece la pregunta', revelada: 'Se destapa una respuesta', fallo: 'Fallo (X)', todas: 'Se destapan todas', cambio: 'Cambio de pregunta' },
+    sonidos: { pregunta: 'synth:whoosh', revelada: 'synth:ding', fallo: 'synth:bocina', todas: 'synth:brillo', cambio: 'synth:whoosh' },
+    lista(item) {
+      return String((item || {}).respuestas || '').split(/\r?\n|;/).map(l => l.trim()).filter(Boolean).slice(0, 8).map(l => {
+        const m = /^(.*?)[\s:=\-–]+(\d+)\s*$/.exec(l); return m ? { texto: m[1].trim(), puntos: Number(m[2]) } : { texto: l, puntos: 0 };
+      });
+    },
+    init() { return { idx: 0, fase: 'oculta', reveladas: [], fallos: 0 }; },
+    acciones(st, c, r) {
+      const n = (c.items || []).length, tot = this.lista((c.items || [])[st.idx]).length;
+      return [
+        { id: 'anterior', label: '◀ Anterior', activo: st.idx > 0 },
+        { id: 'mostrarPregunta', label: 'Mostrar pregunta', estilo: 'rosa', activo: st.fase === 'oculta' },
+        { id: 'fallo', label: `✗ Fallo (${st.fallos}/${Number(r.maxFallos) || 3})`, activo: st.fase !== 'oculta' && st.fallos < (Number(r.maxFallos) || 3) },
+        { id: 'revelarTodas', label: 'Destapar todas', estilo: 'oro', activo: st.reveladas.length < tot },
+        { id: 'siguiente', label: 'Siguiente ▶', activo: st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], lista = this.lista(items[s.idx]);
+      const go = i => { if (i < 0 || i >= items.length) return; s.idx = i; s.fase = 'oculta'; s.reveladas = []; s.fallos = 0; ev.push({ tipo: 'cambio', idx: i }); };
+      if (a === 'mostrarPregunta') { if (s.fase === 'oculta') { s.fase = 'pregunta'; ev.push({ tipo: 'pregunta' }); } }
+      else if (a === 'revelar') {
+        const i = Number(args.i); if (!lista[i] || s.reveladas.includes(i)) return { estado: s, eventos: ev };
+        s.reveladas.push(i); if (s.fase === 'oculta') s.fase = 'pregunta'; ev.push({ tipo: 'revelada', i, puntos: lista[i].puntos });
+        if (ctx.reglas.sumar === 'turno' && lista[i].puntos) ev.push({ tipo: '_puntosTurno', delta: lista[i].puntos });
+      }
+      else if (a === 'fallo') { const max = Number(ctx.reglas.maxFallos) || 3; if (s.fase === 'oculta' || s.fallos >= max) return { estado: s, eventos: ev }; s.fallos++; ev.push({ tipo: 'fallo', n: s.fallos }); }
+      else if (a === 'quitarFallo') { if (s.fallos > 0) s.fallos--; }
+      else if (a === 'revelarTodas') { const nuevas = lista.map((_, i) => i).filter(i => !s.reveladas.includes(i)); if (!nuevas.length) return { estado: s, eventos: ev }; s.reveladas.push(...nuevas); s.fase = 'pregunta'; ev.push({ tipo: 'todas', nuevas }); }
+      else if (a === 'siguiente') go(s.idx + 1);
+      else if (a === 'anterior') go(s.idx - 1);
+      else if (a === 'ir') go(Number(args.i));
+      else if (a === 'reiniciar') { s.fase = 'oculta'; s.reveladas = []; s.fallos = 0; }
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
   tablero: {
     nombre: 'Tablero de categorías',
     descripcion: 'Tablero con columnas de categorías y casillas de valor. Se abre una casilla, sale la pregunta, después la respuesta, y se suman o restan los puntos.',
@@ -439,6 +492,7 @@ const EJEMPLOS = {
   preguntas: { items: [
     { pregunta: '¿En qué ciudad se celebraron los Juegos de Invierno de 2026?', a: 'Milán y Cortina', b: 'Oslo', c: 'Sapporo', d: 'Vancouver', correcta: 'a', imagen: '' },
     { pregunta: '¿Cuántos países organizaron el Mundial de fútbol de 2026?', a: 'Uno', b: 'Dos', c: 'Tres', d: 'Cuatro', correcta: 'c', imagen: '' }] },
+  respuestas: { items: [{ pregunta: 'Dinos un plato típico de la cocina española', respuestas: 'Paella 32\nTortilla de patatas 27\nGazpacho 14\nCocido 9\nJamón 7\nCroquetas 5' }, { pregunta: 'Algo que se lleva a la playa', respuestas: 'Toalla 35\nCrema solar 22\nSombrilla 16\nBocadillo 10\nGafas de sol 8\nUn libro 4' }] },
   rosco: { items: [{"letra": "A", "tipo": "empieza", "definicion": "Sección del programa en la que se ordenan fotos de 2026: … o después", "respuesta": "Antes"}, {"letra": "B", "tipo": "empieza", "definicion": "Deporte de pista con portería y siete jugadores por equipo", "respuesta": "Balonmano"}, {"letra": "C", "tipo": "empieza", "definicion": "Ciudad del Vallès donde juega el CH Cerdanyola", "respuesta": "Cerdanyola"}, {"letra": "D", "tipo": "empieza", "definicion": "Programa de televisión que estás viendo, primera palabra", "respuesta": "Descubriendo"}, {"letra": "E", "tipo": "empieza", "definicion": "Lugar elevado de un teatro o un plató donde actúan los artistas", "respuesta": "Escenario"}, {"letra": "F", "tipo": "empieza", "definicion": "Instrumento de la cobla de sonido agudo, pequeño y de madera", "respuesta": "Flabiol"}, {"letra": "G", "tipo": "empieza", "definicion": "Empresa del móvil Pixel", "respuesta": "Google"}] },
   tablero: { items: [['Música', 'Autor de «La Bachata» (2022)', 'Manuel Turizo'], ['Música', 'Festival que se celebra en el Parc del Fòrum', 'Primavera Sound'], ['Música', 'Instrumento de la cobla con lengüeta doble', 'La tenora'],
     ['Deporte', 'Club de balonmano de Cerdanyola', 'CH Cerdanyola'], ['Deporte', 'Sede de la final del Mundial 2026', 'Nueva York / Nueva Jersey'], ['Deporte', 'Ciudad de los JJOO de invierno 2026', 'Milán-Cortina'],

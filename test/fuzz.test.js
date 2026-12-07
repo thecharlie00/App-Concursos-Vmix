@@ -4,7 +4,7 @@ const { Almacen } = require('../server/almacen'); const { Partida } = require('.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fuzz-')); const al = new Almacen(dir); al.abrir(al.crear('Fuzz'));
 const errores = []; const ce = console.error; console.error = (...a) => errores.push(a.join(' '));
 const ACC = ['iluminar', 'revelar', 'tapar', 'siguiente', 'anterior', 'revelarTodas', 'ordenar', 'reiniciar', 'girar', 'girarA', 'parar', 'mostrarPregunta', 'mostrarOpciones', 'elegir', 'cincuenta', 'ocultar', 'ir',
-  'letra', 'resolver', 'abrir', 'mostrarRespuesta', 'acierto', 'fallo', 'cerrar', 'devolver', 'mas', 'menos', 'descubrir', 'empezar', 'pasa', 'nada'];
+  'letra', 'resolver', 'abrir', 'mostrarRespuesta', 'acierto', 'fallo', 'cerrar', 'devolver', 'mas', 'menos', 'descubrir', 'empezar', 'pasa', 'quitarFallo', 'nada'];
 const COMUNES = [{ m: 'presentar' }, { m: 'escena', v: 'portada' }, { m: 'escena', v: 'juego' }, { m: 'diseno', v: 'dividido' }, { m: 'deshacer' }, { m: 'turno', j: 1 }, { m: 'puntos', j: 0, delta: 50 }, { m: 'crono', a: 'iniciar' }, { m: 'crono', a: 'pausar' }, { m: 'rotulo', k: 'invitado', visible: false }, { m: 'reiniciar' }, { m: 'loquesea' }, null, 'texto'];
 let r = 1; const rnd = n => { r = (r * 16807) % 2147483647; return r % n; };
 const randArg = () => [undefined, -1, 0, 1, 2, 99, 'x', 'a', 'B', 'ñ', null, 3.5][rnd(12)];
