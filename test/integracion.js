@@ -2,7 +2,7 @@
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const PUERTO = String(8790 + Math.floor(Math.random() * 100)), datos = fs.mkdtempSync(path.join(os.tmpdir(), 'estudio-'));
 const srv = spawn(process.execPath, [path.join(__dirname, '../server/index.js')], { env: Object.assign({}, process.env, { ESTUDIO_DATOS: datos, ESTUDIO_SIN_NAVEGADOR: '1', PUERTO }), stdio: 'ignore' });
-const pruebas = ['simulador', 'fuente', 'programa', 'companion'];
+const pruebas = ['simulador', 'fuente', 'programa', 'companion', 'galeria'];
 (async () => {
   for (let i = 0; i < 50; i++) { try { await fetch(`http://localhost:${PUERTO}/api/info`); break; } catch (e) { await new Promise(r => setTimeout(r, 200)); } }
   let ok = true;

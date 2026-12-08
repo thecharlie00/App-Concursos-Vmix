@@ -12,7 +12,7 @@
     function abrir() {
       ws = new WebSocket(url());
       ws.onopen = () => { espera = 500; alEstado && alEstado(true); for (let k = 0; k < 4; k++) setTimeout(ping, k * 250); clearInterval(tPing); tPing = setInterval(ping, 5000); };
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && m.t === 'idioma') { if (m.idioma !== (window.IDIOMA || 'es')) location.reload(); return; }
         if (m.t === 'pong' && m.c) { const t1 = Date.now(), rtt = t1 - m.c; if (rtt <= mejorRtt * 1.5 || rtt < 40) { mejorRtt = Math.min(mejorRtt, rtt); offset = m.ahora - (m.c + rtt / 2); } return; }
         if (m.ahora && mejorRtt === Infinity) offset = m.ahora - Date.now(); alMensaje(m); };
       ws.onclose = () => { clearInterval(tPing); alEstado && alEstado(false); if (!cerrado) setTimeout(abrir, espera); espera = Math.min(espera * 1.6, 4000); };

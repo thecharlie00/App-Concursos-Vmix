@@ -362,3 +362,5 @@ body.transp, body.huecos { background: transparent; }
 .votacion .vq b { display: block; font-size: 30px; color: var(--oro); }
 .votacion .vq span { font-size: 26px; color: var(--texto); }
 .votacion .vcerr { text-align: center; font-size: 24px; font-weight: 800; color: var(--oro); text-transform: uppercase; letter-spacing: 3px; }
+.ajh.sel { outline-color: #fff; background: rgba(255,255,255,.12); }
+.ajh.sel b { background: #fff; }

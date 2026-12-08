@@ -99,13 +99,13 @@
   function ir(p) {
     if (SOLO_DIRECTO) p = 'directo';
     PAGINA = p; if (location.hash.slice(1) !== p) location.hash = p; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
-    if (UI.demo) { UI.demo.cerrar(); UI.demo = null; } UI.alAjuste = null;
+    if (UI.demo) { UI.demo.cerrar(); UI.demo = null; } UI.alAjuste = null; UI.alMensajeEditor = null; document.onkeydown = null;
     const m = $('#pagina'); m.innerHTML = ''; m.scrollTop = 0;
     if (!P && p !== 'inicio') { m.innerHTML = '<div class="aviso">Abre o crea un proyecto en Inicio.</div>'; return; }
     PAGINAS[p](m);
   }
   $$('nav a').forEach(a => a.onclick = () => ir(a.dataset.p));
-  addEventListener('message', e => { if (e.data && e.data.t === 'ajuste' && UI.alAjuste && PAGINA === 'plantillas') UI.alAjuste(e.data); });
+  addEventListener('message', e => { if (!e.data) return; if (e.data.t === 'ajuste' && UI.alAjuste && (PAGINA === 'plantillas' || PAGINA === 'editor')) UI.alAjuste(e.data); if (UI.alMensajeEditor && PAGINA === 'editor') UI.alMensajeEditor(e.data); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in PAGINAS && h !== PAGINA) ir(h); });
 
   /* ================= INICIO ================= */
@@ -181,12 +181,17 @@
     };
   };
   async function guardarYa() { clearTimeout(tGuardar); await guardar(); }
-  function nuevaPlantilla(mod) {
+  const trDef = o => typeof o === 'string' ? (window.T ? window.T(o) : o) : Array.isArray(o) ? o.map(trDef) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, trDef(v)])) : o;
+  function nuevaPlantilla(mod) { return trDef(nuevaPlantilla0(mod)); }
+  function nuevaPlantilla0(mod) {
     const d = MODS[mod], reglas = {}; d.reglas.forEach(r => reglas[r.k] = r.def);
     return { id: uid('pl'), nombre: d.nombre, modulo: mod, reglas, sonidos: {}, vmix: [],
       escena: { titulo: d.nombre, subtitulo: String(new Date().getFullYear()), mostrarTitulo: true, diseno: 'completo', mostrarMarcador: !['paneles', 'rosco'].includes(mod), mostrarCrono: mod === 'rosco', ventanas: { invitado: { etiqueta: 'Invitado', foto: '' }, presentadores: { etiqueta: 'Presentan', foto: '' } } } };
   }
   function nuevoEpisodio(pl) {
+    const e = nuevoEpisodio0(pl); e.nombre = trDef(e.nombre.replace(/\d+$/, '{0}')).replace('{0}', P.episodios.length + 1); e.jugadores = trDef(e.jugadores); e.rotulos = trDef(e.rotulos); return e;
+  }
+  function nuevoEpisodio0(pl) {
     return { id: uid('ep'), nombre: 'Episodio ' + (P.episodios.length + 1), plantillaId: pl.id, contenido: clone(MODS[pl.modulo].ejemplo || { items: [] }),
       jugadores: pl.modulo === 'paneles' ? [] : [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
       rotulos: { invitado: { nombre: '', detalle: 'Invitado' }, presentador: { nombre: '', detalle: 'Presenta' } }, crono: { segundos: pl.modulo === 'rosco' ? 150 : 30 } };
@@ -225,7 +230,7 @@
       </div><div>
         <div class="tarj" style="position:sticky;top:0;z-index:2"><div id="prev"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la vista de arriba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
-          <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : '✥ Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button></div></div>
+          <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : '✥ Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button><button id="ajEd" class="rosa">🖼️ Editor visual</button></div></div>
         <div class="tarj"><h2 style="margin-top:0">Sonidos por momento</h2><table class="t" id="tSon"></table></div>
         <div class="tarj"><h2 style="margin-top:0">Acciones en vMix</h2><p class="ayuda">Cuando pase algo en el concurso, el programa puede mandar una orden a vMix (por ejemplo, un <i>Stinger</i> al ordenar o subir una cámara al acertar). No se envían en modo ensayo.</p><table class="t" id="tVmix"></table><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
       </div></div></div>`;
@@ -238,7 +243,9 @@
       await guardarYa(); const neps = P.episodios.filter(e => e.plantillaId === pl.id).length;
       modal('Exportar «' + pl.nombre + '»', `<p class="ayuda">Crea un archivo <b>.concurso</b> con la plantilla y todas las imágenes, vídeos, sonidos y fuentes que usa. Se importa en otro ordenador desde Inicio.</p>
         <label class="ch"><input type="checkbox" id="xEp" ${neps ? 'checked' : 'disabled'}> Incluir sus episodios (${neps})</label><label class="ch"><input type="checkbox" id="xTe"> Incluir el tema (colores, fuentes, fondo)</label>
-        <a class="btn rosa" id="xGo" style="margin-top:8px">⇩ Descargar archivo</a>`, c => {
+        <label class="c" style="margin-top:8px">Descripción (para la galería)<input id="xDe" placeholder="Para qué sirve, cómo se juega…"></label>
+        <div class="fila" style="margin-top:8px"><a class="btn rosa" id="xGo">⇩ Descargar archivo</a><button id="xGal">🖼️ Guardar en mi galería</button></div><p class="ayuda">«Mi galería» está en todos tus proyectos de este ordenador (carpeta Proyectos/_galeria).</p>`, c => {
+        $('#xGal', c).onclick = async () => { await api('/api/galeria/guardar', { method: 'POST', body: { plantilla: pl.id, episodios: $('#xEp', c).checked, tema: $('#xTe', c).checked, descripcion: $('#xDe', c).value } }); cerrarModal(); toast('Guardada en tu galería'); };
         const url = () => `/api/exportar?plantilla=${encodeURIComponent(pl.id)}&episodios=${$('#xEp', c).checked ? 1 : 0}&tema=${$('#xTe', c).checked ? 1 : 0}`;
         const a = $('#xGo', c); a.href = url(); a.setAttribute('download', (pl.nombre || 'plantilla') + '.concurso'); $$('input', c).forEach(i => i.onchange = () => a.href = url()); a.onclick = () => setTimeout(cerrarModal, 300);
       });
@@ -286,6 +293,7 @@
     const ep = P.episodios.find(e => e.plantillaId === pl.id);
     vistaPrevia($('#prev'), pl.id, ep ? ep.id : '', true, UI.editar);
     $('#ajOn').onclick = () => { UI.editar = !UI.editar; ir('plantillas'); };
+    $('#ajEd').onclick = () => { UI.plantilla = pl.id; ir('editor'); };
     $$('[data-ajd]').forEach(b => b.onclick = () => UI.demo && UI.demo.enviar({ t: 'accion', a: { m: 'diseno', v: b.dataset.ajd } }));
     $('#ajReset').onclick = () => { const dis = (UI.demoEstado && UI.demoEstado.diseno) || 'completo'; if (pl.escena.ajustes) delete pl.escena.ajustes[dis]; cambiado(true); toast('Posiciones originales en ' + (dis === 'dividido' ? 'pantalla dividida' : 'pantalla completa')); };
     UI.alAjuste = m => { pl.escena.ajustes = pl.escena.ajustes || {}; const a = pl.escena.ajustes[m.diseno] = pl.escena.ajustes[m.diseno] || {}; a[m.k] = m.v; cambiado(true); };
@@ -454,6 +462,87 @@
   };
 
   /* ================= BIBLIOTECA ================= */
+  /* ================= EDITOR VISUAL DE PIEZAS ================= */
+  PAGINAS.editor = m => {
+    const pl = P.plantillas.find(x => x.id === UI.plantilla) || P.plantillas[0]; if (!pl) { m.innerHTML = '<div class="aviso">No hay plantillas. Crea una desde Inicio eligiendo el tipo de concurso.</div>'; return; }
+    pl.escena = pl.escena || {}; UI.plantilla = pl.id;
+    const NOM = { letrero: 'Letrero', zona: 'Concurso', marcador: 'Marcador', crono: 'Cronómetro' }, VIS = { letrero: 'mostrarTitulo', marcador: 'mostrarMarcador', crono: 'mostrarCrono' };
+    let dis = UI.edDiseno || (pl.escena.diseno === 'dividido' ? 'dividido' : 'completo'), sel = UI.edSel || 'zona', piezas = {};
+    m.innerHTML = `<div class="fila" style="margin-bottom:6px"><button class="peq" id="edVol">◀ Plantillas</button><h1 style="margin:0">Editor visual</h1><select id="edPl" style="max-width:280px">${P.plantillas.map(x => `<option value="${x.id}" ${x.id === pl.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select><span class="crece"></span>
+        <button data-ed="completo">Pantalla completa</button><button data-ed="dividido">Pantalla dividida</button><button id="edGu">Guías</button></div>
+      <p class="sub" style="margin-top:0">Arrastra las piezas en la pantalla o usa los controles. Las flechas del teclado mueven la pieza elegida (Mayús: de 1 en 1). Se guarda solo; cada diseño (completa / dividida) tiene sus posiciones.</p>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start">
+        <div class="tarj" style="margin:0;padding:10px"><div id="edPrev"></div></div>
+        <div class="tarj" style="margin:0"><h2 style="margin-top:0">Piezas</h2><div id="edLista"></div><div id="edProp" style="margin-top:12px"></div></div></div>`;
+    $('#edVol').onclick = () => ir('plantillas');
+    $('#edPl').onchange = e => { UI.plantilla = e.target.value; ir('editor'); };
+    const ep = P.episodios.find(e => e.plantillaId === pl.id);
+    vistaPrevia($('#edPrev'), pl.id, ep ? ep.id : '', true, true);
+    const ifr = () => $('#edPrev iframe'), manda = o => { const f = ifr(); if (f && f.contentWindow) f.contentWindow.postMessage(o, '*'); };
+    const aj = k => Object.assign({ dx: 0, dy: 0, s: 1 }, (((pl.escena.ajustes || {})[dis]) || {})[k]);
+    const guarda = (k, v) => { pl.escena.ajustes = pl.escena.ajustes || {}; const a = pl.escena.ajustes[dis] = pl.escena.ajustes[dis] || {}; a[k] = { dx: Math.round(v.dx), dy: Math.round(v.dy), s: +(+v.s).toFixed(3) }; cambiado(); };
+    $$('[data-ed]').forEach(b => { b.classList.toggle('oro', b.dataset.ed === dis); b.onclick = () => { UI.edDiseno = dis = b.dataset.ed; $$('[data-ed]').forEach(x => x.classList.toggle('oro', x.dataset.ed === dis)); UI.demo && UI.demo.enviar({ t: 'accion', a: { m: 'diseno', v: dis } }); pinta(); }; });
+    $('#edGu').onclick = () => UI.demo && UI.demo.enviar({ t: 'accion', a: { m: 'guias' } });
+    setTimeout(() => UI.demo && UI.demo.enviar({ t: 'accion', a: { m: 'diseno', v: dis } }), 400);
+    function pinta() {
+      $('#edLista').innerHTML = Object.keys(NOM).map(k => `<div class="it fila ${k === sel ? 'sel' : ''}" data-k="${k}" style="padding:8px 10px;border-radius:10px;cursor:pointer;${k === sel ? 'background:rgba(245,184,46,.15);outline:1px solid var(--oro)' : ''}">
+        <span class="crece"><b>${esc(NOM[k])}</b>${piezas[k] ? '' : ' <span class="ayuda">(no está en este concurso)</span>'}</span>${VIS[k] ? `<label class="fila" style="gap:4px" title="Visible al empezar"><input type="checkbox" data-vis="${k}" ${pl.escena[VIS[k]] !== false ? 'checked' : ''}> 👁</label>` : ''}</div>`).join('');
+      $$('#edLista [data-k]').forEach(el => el.onclick = e => { if (e.target.closest('label')) return; UI.edSel = sel = el.dataset.k; manda({ t: 'selec', k: sel }); pinta(); });
+      $$('[data-vis]').forEach(x => x.onchange = () => { pl.escena[VIS[x.dataset.vis]] = x.checked; cambiado(); });
+      const a = aj(sel), c = (piezas[sel] || {}).caja;
+      $('#edProp').innerHTML = `<h2 style="margin:0 0 8px">${esc(NOM[sel])}</h2>
+        <div class="fila"><label class="c">X<input type="number" id="epX" value="${Math.round(a.dx)}" step="10" style="width:90px"></label><label class="c">Y<input type="number" id="epY" value="${Math.round(a.dy)}" step="10" style="width:90px"></label><label class="c">Tamaño %<input type="number" id="epS" value="${Math.round(a.s * 100)}" min="30" max="250" step="5" style="width:90px"></label></div>
+        <input type="range" id="epR" min="30" max="250" value="${Math.round(a.s * 100)}" style="width:100%;margin:8px 0">
+        <p class="ayuda" style="margin:4px 0">Alinear</p><div class="botonera"><button class="peq" data-al="izq">⇤ Izquierda</button><button class="peq" data-al="h">↔ Centro</button><button class="peq" data-al="der">Derecha ⇥</button><button class="peq" data-al="arriba">⤒ Arriba</button><button class="peq" data-al="v">↕ Medio</button><button class="peq" data-al="abajo">⤓ Abajo</button></div>
+        <p class="ayuda" style="margin:10px 0 4px">Mover</p><div class="botonera"><button class="peq" data-mv="-10,0">←</button><button class="peq" data-mv="0,-10">↑</button><button class="peq" data-mv="0,10">↓</button><button class="peq" data-mv="10,0">→</button><button class="peq" id="epRes">↺ Posición original</button></div>
+        ${c ? `<p class="ayuda" style="margin-top:10px">Caja original: ${Math.round(c.w)}×${Math.round(c.h)} px en (${Math.round(c.x)}, ${Math.round(c.y)}). Pantalla de 1920×1080; margen seguro de 40 px.</p>` : ''}`;
+      const aplica = v => { guarda(sel, v); manda({ t: 'ajusteSet', k: sel, v: aj(sel) }); };
+      const lee = () => ({ dx: +$('#epX').value || 0, dy: +$('#epY').value || 0, s: Math.max(.3, Math.min(2.5, (+$('#epS').value || 100) / 100)) });
+      ['#epX', '#epY', '#epS'].forEach(q => $(q).oninput = () => { $('#epR').value = $('#epS').value; aplica(lee()); });
+      $('#epR').oninput = () => { $('#epS').value = $('#epR').value; aplica(lee()); };
+      $$('[data-al]').forEach(b => b.onclick = () => manda({ t: 'alinear', k: sel, modo: b.dataset.al }));
+      $$('[data-mv]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.mv.split(',').map(Number), v = aj(sel); aplica({ dx: v.dx + x, dy: v.dy + y, s: v.s }); pinta(); });
+      $('#epRes').onclick = () => { aplica({ dx: 0, dy: 0, s: 1 }); pinta(); };
+    }
+    UI.alAjuste = msg => { if (msg.diseno !== dis) { UI.edDiseno = dis = msg.diseno; $$('[data-ed]').forEach(x => x.classList.toggle('oro', x.dataset.ed === dis)); } guarda(msg.k, msg.v); if (msg.k === sel && !(document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.closest('#edProp'))) pinta(); };
+    UI.alMensajeEditor = msg => {
+      if (msg.t === 'sel') { UI.edSel = sel = msg.k; pinta(); }
+      if (msg.t === 'piezas') { piezas = msg.piezas || {}; if (msg.diseno && msg.diseno !== dis) { UI.edDiseno = dis = msg.diseno; $$('[data-ed]').forEach(x => x.classList.toggle('oro', x.dataset.ed === dis)); } if (!(document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.closest('#edProp'))) pinta(); manda({ t: 'selec', k: sel }); }
+    };
+    document.onkeydown = e => {
+      if (PAGINA !== 'editor' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+      e.preventDefault(); const st = e.shiftKey ? 1 : 10, v = aj(sel); guarda(sel, { dx: v.dx + d[0] * st, dy: v.dy + d[1] * st, s: v.s }); manda({ t: 'ajusteSet', k: sel, v: aj(sel) }); pinta();
+    };
+    pinta();
+  };
+
+  /* ================= GALERÍA ================= */
+  PAGINAS.galeria = async m => {
+    UI.galIdioma = UI.galIdioma || (window.IDIOMA || 'es');
+    m.innerHTML = `<h1>Galería</h1><p class="sub">Formatos listos para usar: plantilla, aspecto y un episodio de muestra. Pulsa «Ver» para probarlo sin tocar nada y «Usar» para añadirlo a este proyecto.</p>
+      <div class="fila" style="margin-bottom:12px"><span class="ayuda">Contenido de muestra en:</span><button class="peq" data-gi="es">Español</button><button class="peq" data-gi="en">English</button><button class="peq" data-gi="">Todos</button><span class="crece"></span></div>
+      <div id="galG" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))"><p class="ayuda">Cargando…</p></div>`;
+    $$('[data-gi]').forEach(b => { b.classList.toggle('oro', b.dataset.gi === UI.galIdioma); b.onclick = () => { UI.galIdioma = b.dataset.gi; ir('galeria'); }; });
+    const r = await api('/api/galeria'), lista = r.plantillas.filter(x => !UI.galIdioma || !x.idioma || x.idioma === UI.galIdioma);
+    const tarjeta = x => { const c = x.colores || {}; return `<div class="tarj gal" style="margin:0;display:flex;flex-direction:column;gap:6px">
+      <div style="height:64px;border-radius:10px;background:linear-gradient(160deg,${esc(c.fondoArriba || '#111')},${esc(c.fondoAbajo || '#333')});position:relative;overflow:hidden;border:1px solid var(--borde)"><span style="position:absolute;left:12px;bottom:10px;font:800 15px Inter;color:${esc(c.texto || '#fff')};text-shadow:0 0 10px ${esc(c.neon || '#f36')}">${esc((MODS[x.modulo] || {}).nombre || x.modulo)}</span><span style="position:absolute;right:10px;top:10px;display:flex;gap:4px">${['neon', 'oro', 'acierto', 'fallo'].map(k => c[k] ? `<i style="width:12px;height:12px;border-radius:50%;background:${esc(c[k])}"></i>` : '').join('')}</span></div>
+      <b style="font-size:16px">${esc(x.nombre)}${x.origen === 'propia' ? ' <span class="tag">tuya</span>' : ''}${x.idioma && !UI.galIdioma ? ` <span class="tag">${esc(x.idioma.toUpperCase())}</span>` : ''}</b><span class="ayuda" style="flex:1">${esc(x.descripcion || '')}</span>
+      <span class="ayuda notr">${esc(x.tema || '')}${x.items ? ' · ' + x.items + ' ' + (x.items === 1 ? 'elemento' : 'elementos') : ''}${x.jugadores ? ' · ' + x.jugadores + ' ' + (x.jugadores === 1 ? 'jugador' : 'jugadores') : ''}</span>
+      <div class="fila"><button class="peq" data-gv="${esc(x.archivo)}">▶ Ver</button><button class="peq rosa" data-gu="${esc(x.archivo)}">＋ Usar</button>${x.origen === 'propia' ? `<button class="peq" data-gb="${esc(x.archivo)}">🗑</button>` : ''}</div></div>`; };
+    $('#galG').innerHTML = lista.map(tarjeta).join('') + `<div class="tarj" style="margin:0;border-style:dashed"><b>Tu galería</b><p class="ayuda">Guarda cualquier plantilla tuya desde Plantillas → «⇪ Exportar» → «Guardar en mi galería» y aparecerá aquí en todos tus proyectos. También puedes copiar archivos .concurso a la carpeta:</p><code style="font-size:12px;word-break:break-all">${esc(r.carpeta)}</code></div>`;
+    const busca = a => r.plantillas.find(x => x.archivo === a);
+    $$('[data-gv]').forEach(b => b.onclick = () => { const x = busca(b.dataset.gv);
+      modal(x.nombre, `<p class="ayuda">${esc(x.descripcion || '')}</p><div id="galP"></div><div class="fila" style="margin-top:8px"><span class="crece"></span><button class="rosa" id="galU">＋ Usar en este proyecto</button></div>`, c => { vistaPrevia($('#galP', c), 'galeria:' + x.archivo, '', true); $('#galU', c).onclick = () => usar(x); }, true); });
+    $$('[data-gu]').forEach(b => b.onclick = () => usar(busca(b.dataset.gu)));
+    $$('[data-gb]').forEach(b => b.onclick = async () => { if (!confirm('¿Quitar esta plantilla de tu galería? Va a la papelera.')) return; await api('/api/galeria/borrar', { method: 'POST', body: { archivo: b.dataset.gb } }); ir('galeria'); });
+    async function usar(x) {
+      modal('Usar «' + x.nombre + '»', `<p class="ayuda">Se añade a este proyecto una plantilla nueva con su episodio de muestra${x.items ? '' : ''}. Luego cambia el contenido en Contenido.</p><label class="ch"><input type="checkbox" id="guT"> Aplicar también su aspecto (${esc(x.tema || '')}) a todo el proyecto</label><button class="rosa" id="guOk" style="margin-top:8px">＋ Añadir</button>`, c => {
+        $('#guOk', c).onclick = async () => { await guardarYa(); const j = await api('/api/galeria/usar', { method: 'POST', body: { archivo: x.archivo, tema: $('#guT', c).checked } }); if (UI.demo) { UI.demo.cerrar(); UI.demo = null; } await recargarProyecto(); cerrarModal(); toast('Añadida: ' + x.nombre); UI.plantilla = j.plantilla; ir('plantillas'); };
+      });
+    }
+  };
+
   PAGINAS.biblioteca = async m => {
     m.innerHTML = `<h1>Biblioteca</h1><p class="sub">Imágenes, vídeos, sonidos y fuentes del proyecto. Se copian dentro de la carpeta del proyecto, así que puedes llevarte la carpeta a otro ordenador.</p>
       <div class="soltar" id="bDrop">Arrastra aquí archivos (jpg, png, webp, gif, mp4, webm, mp3, wav, ogg, ttf, otf, woff2…) o <u>haz clic para elegir</u></div>
@@ -548,7 +637,7 @@
       const r = await api('/api/vmix/simulador').catch(() => null); if (!r) return;
       $('#simB').textContent = r.encendido ? 'Apagar el simulador' : 'Usar el simulador'; $('#simB').className = r.encendido ? 'oro' : '';
       $('#simE').innerHTML = r.encendido ? `Programa: <b>${esc(r.programa)}</b> · Preview: ${esc(r.preview)}${r.overlays.some(Boolean) ? ' · Overlays: ' + r.overlays.map((o, i) => o ? `${i + 1}=${esc(o)}` : '').filter(Boolean).join(', ') : ''}` : 'Apagado';
-      $('#simL').innerHTML = r.encendido ? (r.log.length ? '<table class="t"><tr><th>Hora</th><th>Orden</th><th>Entrada</th><th>Resultado</th></tr>' + r.log.map(l => `<tr><td>${new Date(l.hora).toLocaleTimeString()}</td><td>${esc(l.funcion)}</td><td>${esc(l.input)}</td><td class="${l.ok ? '' : 'mal'}">${esc(l.efecto)}</td></tr>`).join('') + '</table>' : '<p class="ayuda">Aún no ha llegado ninguna orden. Usa «Probar» o lanza un concurso con acciones de vMix.</p>') : '';
+      $('#simL').innerHTML = r.encendido ? (r.log.length ? '<table class="t"><tr><th>Hora</th><th>Orden</th><th>Entrada de vMix</th><th>Resultado</th></tr>' + r.log.map(l => `<tr><td>${new Date(l.hora).toLocaleTimeString()}</td><td>${esc(l.funcion)}</td><td>${esc(l.input)}</td><td class="${l.ok ? '' : 'mal'}">${esc(l.efecto)}</td></tr>`).join('') + '</table>' : '<p class="ayuda">Aún no ha llegado ninguna orden. Usa «Probar» o lanza un concurso con acciones de vMix.</p>') : '';
     };
     $('#simB').onclick = async () => { const on = $('#simB').textContent.startsWith('Usar'); await guardarYa(); await api('/api/vmix/simulador', { method: 'POST', body: { encender: on } }); await recargarProyecto(); toast(on ? 'Simulador encendido: las órdenes de vMix van a él' : 'Simulador apagado: vuelve la conexión real'); ir('salidas'); };
     const pintaTun = async (r) => {
@@ -977,6 +1066,7 @@
   /* ---------------- arranque ---------------- */
   (async () => {
     if (SOLO_DIRECTO) document.body.classList.add('solo-directo');
+    $('#idioma').value = window.IDIOMA || 'es'; $('#idioma').onchange = async e => { await guardarYa().catch(() => { }); await api('/api/idioma', { method: 'POST', body: { idioma: e.target.value } }); location.reload(); };
     try {
       INFO = await api('/api/info');
       while (INFO.pinRequerido && !INFO.autorizado) { await pedirPin(); INFO = await api('/api/info'); }

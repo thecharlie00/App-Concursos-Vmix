@@ -20,7 +20,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '1.4.0';
+const VERSION = '2.0.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -74,22 +74,24 @@ const almacenFalso = { leerJSON: () => null, escribirJSON() {}, rutaPartida: () 
 const demos = new Map(); // sesion -> { sb, plantilla }
 function clientesDemo(sesion) { return [...clientes].filter(c => c.rol === 'demo' && c.sesion === sesion && c.readyState === 1); }
 function crearDemo(ws, forzar, reset) {
-  const p = almacen.proyecto; const pl = p && p.plantillas.find(x => x.id === ws.demo);
+  const p = almacen.proyecto; let pl = p && p.plantillas.find(x => x.id === ws.demo), gal = null;
+  if (p && String(ws.demo).startsWith('galeria:')) { try { gal = leerPaqueteGaleria(ws.demo.slice(8)); pl = gal.plantilla; } catch (e) { pl = null; } }
+  const contexto0 = contexto, contextoDemo = sb => { const c = contexto0(sb); if (gal && c) { if (gal.tema) c.tema = Object.assign({}, c.tema, gal.tema); c.recursos = Object.assign({}, c.recursos); (gal.recursos || []).forEach(r => { c.recursos[r.id] = { url: `/api/galeria/recurso?a=${encodeURIComponent(ws.demo.slice(8))}&id=${encodeURIComponent(r.id)}`, tipo: r.tipo, nombre: r.nombre }; }); } return c; };
   const enviar = m => clientesDemo(ws.sesion).forEach(c => c.send(m));
   let d = demos.get(ws.sesion);
-  if (d && !forzar && d.plantilla === ws.demo && d.sb) { ws.send(JSON.stringify({ t: 'completo', ctx: contexto(d.sb), estado: d.sb.estado, acciones: d.sb.acciones(), ahora: Date.now(), demo: true })); return; }
+  if (d && !forzar && d.plantilla === ws.demo && d.sb) { ws.send(JSON.stringify({ t: 'completo', ctx: contextoDemo(d.sb), estado: d.sb.estado, acciones: d.sb.acciones(), ahora: Date.now(), demo: true })); return; }
   const previo = d && d.sb && d.plantilla === ws.demo && !reset ? { estado: d.sb.estado, huella: d.sb.huella() } : null;
   if (d && d.sb) d.sb.cancelarTimers();
   if (!pl || !MODULOS[pl.modulo]) { demos.delete(ws.sesion); enviar(JSON.stringify({ t: 'completo', ctx: contexto(null), estado: null, acciones: [], ahora: Date.now() })); return; }
-  const ep = (ws.demoEp && p.episodios.find(e => e.id === ws.demoEp && e.plantillaId === pl.id)) || p.episodios.find(e => e.plantillaId === pl.id) || {
+  const ep = (gal && (gal.episodios || [])[0]) || (ws.demoEp && p.episodios.find(e => e.id === ws.demoEp && e.plantillaId === pl.id)) || p.episodios.find(e => e.plantillaId === pl.id) || {
     id: 'demo', nombre: 'Contenido de ejemplo', plantillaId: pl.id, contenido: JSON.parse(JSON.stringify(EJEMPLOS[pl.modulo] || { items: [] })),
     jugadores: [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
     rotulos: { invitado: { nombre: 'Nombre del invitado', detalle: 'Invitado' }, presentador: { nombre: 'Presentador', detalle: 'Presenta' } }, crono: { segundos: 30 } };
   const sb = new Partida({ almacen: almacenFalso, episodio: ep, plantilla: pl,
     alEmitir: (estado, eventos) => enviar(JSON.stringify({ t: 'estado', estado, eventos, acciones: sb.acciones(), ahora: Date.now() })) });
   if (previo) { if (sb.huella() === previo.huella) { sb.estado = previo.estado; sb.limpiarTransitorios(); } else sb.estado.diseno = previo.estado.diseno; } // al editar se conserva la prueba
-  demos.set(ws.sesion, { sb, plantilla: pl.id });
-  enviar(JSON.stringify({ t: 'completo', ctx: contexto(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true }));
+  demos.set(ws.sesion, { sb, plantilla: ws.demo });
+  enviar(JSON.stringify({ t: 'completo', ctx: contextoDemo(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true }));
 }
 function refrescarTodo() {
   difundir(mensajeCompleto(), c => c.rol !== 'demo' && !esMovil(c));
@@ -270,6 +272,24 @@ function importarAntesODespues(texto) {
 
 
 
+/* --------------------------- galería de plantillas --------------------------- */
+// Las de serie van en web/galeria (con índice); las del usuario en Proyectos/_galeria (compartidas entre proyectos)
+const dirGaleriaPropia = () => path.join(DATOS, '_galeria');
+const cacheGaleria = new Map();
+function leerPaqueteGaleria(archivo) {
+  const nombre = path.basename(String(archivo || '')); if (!/\.concurso$/.test(nombre)) throw new Error('Archivo no válido');
+  const propio = String(archivo).startsWith('propia/'), f = propio ? path.join(dirGaleriaPropia(), nombre) : path.join(WEB, 'galeria', nombre);
+  const st = fs.statSync(f), c = cacheGaleria.get(f); if (c && c.t === st.mtimeMs) return c.d;
+  const d = JSON.parse(fs.readFileSync(f, 'utf8')); cacheGaleria.set(f, { t: st.mtimeMs, d }); return d;
+}
+function listaGaleria() {
+  let serie = []; try { serie = JSON.parse(fs.readFileSync(path.join(WEB, 'galeria', 'indice.json'), 'utf8')).map(x => Object.assign(x, { origen: 'serie' })); } catch (e) { }
+  let propias = []; try {
+    propias = fs.readdirSync(dirGaleriaPropia()).filter(f => f.endsWith('.concurso')).map(f => { try { const d = leerPaqueteGaleria('propia/' + f); return { id: 'propia-' + f, archivo: 'propia/' + f, origen: 'propia', nombre: d.plantilla.nombre, descripcion: d.descripcion || '', modulo: d.plantilla.modulo, tema: d.tema ? d.tema.nombre : '', colores: d.tema ? d.tema.colores : null, items: (d.episodios || []).reduce((n, e) => n + ((e.contenido || {}).items || []).length, 0), jugadores: ((d.episodios || [])[0] || {}).jugadores ? d.episodios[0].jugadores.length : 0, idioma: '' }; } catch (e) { return null; } }).filter(Boolean);
+  } catch (e) { }
+  return propias.concat(serie);
+}
+
 /* --------------------------- proyecto de ejemplo --------------------------- */
 // Un proyecto con una plantilla y un episodio de cada tipo de concurso, en la escaleta, para probar nada más instalar.
 function crearProyectoEjemplo(nombre) {
@@ -425,7 +445,7 @@ async function rutas(req, res) {
   const u = new URL(req.url, 'http://localhost'); const ruta = decodeURIComponent(u.pathname);
   try {
     // Por internet solo se abren el pulsador y la votación (y lo demás si se pone el PIN)
-    if (viaTunel(req) && !autorizado(req, u) && !(ruta.startsWith('/web/') || ['/api/info', '/api/pin', '/api/qr', '/pulsador', '/votar', '/favicon.ico'].includes(ruta) || (pinActual() && ['/', '/index.html', '/control', '/presentador'].includes(ruta)))) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Por internet solo están el pulsador y la votación. Para lo demás, pon un PIN en el programa.'); }
+    if (viaTunel(req) && !autorizado(req, u) && !(ruta.startsWith('/web/') || ['/api/info', '/api/pin', '/api/qr', '/api/idioma', '/pulsador', '/votar', '/favicon.ico'].includes(ruta) || (pinActual() && ['/', '/index.html', '/control', '/presentador'].includes(ruta)))) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Por internet solo están el pulsador y la votación. Para lo demás, pon un PIN en el programa.'); }
     // páginas
     if (ruta === '/' || ruta === '/index.html') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
     if (ruta === '/favicon.ico') { res.writeHead(204); return res.end(); }
@@ -433,6 +453,8 @@ async function rutas(req, res) {
     if (ruta === '/presentador') return enviarArchivo(req, res, path.join(WEB, 'presentador.html'));
     if (ruta === '/pulsador') return enviarArchivo(req, res, path.join(WEB, 'pulsador.html'));
     if (ruta === '/votar') return enviarArchivo(req, res, path.join(WEB, 'votar.html'));
+    if (ruta === '/api/idioma' && req.method === 'GET') return json(res, 200, { idioma: almacen.ajustes.idioma || 'es', idiomas: [['es', 'Español'], ['en', 'English']] });
+    if (ruta === '/api/idioma' && req.method === 'POST') { if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' }); const b = await leerJSON(req); almacen.ajustes.idioma = ['es', 'en'].includes(b.idioma) ? b.idioma : 'es'; almacen.guardarAjustes(); difundir(JSON.stringify({ t: 'idioma', idioma: almacen.ajustes.idioma })); return json(res, 200, { ok: true, idioma: almacen.ajustes.idioma }); }
     if (ruta === '/api/qr' && req.method === 'GET') { const svg = await QR.toString(String(u.searchParams.get('texto') || '').slice(0, 600), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }); res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(svg); }
     if (ruta.startsWith('/salida')) return enviarArchivo(req, res, path.join(WEB, 'salida.html'));
     if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
@@ -506,6 +528,16 @@ async function rutas(req, res) {
     if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
     if (ruta === '/api/fuente/sincronizar' && M === 'POST') { const b = await leerJSON(req); try { return json(res, 200, await sincronizarFuente(b.episodio, { forzar: !!b.forzar })); } catch (e) { return json(res, 400, { error: e.message }); } }
+    if (ruta === '/api/galeria' && M === 'GET') return json(res, 200, { plantillas: listaGaleria(), carpeta: dirGaleriaPropia() });
+    if (ruta === '/api/galeria/recurso' && M === 'GET') { try { const d = leerPaqueteGaleria(u.searchParams.get('a')), r = (d.recursos || []).find(x => x.id === u.searchParams.get('id')); if (!r) throw new Error('no'); const ext = (r.nombre.split('.').pop() || '').toLowerCase(); res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm' }[ext] || 'application/octet-stream', 'Cache-Control': 'max-age=3600' }); return res.end(Buffer.from(r.datos, 'base64')); } catch (e) { res.writeHead(404); return res.end(); } }
+    if (ruta === '/api/galeria/usar' && M === 'POST') { const b = await leerJSON(req); try { const d = leerPaqueteGaleria(b.archivo); const r = importarPaquete(JSON.stringify(d), !!b.tema); refrescarTodo(); return json(res, 200, r); } catch (e) { return json(res, 400, { error: e.message }); } }
+    if (ruta === '/api/galeria/guardar' && M === 'POST') {
+      const b = await leerJSON(req), paq = exportarPlantilla(b.plantilla, b.episodios !== false, b.tema !== false); paq.descripcion = String(b.descripcion || '').slice(0, 300);
+      fs.mkdirSync(dirGaleriaPropia(), { recursive: true }); const nom = (paq.plantilla.nombre || 'plantilla').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'plantilla';
+      let f = nom + '.concurso', i = 2; while (fs.existsSync(path.join(dirGaleriaPropia(), f))) f = `${nom} (${i++}).concurso`;
+      fs.writeFileSync(path.join(dirGaleriaPropia(), f), JSON.stringify(paq)); return json(res, 200, { ok: true, archivo: 'propia/' + f });
+    }
+    if (ruta === '/api/galeria/borrar' && M === 'POST') { const b = await leerJSON(req); if (!String(b.archivo || '').startsWith('propia/')) return json(res, 400, { error: 'Solo se pueden borrar las tuyas' }); const f = path.join(dirGaleriaPropia(), path.basename(b.archivo)); if (fs.existsSync(f)) { fs.mkdirSync(path.join(DATOS, '_papelera'), { recursive: true }); fs.renameSync(f, path.join(DATOS, '_papelera', Date.now() + '-' + path.basename(f))); } return json(res, 200, { ok: true }); }
     if (ruta === '/api/tunel' && M === 'GET') return json(res, 200, Object.assign(tunelCtl.info(), { pin: !!pinActual() }));
     if (ruta === '/api/tunel' && M === 'POST') {
       if (!esLocal(req)) return json(res, 403, { error: 'El enlace por internet solo se enciende desde el ordenador del programa' });

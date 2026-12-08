@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc } = EC;
-  const L = t => (window.T ? window.T(t) : t);
+  const TX = t => (window.T ? window.T(t) : t);
   const $$ = (q, r = document) => [...r.querySelectorAll(q)];
   const Q = new URLSearchParams(location.search);
   const NOMBRE_SALIDA = (location.pathname.split('/')[2] || 'principal');
@@ -13,7 +13,7 @@
 
   const stage = document.getElementById('stage');
   const world = document.createElement('div'); world.className = 'world'; stage.appendChild(world);
-  const conDiv = document.createElement('div'); conDiv.className = 'estado-con'; conDiv.textContent = 'Sin conexión con el programa'; stage.appendChild(conDiv);
+  const conDiv = document.createElement('div'); conDiv.className = 'estado-con'; conDiv.textContent = TX('Sin conexión con el programa'); stage.appendChild(conDiv);
   function fit() { const k = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(${(innerWidth - W * k) / 2}px,${(innerHeight - H * k) / 2}px) scale(${k})`; }
   addEventListener('resize', fit); fit();
 
@@ -123,8 +123,8 @@
   /* ---------------- pantalla dividida ---------------- */
   function ventanas() {
     const v = ((CTX.plantilla || {}).escena || {}).ventanas || {}, xl = 50, xr = 1440, w = 430;
-    return [{ k: 'invitado', side: 'left', x: xl, y: 250, w, h: 620, tag: (v.invitado || {}).etiqueta || 'Invitado', foto: (v.invitado || {}).foto || '' },
-      { k: 'presentador', side: 'right', x: xr, y: 250, w, h: 620, tag: (v.presentadores || {}).etiqueta || 'Presentan', foto: (v.presentadores || {}).foto || '' }];
+    return [{ k: 'invitado', side: 'left', x: xl, y: 250, w, h: 620, tag: (v.invitado || {}).etiqueta || TX('Invitado'), foto: (v.invitado || {}).foto || '' },
+      { k: 'presentador', side: 'right', x: xr, y: 250, w, h: 620, tag: (v.presentadores || {}).etiqueta || TX('Presentan'), foto: (v.presentadores || {}).foto || '' }];
   }
   let winEls = {};
   function construirVentanas(rects) {
@@ -298,7 +298,7 @@
     pintarPregunta(i) {
       const items = CTX.episodio.contenido.items, q = items[i] || {}, img = recursoUrl(q.imagen), dividido = curL === 'dividido';
       const opts = ['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim());
-      this.el.innerHTML = `<div class="num">Pregunta ${i + 1} de ${items.length}</div>` + (img ? `<div class="qimg oculto"><img src="${esc(img)}"></div>` : '') +
+      this.el.innerHTML = `<div class="num">${esc(TX(`Pregunta ${i + 1} de ${items.length}`))}</div>` + (img ? `<div class="qimg oculto"><img src="${esc(img)}"></div>` : '') +
         `<div class="hex preg oculto" style="font-size:${dividido ? 34 : 46}px">${esc(q.pregunta)}</div><div class="opts">` +
         opts.map(k => `<div class="hex opt oculto" data-k="${k}" style="font-size:${dividido ? 26 : 36}px"><b>${k.toUpperCase()}</b><span>${esc(q[k])}</span></div>`).join('') + '</div>';
       this.idx = i;
@@ -487,7 +487,7 @@
       } else if (m.fase === 'revelado') { this.cifra(this.der, items[m.idx].valor); resultado(); }
       else { this.cifra(this.der, null); this.der.classList.remove('ok', 'mal'); const se = this.der.querySelector('.sello'); if (se) se.remove(); }
       $$('.bot', this.mm).forEach(b => { b.classList.toggle('on', m.apuesta === b.dataset.v); b.classList.toggle('off', !!m.apuesta && m.apuesta !== b.dataset.v); });
-      this.mm.querySelector('.racha').innerHTML = m.racha || m.mejor ? `Racha <b>${m.racha}</b>${m.mejor > m.racha ? ` · mejor ${m.mejor}` : ''}` : '';
+      this.mm.querySelector('.racha').innerHTML = m.racha || m.mejor ? `${TX('Racha')} <b>${m.racha}</b>${m.mejor > m.racha ? ` · ${TX('mejor')} ${m.mejor}` : ''}` : '';
       if (anim) ev.forEach(e => { if (e.tipo === 'apuesta') tocar('apuesta'); if (e.tipo === 'cambio') tocar('cambio'); });
       if (m.fase === 'esperando') suspense(anim && !!m.apuesta);
     }
@@ -571,7 +571,7 @@
       let h = '<div class="ro">';
       items.forEach((it, i) => { const ang = -Math.PI / 2 + i * 2 * Math.PI / n, x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
         h += `<div class="disco ent" data-i="${i}" style="left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;font-size:${d * .55}px;--i:${i}">${esc((it.letra || '?').toUpperCase().slice(0, 2))}</div>`; });
-      h += `<div class="cuenta ent" style="left:${cx - 100}px;top:${cy - 120}px;width:200px"><div class="n"></div><small>aciertos</small><div class="mini"></div></div>`;
+      h += `<div class="cuenta ent" style="left:${cx - 100}px;top:${cy - 120}px;width:200px"><div class="n"></div><small>${TX('aciertos')}</small><div class="mini"></div></div>`;
       const dw = div ? R * 1.45 : reg.w - 2 * R - 150, dx = div ? cx - dw / 2 : cx + R + 70, dy = div ? cy - R * .12 : reg.y + 40, dh = div ? R * .78 : reg.h - 80;
       h += `<div class="def ent" style="left:${dx}px;top:${dy}px;width:${dw}px;height:${dh}px"><div class="tit"></div><div class="txt" style="${div ? 'font-size:22px' : ''}"></div><div class="resp"></div></div></div>`;
       Z.innerHTML = h; this.ro = Z.querySelector('.ro'); this.discos = $$('.disco', Z); this.def = Z.querySelector('.def');
@@ -588,7 +588,7 @@
       const pinta = (idx) => {
         const m = this.m, it = items[idx == null ? m.actual : idx] || {};
         if (m.terminado && idx == null) { this.def.querySelector('.tit').innerHTML = ''; this.def.querySelector('.txt').innerHTML = `<span class="script" style="font-size:1.6em;color:var(--oro)">${esc(r.textoFin || '¡Rosco completado!')}</span>`; }
-        else { this.def.querySelector('.tit').innerHTML = `${it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por'}<b>${esc((it.letra || '').toUpperCase())}</b>`; this.def.querySelector('.txt').textContent = it.definicion || ''; }
+        else { this.def.querySelector('.tit').innerHTML = `${TX(it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por')}<b>${esc((it.letra || '').toUpperCase())}</b>`; this.def.querySelector('.txt').textContent = it.definicion || ''; }
         this.def.querySelector('.resp').classList.remove('on'); this.def.classList.remove('cambia');
       };
       const cambio = anim && ev.some(e => e.tipo === 'cambio' || e.tipo === 'fin');
@@ -645,7 +645,7 @@
     const js = CTX.episodio.jugadores || []; if (!js.length) { marcEl = null; return; }
     marcEl = document.createElement('div'); marcEl.className = 'marcador';
     const com = String(((CTX.plantilla || {}).escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
-    marcEl.innerHTML = js.map((j, i) => `<div class="jug ent" style="--c:${esc(j.color || CTX.tema.colores.neon)};--i:${i}"><div class="n">${esc(j.nombre || 'Jugador ' + (i + 1))}</div><div class="pts">${bigText('0')}</div>${com.length ? `<div class="coms">${com.map(c => `<span data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>` : ''}<div class="apu"></div></div>`).join('');
+    marcEl.innerHTML = js.map((j, i) => `<div class="jug ent" style="--c:${esc(j.color || CTX.tema.colores.neon)};--i:${i}"><div class="n">${esc(j.nombre || TX('Jugador ' + (i + 1)))}</div><div class="pts">${bigText('0')}</div>${com.length ? `<div class="coms">${com.map(c => `<span data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>` : ''}<div class="apu"></div></div>`).join('');
     world.appendChild(marcEl); puntosMostrados = js.map(() => null);
   }
   function actualizarMarcador(st, anim) {
@@ -655,7 +655,7 @@
       el.classList.toggle('pulsa', !!st.pulsador && st.pulsador.ganador === i);
       el.classList.toggle('fuera-d', !!st.desempate && st.desempate.activo && !st.desempate.jugadores.includes(i));
       const usados = ((st.marcador.comodines || [])[i]) || []; el.querySelectorAll('.coms span').forEach(c => c.classList.toggle('usado', usados.includes(c.dataset.c)));
-      const ap = (st.marcador.apuestas || [])[i], apEl = el.querySelector('.apu'); apEl.textContent = ap !== null && ap !== undefined ? L('Apuesta') + ' ' + ap : ''; apEl.classList.toggle('on', ap !== null && ap !== undefined);
+      const ap = (st.marcador.apuestas || [])[i], apEl = el.querySelector('.apu'); apEl.textContent = ap !== null && ap !== undefined ? TX('Apuesta') + ' ' + ap : ''; apEl.classList.toggle('on', ap !== null && ap !== undefined);
       const v = st.marcador.puntos[i] || 0, a = puntosMostrados[i];
       const set = x => { el.querySelector('.pts').innerHTML = bigText(String(Math.round(x * 100) / 100)); };
       if (a === null || !anim) set(v);
@@ -707,9 +707,9 @@
       const c = w._c; if (!c || !c.w) return;
       const h = document.createElement('div'); h.className = 'ajh';
       Object.assign(h.style, { left: c.x + 'px', top: c.y + 'px', width: c.w + 'px', height: c.h + 'px' });
-      h.innerHTML = `<b>${NOMBRES_AJ[w.dataset.k]}</b><i class="esq"></i>`; w.appendChild(h);
+      h.innerHTML = `<b>${esc(TX(NOMBRES_AJ[w.dataset.k]))}</b><i class="esq"></i>`; w.appendChild(h); if (w.dataset.k === ajSel) h.classList.add('sel');
       h.onpointerdown = ev => {
-        ev.preventDefault(); h.setPointerCapture(ev.pointerId);
+        ev.preventDefault(); h.setPointerCapture(ev.pointerId); seleccionar(w.dataset.k); parent.postMessage({ t: 'sel', k: w.dataset.k }, '*');
         const k = stage.getBoundingClientRect().width / W, a0 = Object.assign({}, w._aj), x0 = ev.clientX, y0 = ev.clientY, esc = ev.target.classList.contains('esq');
         h.onpointermove = e => {
           const ddx = (e.clientX - x0) / k, ddy = (e.clientY - y0) / k;
@@ -717,11 +717,29 @@
           else { let nx = a0.dx + ddx / 1, ny = a0.dy + ddy; if (!e.shiftKey) { nx = Math.round(nx / 10) * 10; ny = Math.round(ny / 10) * 10; } w._aj.dx = nx; w._aj.dy = ny; }
           pintarAjuste(w);
         };
-        h.onpointerup = () => { h.onpointermove = null; parent.postMessage({ t: 'ajuste', diseno: curL, k: w.dataset.k, v: w._aj }, '*'); };
+        h.onpointerup = () => { h.onpointermove = null; parent.postMessage({ t: 'ajuste', diseno: curL, k: w.dataset.k, v: w._aj }, '*'); informarPiezas(); };
       };
     });
-    world.classList.add('editando');
+    world.classList.add('editando'); informarPiezas();
   }
+  // Editor visual de piezas: la app manda órdenes y la salida le cuenta dónde está cada pieza
+  let ajSel = '';
+  function seleccionar(k) { ajSel = k; $$('.ajh', world).forEach(h => h.classList.toggle('sel', h.parentNode.dataset.k === k)); }
+  function informarPiezas() { if (!EDITAR) return; const piezas = {}; $$('.ajw', world).forEach(w => { piezas[w.dataset.k] = { caja: w._c, aj: w._aj }; }); parent.postMessage({ t: 'piezas', diseno: curL, piezas }, '*'); }
+  addEventListener('message', e => {
+    const m = e.data; if (!EDITAR || !m || typeof m !== 'object') return;
+    const w = m.k && $$('.ajw', world).find(x => x.dataset.k === m.k);
+    if (m.t === 'selec') seleccionar(m.k);
+    else if (m.t === 'ajusteSet' && w) { w._aj = Object.assign({ dx: 0, dy: 0, s: 1 }, m.v); pintarAjuste(w); informarPiezas(); }
+    else if (m.t === 'alinear' && w && w._c) {
+      const c = w._c, a = w._aj, hh = c.h * a.s, ww = c.w * a.s, cx = c.x + c.w / 2, cy = c.y + c.h / 2, M = 40;
+      if (m.modo === 'h') a.dx = Math.round(W / 2 - cx); if (m.modo === 'v') a.dy = Math.round(H / 2 - cy);
+      if (m.modo === 'arriba') a.dy = Math.round(M + hh / 2 - cy); if (m.modo === 'abajo') a.dy = Math.round(H - M - hh / 2 - cy);
+      if (m.modo === 'izq') a.dx = Math.round(M + ww / 2 - cx); if (m.modo === 'der') a.dx = Math.round(W - M - ww / 2 - cx);
+      pintarAjuste(w); parent.postMessage({ t: 'ajuste', diseno: curL, k: w.dataset.k, v: a }, '*'); informarPiezas();
+    }
+    else if (m.t === 'piezas?') informarPiezas();
+  });
 
   /* ---------------- pulsadores, votación y desempate ---------------- */
   let pulsaEl = null, votEl = null, votSig = '';
@@ -732,7 +750,7 @@
   function mostrarPulsa(j) {
     const jg = (CTX.episodio.jugadores || [])[j]; if (!jg || !pulsaEl) return;
     pulsaEl.style.setProperty('--c', jg.color || CTX.tema.colores.neon);
-    pulsaEl.innerHTML = `<small>${esc(L('Pulsa'))}</small>${bigText(jg.nombre || '')}`;
+    pulsaEl.innerHTML = `<small>${esc(TX('Pulsa'))}</small>${bigText(jg.nombre || '')}`;
     pulsaEl.classList.remove('on'); reflow(pulsaEl); pulsaEl.classList.add('on');
     clearTimeout(mostrarPulsa.t); mostrarPulsa.t = setTimeout(() => pulsaEl.classList.remove('on'), 2600);
     sparkle(world, 560, 380, 800, 260, 14); shake();
@@ -745,8 +763,8 @@
     const sig = V.id + '|' + V.opciones.join('|') + '|' + V.abierta + '|' + curL;
     if (sig !== votSig) {
       votSig = sig; const url = (CTX.enlaces || {}).votar || '';
-      votEl.innerHTML = `<div class="vp">${esc(V.pregunta || L('Vota'))}</div><div class="vb">${V.opciones.map((o, i) => `<div class="vo" data-i="${i}"><div class="vt"><span>${esc(o)}</span><b></b></div><div class="vbar"><i></i></div></div>`).join('')}</div>` +
-        (V.abierta && url ? `<div class="vq"><img src="/api/qr?texto=${encodeURIComponent(url)}"><div><b>${esc(L('Vota desde el móvil'))}</b><span>${esc(url.replace(/^https?:\/\//, ''))}</span></div></div>` : `<div class="vcerr">${esc(V.abierta ? '' : L('Votación cerrada'))}</div>`);
+      votEl.innerHTML = `<div class="vp">${esc(V.pregunta || TX('Vota'))}</div><div class="vb">${V.opciones.map((o, i) => `<div class="vo" data-i="${i}"><div class="vt"><span>${esc(o)}</span><b></b></div><div class="vbar"><i></i></div></div>`).join('')}</div>` +
+        (V.abierta && url ? `<div class="vq"><img src="/api/qr?texto=${encodeURIComponent(url)}"><div><b>${esc(TX('Vota desde el móvil'))}</b><span>${esc(url.replace(/^https?:\/\//, ''))}</span></div></div>` : `<div class="vcerr">${esc(V.abierta ? '' : TX('Votación cerrada'))}</div>`);
     }
     const tot = Math.max(1, V.total), max = Math.max(...V.votos);
     votEl.querySelectorAll('.vo').forEach(o => { const i = +o.dataset.i, n = V.votos[i] || 0, pct = Math.round(100 * n / tot); o.querySelector('b').textContent = V.total ? pct + '%' : ''; o.querySelector('i').style.width = (V.total ? pct : 0) + '%'; o.classList.toggle('max', !V.abierta && V.total > 0 && n === max); });
@@ -811,7 +829,7 @@
       if (e.tipo === 'rotuloEntra') tocar('rotuloEntra'); if (e.tipo === 'rotuloSale') tocar('rotuloSale');
       if (e.tipo === 'pulsado') { tocar('pulsado'); mostrarPulsa(e.j); }
       if (e.tipo === 'pulsadorArmado') tocar('pulsadorArmado');
-      if (e.tipo === 'desempate') { tocar('desempate'); bannerTexto(L('¡Desempate!')); }
+      if (e.tipo === 'desempate') { tocar('desempate'); bannerTexto(TX('¡Desempate!')); }
       if (['apuesta', 'apuestaGanada', 'apuestaPerdida', 'comodin', 'votacionAbierta', 'votacionCerrada', 'turno', 'desempateFin'].includes(e.tipo)) tocar(e.tipo);
       if (e.tipo === 'apuestaGanada') { confetti(); } if (e.tipo === 'apuestaPerdida') shake();
     });

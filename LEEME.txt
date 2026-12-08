@@ -1,4 +1,4 @@
-ESTUDIO DE CONCURSOS · versión 1.1 · Guía rápida
+ESTUDIO DE CONCURSOS · versión 2.0 · Guía rápida
 ===================================================
 
 QUÉ ES
@@ -26,6 +26,8 @@ ARRANCAR
    Para hacer copia o llevarlo a otro ordenador, copia esa carpeta.
 
 PREPARAR UN CONCURSO
+0. Lo más rápido: Galería → «Ver» para probar un formato y «Usar» para
+   añadirlo al proyecto (plantilla, aspecto y episodio de muestra).
 1. Inicio → «Nueva plantilla»: elige el tipo de concurso.
 2. Plantillas: título, reglas, pantalla completa o dividida, sonidos de
    cada momento y órdenes automáticas a vMix. A la derecha tienes una
@@ -39,7 +41,10 @@ PREPARAR UN CONCURSO
 6. Posición y tamaño (en Plantillas): pulsa «Ajustar posiciones» y
    arrastra en la vista previa el letrero, el concurso, el marcador o el
    cronómetro; el círculo de la esquina cambia el tamaño. Se guarda por
-   separado para pantalla completa y dividida.
+   separado para pantalla completa y dividida. «Editor visual» abre un
+   editor grande con alinear, mover con flechas y tamaño exacto.
+7. Hoja enlazada (en Contenido): el contenido puede venir de Google
+   Sheets o de un CSV y actualizarse solo.
 
 Para pasar una plantilla a otro ordenador: Plantillas → «Exportar»
 crea un archivo .concurso con todo lo que usa (fotos, sonidos…).
@@ -71,11 +76,46 @@ foto que se revela (Espacio descubre, Intro resuelve), tablero (Intro),
 rosco (Intro acierto, F fallo, P pasapalabra, Espacio arranca el
 tiempo; al fallar o pasar el tiempo se para solo).
 
-STREAM DECK
-En «Salidas y vMix» tienes la lista de direcciones para cada botón.
-En Bitfocus Companion usa el módulo «Generic HTTP», acción GET, y pega
-la dirección. Sirve para presentar, deshacer, marcador, crono, rótulos
-y para los botones del concurso que esté en directo.
+PULSADORES
+· Móvil: Directo → Pulsadores → «Enlaces para móviles». Cada concursante
+  abre su enlace o escanea su QR. El programa sincroniza los relojes y da
+  el turno a quien pulsó antes de verdad (aunque su móvil vaya lento).
+· USB / teclado / mando de juegos: «Teclas y mandos USB» → Aprender.
+· «Armar» habilita los pulsadores; «Fallo: rearmar sin…» deja fuera al
+  que ha fallado. Todo se deshace con Ctrl+Z.
+· Cortar a la cámara de quien pulsa: pon la «Cámara vMix» de cada jugador
+  en Contenido y en Plantillas → Acciones en vMix pulsa «Cortar a la
+  cámara de quien pulsa».
+· Ensayar sin vMix: Salidas y vMix → «Usar el simulador».
+
+VOTACIÓN DEL PÚBLICO
+Directo → Votación del público: escribe la pregunta y las opciones (o
+«Con las opciones de la pregunta»). En pantalla sale un QR; el público
+vota desde el móvil y los resultados se ven en barras.
+
+POR INTERNET (concursantes en vMix Call, público con datos)
+Salidas y vMix → «Encender el enlace por internet». Crea una dirección
+pública temporal (Cloudflare, gratis). Por ella SOLO se abren el
+pulsador personal de cada jugador y la votación.
+
+PROGRAMA CON VARIAS RONDAS
+Directo → Escaleta → «Mismos jugadores en todo el programa»: los
+concursantes pasan de un concurso al siguiente con sus puntos, y tras
+cada uno pueden seguir solo los N mejores. También: apuestas, comodines
+(50:50, Público…) y desempate en el marcador.
+
+STREAM DECK / COMPANION
+Lo mejor: el módulo propio de Companion, el archivo
+«estudio-concursos-2.0.0.tgz» que va junto al programa. En Companion:
+Modules → Import module package. Trae botones hechos (pulsadores con el
+color de quien pulsa, marcador, cronómetro, escaleta, votación…).
+Sin módulo: en «Salidas y vMix» tienes una dirección para cada botón
+(módulo «Generic HTTP», acción GET).
+
+IDIOMA
+Abajo a la izquierda: Español / English. Cambia la aplicación, la
+salida, los móviles y la vista de presentadores (el contenido de tus
+concursos no se traduce).
 
 MANDO MIDI
 Conecta el mando (pads, teclado, APC, nanoKONTROL…) al ordenador del
@@ -96,7 +136,7 @@ En «Salidas y vMix» puedes poner un PIN: las tablets y otros
 ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
 
 El manual completo con capturas está en «Manual Estudio de Concursos
-1.1.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
+2.0.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
 
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está

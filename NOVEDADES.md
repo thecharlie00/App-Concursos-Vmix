@@ -1,5 +1,11 @@
 # Novedades
 
+## 2.0 (diciembre 2026)
+- **Inglés**: la aplicación, la salida, los móviles de concursantes y público y la vista de presentadores, en español o en inglés (selector abajo a la izquierda). El contenido de los concursos nunca se traduce. Las plantillas nuevas salen con los textos por defecto en el idioma elegido.
+- **Galería**: 10 formatos listos (quiz con pulsadores, escalera del millón, 100 personas dijeron, rueda de la suerte, panel de letras, tablero de categorías, rosco express, ¿más o menos?, ¿qué es esto? y antes o después), cada uno con su aspecto y un episodio de muestra en español y en inglés. «Ver» los prueba sin tocar nada y «Usar» los añade al proyecto. **Mi galería**: guarda tus plantillas desde Exportar y las tienes en todos tus proyectos.
+- **Editor visual de piezas** (Plantillas → «Editor visual»): pantalla grande con la lista de piezas (letrero, concurso, marcador, cronómetro), posición y tamaño exactos, alinear a izquierda/centro/derecha/arriba/medio/abajo con margen seguro, mover con las flechas y visible al empezar.
+- Pruebas: nueva prueba de la galería (los 20 paquetes se usan y cargan en directo) y todas las de integración en `npm test`.
+
 ## 1.4 (diciembre 2026) — Formatos completos
 - **Programa con rondas encadenadas** (Directo → Escaleta → «Mismos jugadores en todo el programa»): los concursantes pasan de un concurso al siguiente con sus puntos (o empezando de cero), y tras cada concurso pueden seguir solo los N mejores. Clasificación del programa y «Empezar el programa de nuevo».
 - Apuestas, comodines y desempate (de la 1.2) funcionan dentro del programa.
