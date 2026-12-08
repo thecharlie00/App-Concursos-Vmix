@@ -6,8 +6,12 @@ const { MODULOS, reglasCon } = require('./modulos');
 const clone = o => JSON.parse(JSON.stringify(o));
 
 class Partida {
-  constructor({ almacen, episodio, plantilla, alEmitir, alEventos }) {
+  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales }) {
     this.almacen = almacen; this.episodio = episodio; this.plantilla = plantilla;
+    // Los jugadores pueden venir del programa (rondas encadenadas) en vez del episodio
+    this.jugadores = Array.isArray(jugadores) ? jugadores : (episodio.jugadores || []);
+    this.puntosIniciales = puntosIniciales || null;
+    this.votantes = new Map(); this.tEmitir = null;
     this.alEmitir = alEmitir; this.alEventos = alEventos || (() => {});
     this.mod = MODULOS[plantilla.modulo];
     this.reglas = reglasCon(plantilla.modulo, plantilla.reglas);
@@ -16,8 +20,19 @@ class Partida {
     const huella = this.huella();
     if (guardada && guardada.huella === huella && guardada.estado) {
       this.estado = guardada.estado; this.historial = guardada.historial || []; this.recuperada = true;
-      this.limpiarTransitorios();
+      this.normalizar(); this.limpiarTransitorios();
     } else this.estado = this.inicial();
+  }
+  // Rellena partes del estado que no existían en versiones anteriores (partidas guardadas con la 1.x)
+  normalizar() {
+    const S = this.estado, n = this.jugadores.length;
+    S.pulsador = Object.assign({ armado: false, excluidos: [], orden: [], ganador: -1 }, S.pulsador);
+    S.votacion = Object.assign({ id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 }, S.votacion);
+    S.desempate = Object.assign({ activo: false, jugadores: [] }, S.desempate);
+    const m = S.marcador;
+    while (m.puntos.length < n) m.puntos.push(0);
+    m.apuestas = Array.from({ length: n }, (_, j) => (m.apuestas || [])[j] ?? null);
+    m.comodines = Array.from({ length: n }, (_, j) => ((m.comodines || [])[j] || []).slice());
   }
   // Si cambia el contenido del episodio, un estado guardado anterior ya no vale
   huella() { return JSON.stringify([this.plantilla.modulo, (this.episodio.contenido.items || []).length, this.reglas.semilla]); }
@@ -27,7 +42,11 @@ class Partida {
     return {
       mod: this.mod.init(ep.contenido || {}, this.reglas),
       escena: 'juego', p: 0, diseno: disenoDef, guias: false, ensayo: false,
-      marcador: { visible: !!(this.plantilla.escena || {}).mostrarMarcador, puntos: (ep.jugadores || []).map(() => 0), turno: (ep.jugadores || []).length ? 0 : -1 },
+      marcador: { visible: !!(this.plantilla.escena || {}).mostrarMarcador, puntos: this.jugadores.map((_, j) => Number((this.puntosIniciales || [])[j]) || 0), turno: this.jugadores.length ? 0 : -1,
+        apuestas: this.jugadores.map(() => null), comodines: this.jugadores.map(() => []) },
+      pulsador: { armado: false, excluidos: [], orden: [], ganador: -1 },
+      votacion: { id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 },
+      desempate: { activo: false, jugadores: [] },
       crono: { visible: !!(this.plantilla.escena || {}).mostrarCrono, total: Number((ep.crono || {}).segundos) || 60, restante: Number((ep.crono || {}).segundos) || 60, corriendo: false, finEn: 0 },
       rotulos: {
         invitado: { visible: true, nombre: (rot.invitado || {}).nombre || '', detalle: (rot.invitado || {}).detalle || '' },
@@ -42,7 +61,8 @@ class Partida {
     const c = this.estado.crono;
     if (c.corriendo) { c.restante = Math.max(0, (c.finEn - Date.now()) / 1000); if (c.restante <= 0) { c.corriendo = false; c.restante = 0; } else this.programarCrono(); }
   }
-  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: Date.now(), jugadores: this.episodio.jugadores || [] }; }
+  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: Date.now(), jugadores: this.jugadores }; }
+  comodinesPlantilla() { return String((this.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean); }
   guardar() {
     try { this.almacen.escribirJSON(this.almacen.rutaPartida(this.episodio.id), { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: Date.now() }); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
   }
@@ -76,6 +96,30 @@ class Partida {
       case 'puntos': this.sumar(Number(acc.j), Number(acc.delta) || 0, eventos); break;
       case 'setPuntos': { const j = Number(acc.j); if (j >= 0 && j < S.marcador.puntos.length) { const d = (Number(acc.v) || 0) - S.marcador.puntos[j]; this.sumar(j, d, eventos); } break; }
       case 'crono': this.crono(acc, eventos); break;
+      case 'pulsador': this.pulsador(acc, eventos); break;
+      case 'apuesta': { const j = Number(acc.j), m = S.marcador; if (!(j >= 0 && j < m.puntos.length)) break; const v = acc.v === null || acc.v === '' || acc.v === undefined ? null : Math.max(0, Number(acc.v) || 0); m.apuestas[j] = v; eventos.push({ tipo: 'apuesta', j, v }); break; }
+      case 'resolverApuesta': { const j = Number(acc.j), m = S.marcador, v = m.apuestas[j]; if (v === null || v === undefined) break; this.sumar(j, acc.ok ? v : -v, eventos); m.apuestas[j] = null; eventos.push({ tipo: acc.ok ? 'apuestaGanada' : 'apuestaPerdida', j, v }); break; }
+      case 'comodin': {
+        const j = Number(acc.j), m = S.marcador, nombre = String(acc.nombre || ''); if (!(j >= 0 && j < m.puntos.length) || !nombre) break;
+        if (m.comodines[j].includes(nombre)) { if (acc.devolver) m.comodines[j] = m.comodines[j].filter(x => x !== nombre); break; }
+        m.comodines[j].push(nombre); eventos.push({ tipo: 'comodin', j, nombre });
+        // Comodines conocidos en Preguntas: 50:50 quita dos opciones, «público» abre la votación con las opciones que quedan
+        if (this.plantilla.modulo === 'preguntas') {
+          if (/50/.test(nombre)) { const r = this.mod.aplicar(S.mod, 'cincuenta', {}, this.ctx()); S.mod = r.estado; eventos.push(...(r.eventos || [])); }
+          else if (/p[uú]blic|audien/i.test(nombre)) this.votacion({ a: 'desdePregunta' }, eventos);
+        }
+        break;
+      }
+      case 'votacion': this.votacion(acc, eventos); break;
+      case 'desempate': {
+        const m = S.marcador;
+        if (acc.a === 'terminar') { if (S.desempate.activo) { S.desempate = { activo: false, jugadores: [] }; eventos.push({ tipo: 'desempateFin' }); } break; }
+        let js = Array.isArray(acc.jugadores) ? acc.jugadores.map(Number).filter(j => j >= 0 && j < m.puntos.length) : null;
+        if (!js) { const max = Math.max(...m.puntos); js = m.puntos.map((p, j) => p === max ? j : -1).filter(j => j >= 0); }
+        if (js.length < 2) break;
+        S.desempate = { activo: true, jugadores: js }; eventos.push({ tipo: 'desempate', jugadores: js });
+        break;
+      }
       case 'rotulo': {
         const r = S.rotulos[acc.k]; if (!r) break;
         if (acc.nombre !== undefined) r.nombre = String(acc.nombre);
@@ -123,9 +167,68 @@ class Partida {
       cc.corriendo = false; cc.restante = 0; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'tiempoFin' }]); this.alEventos([{ tipo: 'tiempoFin' }]);
     }, 'crono');
   }
+  /* ---------- pulsadores: el primero que pulsa gana ---------- */
+  // Todas las pulsaciones que llegan en los primeros 150 ms se ordenan por su hora (sincronizada con el servidor),
+  // así un móvil con peor red no pierde por unos milisegundos de viaje.
+  pulsador(acc, eventos) {
+    const P = this.estado.pulsador, n = this.jugadores.length, ahora = Date.now();
+    if (acc.a === 'armar') {
+      const exc = this.estado.desempate.activo ? this.jugadores.map((_, j) => j).filter(j => !this.estado.desempate.jugadores.includes(j)) : (Array.isArray(acc.excluidos) ? acc.excluidos.map(Number) : []);
+      Object.assign(P, { armado: true, excluidos: exc, orden: [], ganador: -1 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
+    } else if (acc.a === 'desarmar') { if (P.armado) { P.armado = false; this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorDesarmado' }); } }
+    else if (acc.a === 'reiniciar') { Object.assign(P, { armado: false, excluidos: [], orden: [], ganador: -1 }); this.ventana = null; this.cancelarTimers('pulsador'); }
+    else if (acc.a === 'rearmarSin') {
+      // Tras un fallo: se vuelve a armar sin quien ha fallado (y sin los que ya fallaron antes)
+      const exc = [...new Set(P.excluidos.concat(P.ganador >= 0 ? [P.ganador] : [], acc.j !== undefined ? [Number(acc.j)] : []))];
+      Object.assign(P, { armado: exc.length < n, excluidos: exc, orden: [], ganador: -1 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
+    } else if (acc.a === 'decidir') {
+      const v = this.ventana; this.ventana = null; if (!v || P.ganador >= 0) return;
+      v.pulsos.sort((a, b) => a.t - b.t); const t0 = v.pulsos[0].t;
+      P.ganador = v.pulsos[0].j; P.armado = false; P.orden = v.pulsos.map(x => ({ j: x.j, ms: Math.round(x.t - t0) }));
+      eventos.push({ tipo: 'pulsado', j: P.ganador });
+      if (this.estado.marcador.turno !== P.ganador && (this.plantilla.escena || {}).turnoAlPulsar !== false) { this.estado.marcador.turno = P.ganador; eventos.push({ tipo: 'turno', j: P.ganador }); }
+    } else if (acc.a === 'pulsar') {
+      const j = Number(acc.j); if (!(j >= 0 && j < n) || P.excluidos.includes(j)) return;
+      let t = Number(acc.t); if (!isFinite(t) || Math.abs(t - ahora) > 1500) t = ahora;
+      if (P.armado && P.ganador < 0) {
+        if (!this.ventana) { this.ventana = { pulsos: [] }; this.programar(150, () => this.ejecutar({ m: 'pulsador', a: 'decidir' }), 'pulsador'); eventos.push({ tipo: 'pulsacion', j }); } // la decisión entra en el historial: Ctrl+Z la deshace
+        if (!this.ventana.pulsos.some(x => x.j === j)) this.ventana.pulsos.push({ j, t });
+      } else if (P.ganador >= 0 && !P.orden.some(x => x.j === j) && P.orden.length < n) {
+        // Pulsaciones tardías: solo informativas (quién pulsó después de decidir)
+        P.orden.push({ j, ms: null, tarde: true });
+      }
+    }
+  }
+  /* ---------- votación del público ---------- */
+  votacion(acc, eventos) {
+    const V = this.estado.votacion;
+    if (acc.a === 'abrir' || acc.a === 'desdePregunta') {
+      let pregunta = String(acc.pregunta || ''), opciones = Array.isArray(acc.opciones) ? acc.opciones.map(String).map(x => x.trim()).filter(Boolean).slice(0, 8) : [];
+      if (acc.a === 'desdePregunta' && this.plantilla.modulo === 'preguntas') {
+        const q = (this.episodio.contenido.items || [])[this.estado.mod.idx] || {}, quit = this.estado.mod.quitadas || [];
+        pregunta = q.pregunta || ''; opciones = ['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim() && !quit.includes(k)).map(k => `${k.toUpperCase()}: ${q[k]}`);
+      }
+      if (opciones.length < 2) return;
+      Object.assign(V, { id: V.id + 1, abierta: true, visible: true, pregunta, opciones, votos: opciones.map(() => 0), total: 0 }); this.votantes = new Map();
+      eventos.push({ tipo: 'votacionAbierta' });
+    } else if (acc.a === 'cerrar') { if (V.abierta) { V.abierta = false; eventos.push({ tipo: 'votacionCerrada' }); } }
+    else if (acc.a === 'mostrar') V.visible = !!acc.v;
+    else if (acc.a === 'borrar') Object.assign(V, { abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 });
+  }
+  // Un voto (cada móvil vota una vez; puede cambiar de opción mientras esté abierta). Se emite agrupado cada 300 ms.
+  votar(opcion, votante, id) {
+    const V = this.estado.votacion, o = Number(opcion);
+    if (!V.abierta || (id && Number(id) !== V.id) || !(o >= 0 && o < V.opciones.length) || !votante) return false;
+    const antes = this.votantes.get(votante);
+    if (antes === o) return true;
+    if (antes !== undefined) V.votos[antes]--; else V.total++;
+    V.votos[o]++; this.votantes.set(votante, o);
+    if (!this.tEmitir) this.tEmitir = setTimeout(() => { this.tEmitir = null; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'votos' }]); }, 300);
+    return true;
+  }
   programar(ms, fn, grupo) { const t = setTimeout(() => { this.timers = this.timers.filter(x => x.t !== t); fn(); }, ms); this.timers.push({ t, grupo }); }
   cancelarTimers(grupo) { this.timers.filter(x => !grupo || x.grupo === grupo).forEach(x => clearTimeout(x.t)); this.timers = this.timers.filter(x => grupo && x.grupo !== grupo); }
-  cerrar() { this.cancelarTimers(); this.guardar(); }
+  cerrar() { this.cancelarTimers(); clearTimeout(this.tEmitir); this.guardar(); }
 }
 
 module.exports = { Partida };

@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { esc } = EC;
+  const L = t => (window.T ? window.T(t) : t);
   const $$ = (q, r = document) => [...r.querySelectorAll(q)];
   const Q = new URLSearchParams(location.search);
   const NOMBRE_SALIDA = (location.pathname.split('/')[2] || 'principal');
@@ -643,13 +644,18 @@
   function construirMarcador() {
     const js = CTX.episodio.jugadores || []; if (!js.length) { marcEl = null; return; }
     marcEl = document.createElement('div'); marcEl.className = 'marcador';
-    marcEl.innerHTML = js.map((j, i) => `<div class="jug ent" style="--c:${esc(j.color || CTX.tema.colores.neon)};--i:${i}"><div class="n">${esc(j.nombre || 'Jugador ' + (i + 1))}</div><div class="pts">${bigText('0')}</div></div>`).join('');
+    const com = String(((CTX.plantilla || {}).escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+    marcEl.innerHTML = js.map((j, i) => `<div class="jug ent" style="--c:${esc(j.color || CTX.tema.colores.neon)};--i:${i}"><div class="n">${esc(j.nombre || 'Jugador ' + (i + 1))}</div><div class="pts">${bigText('0')}</div>${com.length ? `<div class="coms">${com.map(c => `<span data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>` : ''}<div class="apu"></div></div>`).join('');
     world.appendChild(marcEl); puntosMostrados = js.map(() => null);
   }
   function actualizarMarcador(st, anim) {
     if (!marcEl) return; marcEl.classList.toggle('oculto-x', !st.marcador.visible && !EDITAR);
     [...marcEl.children].forEach((el, i) => {
       el.classList.toggle('turno', st.marcador.turno === i);
+      el.classList.toggle('pulsa', !!st.pulsador && st.pulsador.ganador === i);
+      el.classList.toggle('fuera-d', !!st.desempate && st.desempate.activo && !st.desempate.jugadores.includes(i));
+      const usados = ((st.marcador.comodines || [])[i]) || []; el.querySelectorAll('.coms span').forEach(c => c.classList.toggle('usado', usados.includes(c.dataset.c)));
+      const ap = (st.marcador.apuestas || [])[i], apEl = el.querySelector('.apu'); apEl.textContent = ap !== null && ap !== undefined ? L('Apuesta') + ' ' + ap : ''; apEl.classList.toggle('on', ap !== null && ap !== undefined);
       const v = st.marcador.puntos[i] || 0, a = puntosMostrados[i];
       const set = x => { el.querySelector('.pts').innerHTML = bigText(String(Math.round(x * 100) / 100)); };
       if (a === null || !anim) set(v);
@@ -717,6 +723,35 @@
     world.classList.add('editando');
   }
 
+  /* ---------------- pulsadores, votación y desempate ---------------- */
+  let pulsaEl = null, votEl = null, votSig = '';
+  function construirExtras() {
+    pulsaEl = document.createElement('div'); pulsaEl.className = 'pulsa-banner'; world.appendChild(pulsaEl);
+    votEl = document.createElement('div'); votEl.className = 'votacion'; world.appendChild(votEl); votSig = '';
+  }
+  function mostrarPulsa(j) {
+    const jg = (CTX.episodio.jugadores || [])[j]; if (!jg || !pulsaEl) return;
+    pulsaEl.style.setProperty('--c', jg.color || CTX.tema.colores.neon);
+    pulsaEl.innerHTML = `<small>${esc(L('Pulsa'))}</small>${bigText(jg.nombre || '')}`;
+    pulsaEl.classList.remove('on'); reflow(pulsaEl); pulsaEl.classList.add('on');
+    clearTimeout(mostrarPulsa.t); mostrarPulsa.t = setTimeout(() => pulsaEl.classList.remove('on'), 2600);
+    sparkle(world, 560, 380, 800, 260, 14); shake();
+  }
+  function bannerTexto(txt) { if (!pulsaEl) return; pulsaEl.style.setProperty('--c', CTX.tema.colores.oro); pulsaEl.innerHTML = bigText(txt); pulsaEl.classList.remove('on'); reflow(pulsaEl); pulsaEl.classList.add('on'); clearTimeout(mostrarPulsa.t); mostrarPulsa.t = setTimeout(() => pulsaEl.classList.remove('on'), 2600); }
+  function actualizarVotacion(st) {
+    const V = st.votacion; if (!votEl || !V) return;
+    const ver = V.visible && V.opciones && V.opciones.length >= 2;
+    votEl.classList.toggle('on', !!ver); if (!ver) return;
+    const sig = V.id + '|' + V.opciones.join('|') + '|' + V.abierta + '|' + curL;
+    if (sig !== votSig) {
+      votSig = sig; const url = (CTX.enlaces || {}).votar || '';
+      votEl.innerHTML = `<div class="vp">${esc(V.pregunta || L('Vota'))}</div><div class="vb">${V.opciones.map((o, i) => `<div class="vo" data-i="${i}"><div class="vt"><span>${esc(o)}</span><b></b></div><div class="vbar"><i></i></div></div>`).join('')}</div>` +
+        (V.abierta && url ? `<div class="vq"><img src="/api/qr?texto=${encodeURIComponent(url)}"><div><b>${esc(L('Vota desde el móvil'))}</b><span>${esc(url.replace(/^https?:\/\//, ''))}</span></div></div>` : `<div class="vcerr">${esc(V.abierta ? '' : L('Votación cerrada'))}</div>`);
+    }
+    const tot = Math.max(1, V.total), max = Math.max(...V.votos);
+    votEl.querySelectorAll('.vo').forEach(o => { const i = +o.dataset.i, n = V.votos[i] || 0, pct = Math.round(100 * n / tot); o.querySelector('b').textContent = V.total ? pct + '%' : ''; o.querySelector('i').style.width = (V.total ? pct : 0) + '%'; o.classList.toggle('max', !V.abierta && V.total > 0 && n === max); });
+  }
+
   /* ---------------- construcción y aplicación ---------------- */
   let zonaEl = null;
   function construir() {
@@ -742,6 +777,7 @@
     envolver(mq, 'letrero'); envolver(zonaEl, 'zona', () => rg); envolver(marcEl, 'marcador'); envolver(cronoEl, 'crono');
     asasEdicion();
     const fp = document.createElement('div'); fp.className = 'fpaviso'; world.appendChild(fp);
+    construirExtras();
     primero = true;
   }
   function presentar() {
@@ -767,12 +803,17 @@
     world.classList.toggle('esc-portada', st.escena === 'portada'); world.classList.toggle('esc-vacia', st.escena === 'vacia');
     if (anim && ev.some(e => e.tipo === 'escena')) tocar('escena');
     if (R) R.apply(st, ev || [], anim);
-    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st);
+    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st);
     if (anim) ev.forEach(e => {
       if (e.tipo === 'puntos') tocar('puntos');
       if (e.tipo === 'tiempoAviso') tocar('tiempoAviso');
       if (e.tipo === 'tiempoFin') { tocar('tiempoFin'); shake(); }
       if (e.tipo === 'rotuloEntra') tocar('rotuloEntra'); if (e.tipo === 'rotuloSale') tocar('rotuloSale');
+      if (e.tipo === 'pulsado') { tocar('pulsado'); mostrarPulsa(e.j); }
+      if (e.tipo === 'pulsadorArmado') tocar('pulsadorArmado');
+      if (e.tipo === 'desempate') { tocar('desempate'); bannerTexto(L('¡Desempate!')); }
+      if (['apuesta', 'apuestaGanada', 'apuestaPerdida', 'comodin', 'votacionAbierta', 'votacionCerrada', 'turno', 'desempateFin'].includes(e.tipo)) tocar(e.tipo);
+      if (e.tipo === 'apuestaGanada') { confetti(); } if (e.tipo === 'apuestaPerdida') shake();
     });
     if (lastP === null) lastP = st.p; else if (st.p > lastP) { lastP = st.p; presentar(); }
   }

@@ -1,5 +1,13 @@
 # Novedades
 
+## 1.2 (diciembre 2026) — Pulsadores
+- **Pulsador en el móvil** (`/pulsador`): cada concursante abre su enlace (o el QR) y tiene un botón grande con su color. El programa sincroniza el reloj de cada móvil, espera 150 ms tras la primera pulsación y da el turno a quien pulsó antes de verdad. Bloqueo, orden con diferencias en milésimas, vibración y sonido.
+- **Pulsadores USB y teclado**: asigna una tecla o un botón de mando (gamepad, pulsadores USB de concurso) a cada jugador con «Aprender».
+- **Cortar a la cámara de quien pulsa**: pon la cámara de cada jugador en Contenido y usa `{camara}` en las acciones de vMix (botón «Cortar a la cámara de quien pulsa»).
+- **Simulador de vMix** en Salidas: ensaya todas las acciones de vMix sin tener vMix delante y ve qué cámara saldría.
+- Tarjeta **Pulsadores** en Directo: armar, desarmar, «Fallo: rearmar sin…», orden, móviles conectados. Todo se puede deshacer.
+- **Votación del público** con QR, **apuestas**, **comodines** (50:50, Público…) y **desempate**, también con atajos HTTP.
+
 ## 1.1 (diciembre 2026)
 - Salida mucho más ligera: el brillo de las bombillas, el halo de la casilla iluminada, los pulsos y el reflejo del letrero ya no repintan la pantalla en cada fotograma, y los focos van con el desenfoque ya hecho. En la revisión completa la salida pasa de 17–36 a 49–61 imágenes por segundo en el mismo equipo de pruebas, y el trabajo del procesador baja de ~27 % a ~8 %.
 - Nuevo concurso: **Respuestas ocultas** («100 personas dijeron»), con X de fallo y teclas 1–8.

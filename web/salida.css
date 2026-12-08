@@ -331,3 +331,34 @@ body.transp, body.huecos { background: transparent; }
 @keyframes equis { 0% { transform: scale(2.4); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.9); } }
 .rs .xs { display: flex; gap: 10px; min-height: 54px; }
 .rs .xs i { font: 900 46px/1 var(--f-texto); font-style: normal; color: var(--fallo); -webkit-text-stroke: 2px #fff; }
+
+/* ================= pulsadores, votación, comodines, apuestas ================= */
+.jug.pulsa { animation: pulsaJ .45s ease-in-out 4; border-color: #fff; box-shadow: 0 0 40px var(--c, var(--neon)); }
+@keyframes pulsaJ { 50% { transform: scale(1.12); } }
+.jug.fuera-d { opacity: .3; filter: grayscale(.7); }
+.jug .coms { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.jug .coms span { font-size: 13px; font-weight: 800; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--c, var(--neon)) 30%, var(--placa)); color: #fff; }
+.jug .coms span.usado { opacity: .3; text-decoration: line-through; }
+.jug .apu { display: none; margin-top: 4px; font-size: 15px; font-weight: 900; color: #2b1a00; background: var(--oro); border-radius: 10px; padding: 2px 10px; text-align: center; }
+.jug .apu.on { display: block; }
+.pulsa-banner { position: absolute; left: 50%; top: 50%; z-index: 40; transform: translate(-50%, -50%) scale(.4); opacity: 0; pointer-events: none; text-align: center;
+  padding: 26px 80px 30px; border-radius: 30px; background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--c) 45%, var(--placa)), var(--placa) 75%); border: 6px solid var(--c); box-shadow: 0 0 80px var(--c), 0 30px 80px rgba(0,0,0,.7); }
+.pulsa-banner.on { animation: pulsaB 2.6s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes pulsaB { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; } 18%, 86% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.9); opacity: 0; } }
+.pulsa-banner small { display: block; font: 800 30px var(--f-texto); letter-spacing: 8px; text-transform: uppercase; color: #fff; margin-bottom: 4px; }
+.pulsa-banner .bw { font-size: 120px; }
+.votacion { position: absolute; left: 50%; top: 250px; width: 1100px; margin-left: -550px; z-index: 30; padding: 30px 40px; border-radius: 26px; background: var(--placa);
+  border: 4px solid var(--neon); box-shadow: 0 0 30px color-mix(in srgb, var(--neon) 60%, transparent), 0 30px 80px rgba(0,0,0,.7); opacity: 0; transform: translateY(40px) scale(.96); transition: opacity .5s, transform .6s cubic-bezier(.3,1.3,.5,1); pointer-events: none; }
+.votacion.on { opacity: 1; transform: none; }
+.votacion .vp { font-size: 40px; font-weight: 800; text-align: center; margin-bottom: 20px; color: var(--texto); }
+.votacion .vo { margin-bottom: 14px; }
+.votacion .vt { display: flex; justify-content: space-between; font-size: 30px; font-weight: 800; color: var(--texto); margin-bottom: 6px; }
+.votacion .vt b { color: var(--oro); }
+.votacion .vbar { height: 26px; border-radius: 14px; background: color-mix(in srgb, var(--tapado) 80%, #000); overflow: hidden; }
+.votacion .vbar i { display: block; height: 100%; width: 0; border-radius: 14px; background: linear-gradient(90deg, var(--neon), var(--oro)); transition: width .6s cubic-bezier(.3,1,.4,1); }
+.votacion .vo.max .vbar i { background: linear-gradient(90deg, var(--acierto), color-mix(in srgb, var(--acierto) 60%, #fff)); }
+.votacion .vq { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+.votacion .vq img { width: 150px; height: 150px; background: #fff; padding: 8px; border-radius: 12px; }
+.votacion .vq b { display: block; font-size: 30px; color: var(--oro); }
+.votacion .vq span { font-size: 26px; color: var(--texto); }
+.votacion .vcerr { text-align: center; font-size: 24px; font-weight: 800; color: var(--oro); text-transform: uppercase; letter-spacing: 3px; }

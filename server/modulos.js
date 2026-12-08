@@ -481,9 +481,12 @@ const MODULOS = {
 // Eventos comunes a todas las plantillas
 const EVENTOS_COMUNES = {
   presentar: 'Presentar tablero (entrada)', escena: 'Cambio de escena', puntos: 'Cambio de puntos', tiempoAviso: 'Aviso de tiempo (10 s)',
-  tiempoFin: 'Fin del tiempo', rotuloEntra: 'Entra un rótulo', rotuloSale: 'Sale un rótulo'
+  tiempoFin: 'Fin del tiempo', rotuloEntra: 'Entra un rótulo', rotuloSale: 'Sale un rótulo',
+  pulsadorArmado: 'Pulsadores armados', pulsado: 'Alguien pulsa primero', turno: 'Cambio de turno',
+  apuesta: 'Se hace una apuesta', apuestaGanada: 'Apuesta ganada', apuestaPerdida: 'Apuesta perdida', comodin: 'Se usa un comodín',
+  votacionAbierta: 'Se abre la votación', votacionCerrada: 'Se cierra la votación', desempate: 'Empieza el desempate', desempateFin: 'Termina el desempate'
 };
-const SONIDOS_COMUNES = { presentar: 'synth:entrada', escena: 'synth:whoosh', puntos: 'synth:puntos', tiempoAviso: 'synth:tic', tiempoFin: 'synth:bocina', rotuloEntra: 'synth:whoosh', rotuloSale: 'ninguno' };
+const SONIDOS_COMUNES = { presentar: 'synth:entrada', escena: 'synth:whoosh', puntos: 'synth:puntos', tiempoAviso: 'synth:tic', tiempoFin: 'synth:bocina', rotuloEntra: 'synth:whoosh', rotuloSale: 'ninguno', pulsadorArmado: 'synth:tic', pulsado: 'synth:zumbador', turno: 'ninguno', apuesta: 'synth:tic', apuestaGanada: 'synth:ding', apuestaPerdida: 'synth:error', comodin: 'synth:brillo', votacionAbierta: 'synth:campanilla', votacionCerrada: 'synth:tic', desempate: 'synth:impacto', desempateFin: 'ninguno' };
 
 // Contenido de ejemplo para probar una plantilla sin episodio
 const EJEMPLOS = {

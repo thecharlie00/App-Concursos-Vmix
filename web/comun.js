@@ -5,26 +5,31 @@
 
   // Conexión que se reconecta sola y pide el estado completo al volver
   function conectar(params, alMensaje, alEstado) {
-    let ws = null, espera = 500, cerrado = false, offset = 0;
+    let ws = null, espera = 500, cerrado = false, offset = 0, mejorRtt = Infinity, tPing = null;
+    // Hora del servidor estimada como NTP: se queda con la medida de menor ida y vuelta (la más precisa)
+    const ping = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: Date.now() })); };
     const url = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?' + new URLSearchParams(params).toString();
     function abrir() {
       ws = new WebSocket(url());
-      ws.onopen = () => { espera = 500; alEstado && alEstado(true); };
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.ahora) offset = m.ahora - Date.now(); alMensaje(m); };
-      ws.onclose = () => { alEstado && alEstado(false); if (!cerrado) setTimeout(abrir, espera); espera = Math.min(espera * 1.6, 4000); };
+      ws.onopen = () => { espera = 500; alEstado && alEstado(true); for (let k = 0; k < 4; k++) setTimeout(ping, k * 250); clearInterval(tPing); tPing = setInterval(ping, 5000); };
+      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.t === 'pong' && m.c) { const t1 = Date.now(), rtt = t1 - m.c; if (rtt <= mejorRtt * 1.5 || rtt < 40) { mejorRtt = Math.min(mejorRtt, rtt); offset = m.ahora - (m.c + rtt / 2); } return; }
+        if (m.ahora && mejorRtt === Infinity) offset = m.ahora - Date.now(); alMensaje(m); };
+      ws.onclose = () => { clearInterval(tPing); alEstado && alEstado(false); if (!cerrado) setTimeout(abrir, espera); espera = Math.min(espera * 1.6, 4000); };
       ws.onerror = () => { try { ws.close(); } catch (e) {} };
     }
     abrir();
     return {
       enviar(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; },
       ahora() { return Date.now() + offset; },
-      cerrar() { cerrado = true; try { ws.close(); } catch (e) {} },
+      cerrar() { cerrado = true; clearInterval(tPing); try { ws.close(); } catch (e) {} },
+      rtt() { return mejorRtt; },
       abierto() { return ws && ws.readyState === 1; }
     };
   }
 
   // ---------------- Sonido: sintetizado (sin archivos) o recursos de audio importados ----------------
-  const LISTA_SYNTH = { encendido: 'Neón que se enciende', apagado: 'Apagado', impacto: 'Golpe + platillo + campana', fanfarria: 'Fanfarria', whoosh: 'Barrido (whoosh)', tic: 'Tic', ding: 'Ding', error: 'Error / fallo', brillo: 'Brillo', redoble: 'Redoble (en bucle)', entrada: 'Entrada del tablero', puntos: 'Puntos', bocina: 'Bocina de fin de tiempo' };
+  const LISTA_SYNTH = { encendido: 'Neón que se enciende', apagado: 'Apagado', impacto: 'Golpe + platillo + campana', fanfarria: 'Fanfarria', whoosh: 'Barrido (whoosh)', tic: 'Tic', ding: 'Ding', error: 'Error / fallo', brillo: 'Brillo', redoble: 'Redoble (en bucle)', entrada: 'Entrada del tablero', puntos: 'Puntos', bocina: 'Bocina de fin de tiempo', zumbador: 'Pulsador (zumbido)', campanilla: 'Campanilla' };
   function Sonidos() {
     let AC = null, MASTER = null, NOISE = null, vol = 0.8, mudo = false;
     const buffers = {}, cargando = {};
@@ -58,7 +63,9 @@
       fanfarria(t) { [392, 523.25, 659.25, 783.99].forEach((f, k) => brass(f, t + k * .13, .26, .09)); [523.25, 659.25, 783.99, 1046.5].forEach(f => brass(f, t + .58, 1.9, .07)); osc(65.4, t + .58, 1.2, .3, 'sine', 60); noise(t + .58, 2, .16, 'highpass', 6000, .7); },
       entrada(t) { synth.encendido(t + .1); synth.whoosh(t, { dur: .9 }); for (let k = 0; k < 10; k++) synth.tic(t + .25 + k * .06, { k }); osc(85, t + 1, .8, .6, 'sine', 38); noise(t + 1, 1.8, .24, 'highpass', 4800, .7); [523.25, 659.25, 783.99].forEach(f => brass(f, t + 1, .9, .07)); synth.brillo(t + 1.6); },
       puntos(t) { [880, 1108.7, 1318.5].forEach((f, k) => osc(f, t + k * .05, .25, .08, 'triangle')); },
-      bocina(t) { brass(220, t, 1.1, .16); brass(277.2, t, 1.1, .12); brass(329.6, t, 1.1, .1); }
+      bocina(t) { brass(220, t, 1.1, .16); brass(277.2, t, 1.1, .12); brass(329.6, t, 1.1, .1); },
+      zumbador(t) { osc(196, t, .55, .16, 'square'); osc(201, t, .55, .1, 'sawtooth'); osc(392, t, .5, .04, 'square'); noise(t, .06, .2, 'bandpass', 1800, 2); },
+      campanilla(t) { [1318.5, 1760].forEach((f, k) => { osc(f, t + k * .11, 1.2, .2); osc(f * 2.01, t + k * .11, .5, .04); }); }
     };
     let roll = null;
     function redoble() {

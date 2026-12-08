@@ -248,7 +248,9 @@
       { k: 'titulo', label: 'Título del letrero (letra de neón)', tipo: 'texto' }, { k: 'subtitulo', label: 'Subtítulo (letras grandes)', tipo: 'texto' },
       { k: 'mostrarTitulo', label: 'Mostrar el letrero', tipo: 'bool', def: true },
       { k: 'diseno', label: 'Diseño al cargar', tipo: 'select', opciones: [['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida (invitado · concurso · presentadores)']], def: 'completo' },
-      { k: 'mostrarMarcador', label: 'Marcador visible al empezar', tipo: 'bool' }, { k: 'mostrarCrono', label: 'Cronómetro visible al empezar', tipo: 'bool' }
+      { k: 'mostrarMarcador', label: 'Marcador visible al empezar', tipo: 'bool' }, { k: 'mostrarCrono', label: 'Cronómetro visible al empezar', tipo: 'bool' },
+      { k: 'comodines', label: 'Comodines de cada jugador (separados por comas; «50:50» y «Público» funcionan solos en Preguntas)', tipo: 'texto' },
+      { k: 'turnoAlPulsar', label: 'Dar el turno a quien pulsa primero', tipo: 'bool', def: true }
     ], pl.escena, cambio));
     const fv = $('#fVen');
     [['invitado', 'Ventana izquierda'], ['presentadores', 'Ventana derecha']].forEach(([k, t]) => {
@@ -270,14 +272,17 @@
       const t = $('#tVmix'); t.innerHTML = pl.vmix.length ? '<tr><th>Cuando</th><th>Función vMix</th><th>Input</th><th>Valor</th><th>Retardo ms</th><th></th></tr>' : '<tr><td class="ayuda">Ninguna acción.</td></tr>';
       pl.vmix.forEach((r, i) => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td><select>${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></td><td><input type="text" list="fnVmix" placeholder="Stinger1"></td><td><input type="text" placeholder="nº o nombre"></td><td><input type="text"></td><td><input type="number" style="width:80px"></td><td><button class="peq">🗑</button></td>`;
+        tr.innerHTML = `<td><select>${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></td><td><input type="text" list="fnVmix" placeholder="Stinger1"></td><td><input type="text" placeholder="nº, nombre o {camara}" title="{camara} = la cámara del jugador que pulsa o tiene el turno (se pone en Contenido → Jugadores)"></td><td><input type="text"></td><td><input type="number" style="width:80px"></td><td><button class="peq">🗑</button></td>`;
         const [s, fn, inp, val, ret] = $$('select,input', tr); s.value = r.evento; fn.value = r.funcion || ''; inp.value = r.input || ''; val.value = r.valor || ''; ret.value = r.retardo || 0;
         s.onchange = () => { r.evento = s.value; cambio(); }; fn.oninput = () => { r.funcion = fn.value.trim(); cambio(); }; inp.oninput = () => { r.input = inp.value; cambio(); }; val.oninput = () => { r.valor = val.value; cambio(); }; ret.oninput = () => { r.retardo = Number(ret.value) || 0; cambio(); };
         tr.querySelector('button').onclick = () => { pl.vmix.splice(i, 1); cambio(); pintaVmix(); }; t.appendChild(tr);
       });
     };
     if (!$('#fnVmix')) document.body.insertAdjacentHTML('beforeend', `<datalist id="fnVmix">${['Cut', 'Fade', 'Stinger1', 'Stinger2', 'Merge', 'OverlayInput1In', 'OverlayInput1Out', 'OverlayInput2In', 'OverlayInput2Out', 'PreviewInput', 'ActiveInput', 'Play', 'Pause', 'Restart', 'SetText', 'SetImage', 'StartRecording', 'ReplayMarkInOut'].map(x => `<option value="${x}">`).join('')}</datalist>`);
-    pintaVmix(); $('#vAdd').onclick = () => { pl.vmix.push({ evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
+    pintaVmix();
+    $('#vAdd').insertAdjacentHTML('afterend', ' <button id="vCam" class="peq" title="Cuando alguien pulsa primero, vMix corta a su cámara (se pone en Contenido → Jugadores)">＋ Cortar a la cámara de quien pulsa</button>');
+    $('#vCam').onclick = () => { pl.vmix.push({ evento: 'pulsado', funcion: 'Cut', input: '{camara}', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
+    $('#vAdd').onclick = () => { pl.vmix.push({ evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     const ep = P.episodios.find(e => e.plantillaId === pl.id);
     vistaPrevia($('#prev'), pl.id, ep ? ep.id : '', true, UI.editar);
     $('#ajOn').onclick = () => { UI.editar = !UI.editar; ir('plantillas'); };
@@ -346,7 +351,7 @@
     });
     const pintaJug = () => {
       const f = $('#fJug'); f.innerHTML = ep.jugadores.length ? '' : '<p class="ayuda">Sin marcador.</p>';
-      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}"><button class="peq">🗑</button>`; const [c, n] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
+      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}"><input style="width:110px" placeholder="Cámara vMix" title="Número o nombre de la entrada de vMix con la cámara de este jugador (para {camara} en las acciones de vMix)" value="${esc(j.camara || '')}"><button class="peq">🗑</button>`; const [c, n, cam] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; cam.oninput = () => { j.camara = cam.value.trim(); cambio(); }; r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
     };
     pintaJug(); $('#jAdd').onclick = () => { ep.jugadores.push({ nombre: 'Jugador ' + (ep.jugadores.length + 1), color: ['#ff3d63', '#3d6bff', '#2f9e5f', '#f5b82e'][ep.jugadores.length % 4] }); cambio(); pintaJug(); };
     $('#cS').value = ep.crono.segundos || 30; $('#cS').oninput = e => { ep.crono.segundos = Number(e.target.value) || 30; cambio(); };
@@ -488,6 +493,8 @@
         <div class="tarj"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
           <div class="fila"><label class="c crece">IP del ordenador de vMix<input id="vIp"></label><label class="c">Puerto<input id="vPu" type="number" style="width:90px"></label><button class="rosa" id="vTest">Probar</button></div>
           <div id="vRes"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
+          <div class="fila"><button id="simB"></button><span class="ayuda crece" id="simE"></span></div><div id="simL" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
       </div></div>
         <div class="tarj"><h2 style="margin-top:0">Stream Deck, Companion y mando MIDI</h2><p class="ayuda">Cada botón del Stream Deck puede ser una petición web. En Companion: módulo <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL. Con un mando <b>MIDI</b> (pads, teclado, APC, nanoKONTROL…) conectado a este ordenador, pulsa «Asignar» y luego el botón del mando.</p>
           <div class="fila" style="margin-bottom:8px"><span class="ayuda crece">${LIVE.ctx && LIVE.ctx.plantilla ? 'Botones para el episodio en directo: <b>' + esc(LIVE.ctx.episodio.nombre) + '</b>' : 'Carga un episodio en Directo para ver también los botones de su concurso.'}</span><button class="peq" id="atTodo">Copiar lista</button></div>
@@ -517,6 +524,15 @@
     };
     MIDI.repintar = pintaAtajos; pintaAtajos();
     $('#atTodo').onclick = () => navigator.clipboard.writeText(lista.filter(x => !x[0]).map(x => x[1] + '\t' + x[2]).join('\n')).then(() => toast('Lista copiada (nombre y dirección, separados por tabulador)'));
+    const pintaSim = async () => {
+      if (PAGINA !== 'salidas' || !$('#simB')) return clearInterval(pintaSim.t);
+      const r = await api('/api/vmix/simulador').catch(() => null); if (!r) return;
+      $('#simB').textContent = r.encendido ? 'Apagar el simulador' : 'Usar el simulador'; $('#simB').className = r.encendido ? 'oro' : '';
+      $('#simE').innerHTML = r.encendido ? `Programa: <b>${esc(r.programa)}</b> · Preview: ${esc(r.preview)}${r.overlays.some(Boolean) ? ' · Overlays: ' + r.overlays.map((o, i) => o ? `${i + 1}=${esc(o)}` : '').filter(Boolean).join(', ') : ''}` : 'Apagado';
+      $('#simL').innerHTML = r.encendido ? (r.log.length ? '<table class="t"><tr><th>Hora</th><th>Orden</th><th>Entrada</th><th>Resultado</th></tr>' + r.log.map(l => `<tr><td>${new Date(l.hora).toLocaleTimeString()}</td><td>${esc(l.funcion)}</td><td>${esc(l.input)}</td><td class="${l.ok ? '' : 'mal'}">${esc(l.efecto)}</td></tr>`).join('') + '</table>' : '<p class="ayuda">Aún no ha llegado ninguna orden. Usa «Probar» o lanza un concurso con acciones de vMix.</p>') : '';
+    };
+    $('#simB').onclick = async () => { const on = $('#simB').textContent.startsWith('Usar'); await guardarYa(); await api('/api/vmix/simulador', { method: 'POST', body: { encender: on } }); await recargarProyecto(); toast(on ? 'Simulador encendido: las órdenes de vMix van a él' : 'Simulador apagado: vuelve la conexión real'); ir('salidas'); };
+    pintaSim(); clearInterval(pintaSim.t); pintaSim.t = setInterval(pintaSim, 1000);
     pintaConex();
   };
   function listaAtajos(base) {
@@ -657,6 +673,8 @@
   PAGINAS.directo = m => {
     m.innerHTML = `<div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid"><div>
         <div class="tarj"><div id="dMod"></div></div>
+        <div class="tarj" id="dPul"></div>
+        <div class="tarj" id="dVot"></div>
         <div class="tarj" id="dEscEd"></div>
       </div><div>
         <div class="tarj" style="padding:10px"><div class="prev"><iframe src="/salida/principal?preview=1&mute=1"></iframe></div><p class="ayuda" style="margin:6px 0 0">Copia de la salida (sin sonido). Lo que se ve aquí es lo que sale en vMix.</p></div>
@@ -676,12 +694,17 @@
     pintaEscaleta();
     if (!e || !ctx || !ctx.plantilla) { $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; $('#dCom').innerHTML = ''; pintaChecks(); return; }
     controlesModulo($('#dMod'), LIVE, enviarVivo, false);
-    const js = ctx.episodio.jugadores || [], r = e.rotulos;
+    pintaPulsadores(); pintaVotacion();
+    if (escribiendoEn($('#dCom'))) return;
+    const js = ctx.episodio.jugadores || [], r = e.rotulos, coms = String((ctx.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
     $('#dCom').innerHTML = `<h2 style="margin-top:0">Escena</h2>
       <div class="botonera"><button class="oro" id="cPres" title="Animación de entrada">✨ Presentar</button>${[['juego', 'Concurso'], ['portada', 'Solo letrero'], ['vacia', 'Vacía']].map(([k, l]) => `<button data-esc="${k}" class="${e.escena === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="botonera" style="margin-top:6px">${[['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida']].map(([k, l]) => `<button data-dis="${k}" class="${e.diseno === k ? 'on' : ''}">${l}</button>`).join('')}<button id="cGui" class="${e.guias ? 'on' : ''}">Guías</button><button id="cEns" class="${e.ensayo ? 'on' : ''}" title="En ensayo no se mandan órdenes a vMix">Ensayo</button></div>
       ${e.diseno === 'dividido' ? `<h2>Rótulos</h2>${['invitado', 'presentador'].map(k => `<div class="fila" style="margin-bottom:6px"><input class="crece" data-rn="${k}" value="${esc(r[k].nombre || '')}" placeholder="Nombre"><input class="crece" data-rd="${k}" value="${esc(r[k].detalle || '')}" placeholder="Detalle"><button class="peq ${r[k].visible !== false ? 'on' : ''}" data-rv="${k}">${r[k].visible !== false ? 'Visible' : 'Oculto'}</button></div>`).join('')}` : ''}
-      ${js.length ? `<h2>Marcador <button class="peq ${e.marcador.visible ? 'on' : ''}" id="cMar">${e.marcador.visible ? 'Visible' : 'Oculto'}</button></h2><div class="marc">${js.map((j, i) => `<div class="j ${e.marcador.turno === i ? 'turno' : ''}"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm">${esc(j.nombre)}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? '★ Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><span class="pt">${e.marcador.puntos[i] || 0}</span><button class="peq" data-ed="${i}">✎</button></div>`).join('')}</div>` : ''}
+      ${js.length ? `<h2>Marcador <button class="peq ${e.marcador.visible ? 'on' : ''}" id="cMar">${e.marcador.visible ? 'Visible' : 'Oculto'}</button> <button class="peq ${e.desempate && e.desempate.activo ? 'on oro' : ''}" id="cDes" title="Solo pueden pulsar los empatados en cabeza">${e.desempate && e.desempate.activo ? '✕ Terminar desempate' : '⚔ Desempate'}</button></h2><div class="marc">${js.map((j, i) => { const ap = (e.marcador.apuestas || [])[i], usados = (e.marcador.comodines || [])[i] || [];
+        return `<div class="j ${e.marcador.turno === i ? 'turno' : ''}" style="flex-wrap:wrap"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm">${esc(j.nombre)}${e.desempate && e.desempate.activo && e.desempate.jugadores.includes(i) ? ' ⚔' : ''}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? '★ Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><span class="pt">${e.marcador.puntos[i] || 0}</span><button class="peq" data-ed="${i}">✎</button>
+        <div class="fila" style="width:100%;gap:4px;margin:2px 0 4px 18px">${coms.map(c => `<button class="peq ${usados.includes(c) ? '' : 'oro'}" data-com="${i}" data-n="${esc(c)}" title="${usados.includes(c) ? 'Ya usado (clic para devolverlo)' : 'Usar comodín'}">${usados.includes(c) ? '<s>' + esc(c) + '</s>' : esc(c)}</button>`).join('')}
+        ${ap !== null && ap !== undefined ? `<span class="tag" style="background:var(--oro);color:#2a1300">Apuesta ${ap}</span><button class="peq" data-apok="${i}">✓ Gana</button><button class="peq" data-apko="${i}">✗ Pierde</button><button class="peq" data-apx="${i}">quitar</button>` : `<input type="number" min="0" placeholder="Apuesta" data-apin="${i}" style="width:90px;padding:3px 6px"><button class="peq" data-apset="${i}">Apostar</button>`}</div></div>`; }).join('')}</div>` : ''}
       <h2>Cronómetro <button class="peq ${e.crono.visible ? 'on' : ''}" id="cCrV">${e.crono.visible ? 'Visible' : 'Oculto'}</button></h2>
       <div class="botonera"><button class="rosa" id="cCrI" ${e.crono.corriendo ? 'disabled' : ''}>▶ Iniciar</button><button id="cCrP" ${e.crono.corriendo ? '' : 'disabled'}>⏸ Pausa</button><input type="number" id="cCrS" value="${e.crono.total}" style="width:80px"><button id="cCrR">↺ Poner</button><span id="cCrT" style="font-size:20px;font-weight:800;margin-left:6px"></span></div>`;
     const S = $('#dCom');
@@ -694,12 +717,105 @@
     if ($('#cMar')) $('#cMar').onclick = () => enviarVivo({ m: 'marcador', v: !e.marcador.visible });
     $$('[data-tu]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'turno', j: e.marcador.turno === Number(b.dataset.tu) ? -1 : Number(b.dataset.tu) }));
     $$('[data-pu]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'puntos', j: Number(b.dataset.pu), delta: Number(b.dataset.d) }));
+    if ($('#cDes')) $('#cDes').onclick = () => { if (e.desempate && e.desempate.activo) enviarVivo({ m: 'desempate', a: 'terminar' }); else { const mx = Math.max(...e.marcador.puntos), n = e.marcador.puntos.filter(x => x === mx).length; if (n < 2) return toast('No hay empate en cabeza', true); enviarVivo({ m: 'desempate', a: 'iniciar' }); } };
+    $$('[data-com]', S).forEach(b => b.onclick = () => { const j = Number(b.dataset.com), n = b.dataset.n, usado = ((e.marcador.comodines || [])[j] || []).includes(n); if (usado) { if (confirm(`¿Devolver el comodín «${n}» a ${js[j].nombre}?`)) enviarVivo({ m: 'comodin', j, nombre: n, devolver: true }); } else enviarVivo({ m: 'comodin', j, nombre: n }); });
+    $$('[data-apset]', S).forEach(b => b.onclick = () => { const j = b.dataset.apset, v = $(`[data-apin="${j}"]`, S).value; if (v === '') return toast('Escribe la apuesta', true); enviarVivo({ m: 'apuesta', j: Number(j), v: Number(v) }); });
+    $$('[data-apin]', S).forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $(`[data-apset="${i.dataset.apin}"]`, S).click(); } });
+    $$('[data-apok]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'resolverApuesta', j: Number(b.dataset.apok), ok: true }));
+    $$('[data-apko]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'resolverApuesta', j: Number(b.dataset.apko), ok: false }));
+    $$('[data-apx]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'apuesta', j: Number(b.dataset.apx), v: null }));
     $$('[data-ed]', S).forEach(b => b.onclick = () => { const v = prompt('Puntos de ' + js[b.dataset.ed].nombre, e.marcador.puntos[b.dataset.ed] || 0); if (v !== null && !isNaN(Number(v))) enviarVivo({ m: 'setPuntos', j: Number(b.dataset.ed), v: Number(v) }); });
     $('#cCrV').onclick = () => enviarVivo({ m: 'crono', a: 'visible', v: !e.crono.visible });
     $('#cCrI').onclick = () => enviarVivo({ m: 'crono', a: 'iniciar' }); $('#cCrP').onclick = () => enviarVivo({ m: 'crono', a: 'pausar' });
     $('#cCrR').onclick = () => enviarVivo({ m: 'crono', a: 'reiniciar', segundos: Number($('#cCrS').value) || 30 });
     pintaChecks();
   }
+  // No repintar mientras alguien escribe en esa tarjeta (llegan votos cada 300 ms): se repinta al salir del campo
+  function escribiendoEn(cont) {
+    const a = document.activeElement; if (!cont || !a || !cont.contains(a) || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return false;
+    if (!a.dataset.repinta) { a.dataset.repinta = '1'; a.addEventListener('blur', () => setTimeout(pintaDirecto, 50), { once: true }); }
+    return true;
+  }
+  /* ---------- pulsadores ---------- */
+  function pintaPulsadores() {
+    const c = $('#dPul'), { ctx, estado: e } = LIVE; if (!c || !e) return;
+    const js = ctx.episodio.jugadores || [], Pu = e.pulsador || {}, con = CONEX.pulsadores || [], teclas = (P && P.ajustes.teclasPulsador) || {};
+    if (!js.length) { c.innerHTML = '<h2 style="margin-top:0">Pulsadores</h2><p class="ayuda">Añade jugadores en Contenido para usar pulsadores.</p>'; return; }
+    const nom = j => esc((js[j] || {}).nombre || '?');
+    const est = Pu.armado ? '<span class="tag vivo">ARMADOS</span>' : Pu.ganador >= 0 ? `<span class="tag" style="background:var(--oro);color:#2a1300">Primero: ${nom(Pu.ganador)}</span>` : '<span class="tag">Desarmados</span>';
+    c.innerHTML = `<h2 style="margin-top:0">Pulsadores ${est}</h2>
+      <div class="botonera"><button class="rosa" id="puA">⚡ Armar</button><button id="puD" ${Pu.armado ? '' : 'disabled'}>Desarmar</button><button id="puR" ${Pu.ganador >= 0 ? '' : 'disabled'} title="Tras un fallo: vuelve a armar sin quien ha fallado">✗ Fallo: rearmar sin ${Pu.ganador >= 0 ? nom(Pu.ganador) : '…'}</button><button id="puZ">↺ Todos otra vez</button></div>
+      ${Pu.excluidos && Pu.excluidos.length ? `<p class="ayuda">Fuera en esta pregunta: ${Pu.excluidos.map(nom).join(', ')}</p>` : ''}
+      ${Pu.orden && Pu.orden.length ? `<ol style="margin:8px 0 0;padding-left:22px">${Pu.orden.map((o, k) => `<li><b>${nom(o.j)}</b> ${k === 0 ? '· primero' : o.tarde ? '· después de decidir' : `· +${(o.ms / 1000).toFixed(3)} s`}</li>`).join('')}</ol>` : ''}
+      <div class="fila" style="margin-top:10px;gap:6px">${js.map((j, i) => { const n = con.filter(x => x.j === i).length, t = teclas[i]; return `<span class="tag" style="${n ? 'background:#12301f;color:#bff5d6' : ''}" title="${n ? 'Móvil conectado' : 'Sin móvil'}">${n ? '📱' : '○'} ${esc(j.nombre)}${t ? ' · ' + esc(nombreTecla(t)) : ''}</span>`; }).join('')}</div>
+      <div class="botonera" style="margin-top:8px"><button class="peq" id="puEnl">📱 Enlaces para móviles</button><button class="peq" id="puTec">⌨ Teclas y mandos USB</button></div>`;
+    $('#puA').onclick = () => enviarVivo({ m: 'pulsador', a: 'armar' }); $('#puD').onclick = () => enviarVivo({ m: 'pulsador', a: 'desarmar' });
+    $('#puR').onclick = () => enviarVivo({ m: 'pulsador', a: 'rearmarSin' }); $('#puZ').onclick = () => enviarVivo({ m: 'pulsador', a: 'reiniciar' });
+    $('#puEnl').onclick = enlacesPulsador; $('#puTec').onclick = teclasPulsador;
+  }
+  async function enlacesPulsador() {
+    const base = (LIVE.ctx.enlaces || {}).base || location.origin, r = await api('/api/pulsadores/enlaces?base=' + encodeURIComponent(base));
+    modal('Enlaces de pulsador para móviles', `<p class="ayuda">Cada concursante abre <b>su</b> enlace en el móvil (o escanea su QR). Es personal: solo sirve para pulsar y no pide PIN. Los móviles tienen que estar en la misma red que este ordenador, o usa el enlace por internet de «Salidas y vMix».</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${r.enlaces.map(x => `<div class="rec" style="padding:10px;text-align:center"><b>${esc(x.nombre)}</b><img src="/api/qr?texto=${encodeURIComponent(x.url)}" style="width:100%;background:#fff;border-radius:8px;margin:8px 0"><div class="fila"><span class="url" style="font-size:11px">${esc(x.url)}</span><button class="peq" data-cp="${esc(x.url)}">Copiar</button></div></div>`).join('')}</div>`,
+      c => $$('[data-cp]', c).forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.cp).then(() => toast('Copiado'))));
+  }
+  const nombreTecla = t => t.startsWith('gp:') ? `Mando ${Number(t.split(':')[1]) + 1} botón ${Number(t.split(':')[2]) + 1}` : t.replace(/^key:/, '').replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
+  let aprendeTecla = null;
+  function teclasPulsador() {
+    const js = (LIVE.ctx.episodio.jugadores || []), T = () => P.ajustes.teclasPulsador = P.ajustes.teclasPulsador || {};
+    const pinta = c => {
+      c.innerHTML = `<p class="ayuda">Los pulsadores USB normalmente se comportan como un <b>teclado</b> (cada botón escribe una tecla) o como un <b>mando de juegos</b>. Pulsa «Asignar» y después el pulsador del concursante. Funcionan con la app abierta en este ordenador; tienen prioridad sobre los atajos de Directo.</p>
+        <table class="t">${js.map((j, i) => `<tr><td><b>${esc(j.nombre)}</b></td><td>${T()[i] ? esc(nombreTecla(T()[i])) : '<span class="ayuda">sin asignar</span>'}</td><td><button class="peq ${aprendeTecla === i ? 'oro' : ''}" data-as="${i}">${aprendeTecla === i ? 'Pulsa ahora…' : 'Asignar'}</button>${T()[i] ? `<button class="peq" data-qt="${i}">✕</button>` : ''}</td></tr>`).join('')}</table>`;
+      $$('[data-as]', c).forEach(b => b.onclick = () => { aprendeTecla = aprendeTecla === Number(b.dataset.as) ? null : Number(b.dataset.as); pinta(c); });
+      $$('[data-qt]', c).forEach(b => b.onclick = () => { delete T()[b.dataset.qt]; cambiado(); pinta(c); });
+    };
+    modal('Teclas y mandos USB para pulsar', '', c => { teclasPulsador.repinta = () => pinta(c); pinta(c); });
+  }
+  function aprendida(codigo) {
+    const T = P.ajustes.teclasPulsador = P.ajustes.teclasPulsador || {};
+    Object.keys(T).forEach(k => { if (T[k] === codigo) delete T[k]; });
+    T[aprendeTecla] = codigo; aprendeTecla = null; cambiado(); toast('Asignado: ' + nombreTecla(codigo)); if (teclasPulsador.repinta) teclasPulsador.repinta(); pintaPulsadores();
+  }
+  function pulsarTecla(codigo) {
+    if (aprendeTecla !== null) { aprendida(codigo); return true; }
+    const T = (P && P.ajustes.teclasPulsador) || {}, j = Object.keys(T).find(k => T[k] === codigo);
+    if (j === undefined || !LIVE.estado) return false;
+    enviarVivo({ m: 'pulsador', a: 'pulsar', j: Number(j), t: LIVE_CON.ahora() }); return true;
+  }
+  addEventListener('keydown', ev => {
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (pulsarTecla('key:' + ev.code)) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+  }, true);
+  // Mandos de juegos y pulsadores USB que se presentan como mando: se leen 60 veces por segundo
+  const gpAntes = {};
+  (function leerMandos() {
+    try {
+      const T = (P && P.ajustes.teclasPulsador) || {}, hay = aprendeTecla !== null || Object.values(T).some(v => v.startsWith('gp:'));
+      if (hay && navigator.getGamepads) for (const g of navigator.getGamepads()) { if (!g) continue; g.buttons.forEach((b, k) => { const id = `gp:${g.index}:${k}`, on = b.pressed; if (on && !gpAntes[id]) pulsarTecla(id); gpAntes[id] = on; }); }
+    } catch (e) {}
+    requestAnimationFrame(leerMandos);
+  })();
+  /* ---------- votación del público ---------- */
+  function pintaVotacion() {
+    const c = $('#dVot'), { ctx, estado: e } = LIVE; if (!c || !e || escribiendoEn(c)) return;
+    const V = e.votacion || {}, url = (ctx.enlaces || {}).votar || '', hay = V.opciones && V.opciones.length, tot = Math.max(1, V.total || 0);
+    c.innerHTML = `<h2 style="margin-top:0">Votación del público ${V.abierta ? '<span class="tag vivo">ABIERTA</span>' : hay ? '<span class="tag">cerrada</span>' : ''}</h2>
+      ${hay ? `<b>${esc(V.pregunta || '')}</b><div style="margin:6px 0">${V.opciones.map((o, i) => { const n = V.votos[i] || 0, pc = Math.round(100 * n / tot); return `<div class="fila" style="gap:8px;margin-bottom:3px"><span style="width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o)}</span><div style="flex:1;height:12px;background:#0e0a12;border-radius:6px;overflow:hidden"><div style="height:100%;width:${V.total ? pc : 0}%;background:var(--neon)"></div></div><b style="width:70px;text-align:right">${n} · ${V.total ? pc : 0}%</b></div>`; }).join('')}</div>
+        <div class="botonera"><button id="voC" ${V.abierta ? '' : 'disabled'}>Cerrar votación</button><button id="voM" class="${V.visible ? 'on' : ''}">${V.visible ? 'En pantalla' : 'Oculta'}</button><button id="voB">Borrar</button></div><p class="ayuda">${V.total || 0} votos · ${CONEX.votantes || 0} móviles mirando</p>` : ''}
+      <details ${hay ? '' : 'open'} style="margin-top:8px"><summary style="cursor:pointer;color:var(--oro)">Nueva votación</summary>
+        <label class="c" style="margin-top:6px">Pregunta<input id="voP" placeholder="¿Quién crees que ganará?"></label>
+        <label class="c">Opciones (una por línea, hasta 8)<textarea id="voO" rows="4"></textarea></label>
+        <div class="botonera"><button class="rosa" id="voA">Abrir votación</button>${ctx.plantilla.modulo === 'preguntas' ? '<button id="voQ">Con las opciones de la pregunta</button>' : ''}</div></details>
+      <div class="fila" style="margin-top:8px"><span class="url" style="font-size:12px">${esc(url)}</span><button class="peq" id="voU">Copiar</button><button class="peq" id="voQR">QR</button></div>
+      <p class="ayuda">El público vota en esa dirección. En pantalla sale el código QR mientras está abierta.</p>`;
+    const id = x => $('#' + x, c);
+    if (id('voC')) { id('voC').onclick = () => enviarVivo({ m: 'votacion', a: 'cerrar' }); id('voM').onclick = () => enviarVivo({ m: 'votacion', a: 'mostrar', v: !V.visible }); id('voB').onclick = () => enviarVivo({ m: 'votacion', a: 'borrar' }); }
+    id('voA').onclick = () => { const ops = id('voO').value.split('\n').map(x => x.trim()).filter(Boolean); if (ops.length < 2) return toast('Pon al menos dos opciones', true); enviarVivo({ m: 'votacion', a: 'abrir', pregunta: id('voP').value, opciones: ops }); };
+    if (id('voQ')) id('voQ').onclick = () => enviarVivo({ m: 'votacion', a: 'desdePregunta' });
+    id('voU').onclick = () => navigator.clipboard.writeText(url).then(() => toast('Copiado'));
+    id('voQR').onclick = () => modal('Votación del público', `<div style="text-align:center"><img src="/api/qr?texto=${encodeURIComponent(url)}" style="width:min(420px,80vw);background:#fff;border-radius:12px;padding:10px"><p style="font-size:20px">${esc(url)}</p></div>`);
+  }
+
   /* escaleta: orden de los concursos del programa */
   const escaleta = () => { P.ajustes.escaleta = (P.ajustes.escaleta || []).filter(id => P.episodios.some(e => e.id === id)); return P.ajustes.escaleta; };
   async function pasoEscaleta(dir) { await guardarYa(); const r = await api('/atajo/escaleta/' + dir); if (r.error) toast(r.error, true); else { INFO.directo = r.episodio; toast(`Escaleta ${r.posicion} de ${r.total}`); } }
@@ -778,7 +894,7 @@
   const LIVE_CON = EC.conectar({ rol: 'control' }, msg => {
     if (msg.t === 'completo') { LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
-    else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); }
+    else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
   }, ok => { $('#conex').textContent = ok ? '● Conectado' : '● Sin conexión'; $('#conex').className = ok ? 'bien' : 'mal'; });
 

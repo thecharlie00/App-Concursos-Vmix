@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pulsador · Estudio de Concursos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0810">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/web/comun.css">
+<link rel="stylesheet" href="/web/movil.css">
+</head>
+<body>
+<div class="cab"><h1 id="tit">Pulsador</h1><span class="con" id="con">● sin conexión</span></div>
+<div id="pin"><h2>PIN de acceso</h2><input id="pinIn" type="password" inputmode="numeric"><button id="pinOk">Entrar</button></div>
+<div id="elegir" class="lista" style="display:none"></div>
+<div id="juego" style="display:none;flex:1;flex-direction:column">
+  <div class="estado" id="estado">Conectando…</div>
+  <div class="zona"><button class="boton apagado" id="boton">PULSA</button></div>
+  <div class="pie" id="pie"></div>
+</div>
+<script src="/web/comun.js"></script>
+<script src="/web/i18n.js"></script>
+<script src="/web/pulsador.js"></script>
+</body>
+</html>

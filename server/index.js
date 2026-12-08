@@ -5,17 +5,21 @@
  * los recursos del proyecto (/recursos/...), una API JSON (/api/...) y WebSocket (/ws).
  */
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const vm = require('vm');
 const { WebSocketServer } = require('ws');
+const QR = require('qrcode');
+const { crearSimulador } = require('./vmix-simulado');
+const simulador = crearSimulador();
 const { Almacen, nuevoId } = require('./almacen');
 const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -25,6 +29,9 @@ let partida = null;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.bmp': 'image/bmp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.ogv': 'video/ogg', '.ico': 'image/x-icon' };
 
+// Dirección para móviles: la del túnel de internet si está activo; si no, la IP de la red local
+function urlPublica() { return tunel.url || `http://${ipsLocales()[0] || 'localhost'}:${PUERTO}`; }
+const tunel = { url: '', proceso: null, estado: 'apagado', error: '' };
 function ipsLocales() {
   return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
 }
@@ -58,7 +65,8 @@ function contexto(par = partida) {
   const base = { proyecto: { id: p.id, nombre: p.nombre }, tema: p.tema, recursos, version: VERSION };
   if (!par) return base;
   const def = definiciones()[par.plantilla.modulo];
-  return Object.assign(base, { plantilla: par.plantilla, episodio: par.episodio, reglas: par.reglas, modulo: def });
+  // Los jugadores pueden venir del programa (rondas encadenadas): la salida y la app los leen del episodio
+  return Object.assign(base, { plantilla: par.plantilla, episodio: Object.assign({}, par.episodio, { jugadores: par.jugadores }), reglas: par.reglas, modulo: def, enlaces: { votar: urlPublica() + '/votar', base: urlPublica() } });
 }
 // Modo prueba: partidas aisladas por sesión (vista previa + botones del editor), sin guardar nada ni tocar el directo
 const almacenFalso = { leerJSON: () => null, escribirJSON() {}, rutaPartida: () => '' };
@@ -83,16 +91,30 @@ function crearDemo(ws, forzar, reset) {
   enviar(JSON.stringify({ t: 'completo', ctx: contexto(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true }));
 }
 function refrescarTodo() {
-  difundir(mensajeCompleto(), c => c.rol !== 'demo');
+  difundir(mensajeCompleto(), c => c.rol !== 'demo' && !esMovil(c));
+  difundir(mensajeMini(), esMovil);
   const hechas = new Set();
   for (const c of clientes) if (c.rol === 'demo' && c.readyState === 1 && !hechas.has(c.sesion)) { hechas.add(c.sesion); crearDemo(c, true); }
 }
+// Lo que ven los móviles de concursantes y público: nunca el contenido del episodio (las respuestas)
+function mensajeMini() {
+  const p = almacen.proyecto, e = partida && partida.estado;
+  return JSON.stringify({ t: 'mini', ahora: Date.now(), proyecto: p ? p.nombre : '', colores: p ? p.tema.colores : {}, episodio: partida ? partida.episodio.nombre : '',
+    jugadores: partida ? partida.jugadores.map(j => ({ nombre: j.nombre, color: j.color })) : [],
+    pulsador: e ? e.pulsador : null, votacion: e ? { id: e.votacion.id, abierta: e.votacion.abierta, pregunta: e.votacion.pregunta, opciones: e.votacion.opciones } : null,
+    marcador: e && e.marcador.visible ? { puntos: e.marcador.puntos, turno: e.marcador.turno } : null, desempate: e ? e.desempate : null });
+}
+const esMovil = c => c.rol === 'pulsador' || c.rol === 'votante';
 function mensajeCompleto() { return JSON.stringify({ t: 'completo', ctx: contexto(), estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [], ahora: Date.now() }); }
 
 
 /* --------------------------- PIN para equipos remotos --------------------------- */
 // Si hay PIN, los equipos que no son este ordenador necesitan PIN para editar o controlar. Las salidas para vMix siempre van libres.
-const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+// Lo que llega por un túnel (Cloudflare) o un proxy parece local, pero no lo es: esas cabeceras lo delatan
+const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for'];
+// Enlaces personales de pulsador: una clave por jugador que solo sirve para pulsar
+function secreto() { if (!almacen.ajustes.secreto) { almacen.ajustes.secreto = crypto.randomBytes(16).toString('hex'); almacen.guardarAjustes(); } return almacen.ajustes.secreto; }
+const clavePulsador = j => crypto.createHmac('sha256', secreto()).update(((almacen.proyecto || {}).id || '') + ':' + j).digest('base64url').slice(0, 10);
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(c => c.trim().split('=').map(decodeURIComponent)).filter(c => c[0]));
 const pinActual = () => (almacen.ajustes.pin || '').trim();
 function autorizado(req, u) {
@@ -112,24 +134,37 @@ wss.on('connection', (ws, req) => {
   ws.vivo = true; ws.on('pong', () => ws.vivo = true);
   clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
   if (ws.rol === 'presentador' && !ws.autorizado) { ws.close(); return; }
-  if (ws.rol === 'demo') crearDemo(ws); else ws.send(mensajeCompleto());
+  if (ws.rol === 'pulsador') {
+    const j = u.searchParams.get('j'), k = u.searchParams.get('k') || '';
+    ws.j = j === null || j === '' ? -1 : Number(j);
+    ws.puedePulsar = ws.autorizado || (ws.j >= 0 && k && k === clavePulsador(ws.j));
+    if (!ws.puedePulsar) { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este enlace de pulsador no es válido. Pide uno nuevo a realización.' })); ws.close(); return; }
+  }
+  if (ws.rol === 'votante') ws.votante = String(u.searchParams.get('v') || '').slice(0, 40) || ('anon' + Math.random());
+  if (ws.rol === 'demo') crearDemo(ws); else if (esMovil(ws)) ws.send(mensajeMini()); else ws.send(mensajeCompleto());
   difundirConexiones();
   ws.on('message', data => {
     let m; try { m = JSON.parse(data); } catch (e) { return; } if (!m || typeof m !== 'object') return;
+    if (m.t === 'pulsar' && ws.rol === 'pulsador') { if (partida && ws.j >= 0) partida.ejecutar({ m: 'pulsador', a: 'pulsar', j: ws.j, t: Number(m.hora) }); return; }
+    if (m.t === 'elegir' && ws.rol === 'pulsador' && ws.autorizado) { ws.j = Number(m.j); difundirConexiones(); return; }
+    if (m.t === 'votar' && ws.rol === 'votante') { const ok = partida ? partida.votar(m.o, ws.votante, m.id) : false; ws.send(JSON.stringify({ t: 'voto', ok, o: m.o, id: m.id })); return; }
+    if (m.t === 'ping') { ws.send(JSON.stringify({ t: 'pong', ahora: Date.now(), c: m.c })); return; }
+    if (esMovil(ws)) return;
     if (m.t === 'accion' && ws.rol !== 'demo' && !ws.autorizado) { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este equipo necesita el PIN para controlar' })); return; }
     if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) partida.ejecutar(m.a); }
     else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true, true);
-    else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', ahora: Date.now() }));
     else if (m.t === 'info') { ws.info = m.info; difundirConexiones(); }
   });
 });
 setInterval(() => { for (const c of clientes) { if (!c.vivo) { c.terminate(); continue; } c.vivo = false; try { c.ping(); } catch (e) {} } }, 5000);
 function difundirConexiones() {
   const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', '') }));
-  difundir(JSON.stringify({ t: 'conexiones', salidas, controles: [...clientes].filter(c => c.rol === 'control').length }), c => c.rol === 'control');
+  const pulsadores = [...clientes].filter(c => c.rol === 'pulsador' && c.j >= 0).map(c => ({ j: c.j, ip: (c.ip || '').replace('::ffff:', '') }));
+  difundir(JSON.stringify({ t: 'conexiones', salidas, pulsadores, votantes: [...clientes].filter(c => c.rol === 'votante').length, controles: [...clientes].filter(c => c.rol === 'control').length }), c => c.rol === 'control');
 }
 function alEmitir(estado, eventos) {
-  difundir(JSON.stringify({ t: 'estado', estado, eventos, acciones: partida ? partida.acciones() : [], ahora: Date.now() }), c => c.rol !== 'demo');
+  difundir(JSON.stringify({ t: 'estado', estado, eventos, acciones: partida ? partida.acciones() : [], ahora: Date.now() }), c => c.rol !== 'demo' && !esMovil(c));
+  difundir(mensajeMini(), esMovil);
 }
 // Acciones de vMix asociadas a eventos de la plantilla
 function alEventos(eventos) {
@@ -138,7 +173,10 @@ function alEventos(eventos) {
   if (partida.estado.ensayo) return;
   for (const e of eventos) for (const regla of pl.vmix) {
     if (regla.evento === e.tipo && regla.funcion) {
-      setTimeout(() => vmix.funcion(ip, puerto, regla.funcion, { Input: regla.input, Value: regla.valor, Duration: regla.duracion })
+      // {camara} = la entrada de vMix del jugador del evento (quien pulsa, a quien le toca, quien acierta…)
+      let input = String(regla.input || '');
+      if (input.includes('{camara}')) { const jug = partida.jugadores[e.j !== undefined ? e.j : partida.estado.marcador.turno]; if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
+      setTimeout(() => vmix.funcion(ip, puerto, regla.funcion, { Input: input, Value: regla.valor, Duration: regla.duracion })
         .catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control')), Number(regla.retardo) || 0);
     }
   }
@@ -247,7 +285,7 @@ function atajo(partes, q, res) {
   const [orden, v1, v2] = partes;
   if (orden === 'estado' || !orden) {
     const e = partida && partida.estado;
-    return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), mod: e.mod } : { episodio: null });
+    return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), pulsador: e.pulsador, ganador: e.pulsador.ganador >= 0 ? (partida.jugadores[e.pulsador.ganador] || {}).nombre : '', votacion: e.votacion, desempate: e.desempate, mod: e.mod } : { episodio: null });
   }
   if (orden === 'escaleta') {
     const esc = ((almacen.proyecto && almacen.proyecto.ajustes.escaleta) || []).filter(id => almacen.proyecto.episodios.some(e => e.id === id));
@@ -272,6 +310,13 @@ function atajo(partes, q, res) {
     case 'puntos': acc = { m: 'puntos', j: Number(v1), delta: Number(v2) || 0 }; break;
     case 'crono': acc = v1 === 'visible' ? { m: 'crono', a: 'visible', v: alt(v2, e.crono.visible) } : v1 === 'alternar' ? { m: 'crono', a: e.crono.corriendo ? 'pausar' : 'iniciar' } : { m: 'crono', a: v1, segundos: Number(v2) || undefined }; break;
     case 'rotulo': acc = { m: 'rotulo', k: v1, visible: alt(v2, (e.rotulos[v1] || {}).visible !== false) }; break;
+    case 'pulsador': acc = v1 === 'rearmar' ? { m: 'pulsador', a: 'rearmarSin' } : v1 === 'alternar' ? { m: 'pulsador', a: e.pulsador.armado ? 'desarmar' : 'armar' } : { m: 'pulsador', a: v1 }; break;
+    case 'pulsar': acc = { m: 'pulsador', a: 'pulsar', j: Number(v1), t: Date.now() }; break;
+    case 'votacion': acc = v1 === 'pregunta' ? { m: 'votacion', a: 'desdePregunta' } : v1 === 'mostrar' ? { m: 'votacion', a: 'mostrar', v: alt(v2, e.votacion.visible) } : { m: 'votacion', a: v1 }; break;
+    case 'desempate': acc = { m: 'desempate', a: v1 === 'terminar' ? 'terminar' : 'iniciar' }; break;
+    case 'comodin': acc = { m: 'comodin', j: Number(v1), nombre: decodeURIComponent(v2 || '') }; break;
+    case 'apuesta': acc = { m: 'apuesta', j: Number(v1), v: Number(v2) }; break;
+    case 'resolverApuesta': acc = { m: 'resolverApuesta', j: Number(v1), ok: v2 === 'ok' || v2 === '1' || v2 === 'si' }; break;
     default: return json(res, 404, { error: 'Orden desconocida: ' + orden });
   }
   partida.ejecutar(acc);
@@ -287,6 +332,9 @@ async function rutas(req, res) {
     if (ruta === '/favicon.ico') { res.writeHead(204); return res.end(); }
     if (ruta === '/control') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
     if (ruta === '/presentador') return enviarArchivo(req, res, path.join(WEB, 'presentador.html'));
+    if (ruta === '/pulsador') return enviarArchivo(req, res, path.join(WEB, 'pulsador.html'));
+    if (ruta === '/votar') return enviarArchivo(req, res, path.join(WEB, 'votar.html'));
+    if (ruta === '/api/qr' && req.method === 'GET') { const svg = await QR.toString(String(u.searchParams.get('texto') || '').slice(0, 600), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }); res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(svg); }
     if (ruta.startsWith('/salida')) return enviarArchivo(req, res, path.join(WEB, 'salida.html'));
     if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
     if (ruta.startsWith('/recursos/')) { if (!almacen.actual) { res.writeHead(404); return res.end(); } return enviarArchivo(req, res, almacen.rutaRecurso(ruta.slice(10)), true); }
@@ -303,6 +351,10 @@ async function rutas(req, res) {
     if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, puerto: PUERTO, ips: ipsLocales(), datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
     if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' });
     if (ruta === '/api/ajustes/pin' && M === 'POST') { if (!esLocal(req)) return json(res, 403, { error: 'El PIN solo se puede cambiar en el ordenador del programa' }); const b = await leerJSON(req); almacen.ajustes.pin = String(b.pin || '').trim().slice(0, 20); almacen.guardarAjustes(); return json(res, 200, { ok: true }); }
+    if (ruta === '/api/pulsadores/enlaces' && M === 'GET') {
+      const base = u.searchParams.get('base') || `http://localhost:${PUERTO}`, js = partida ? partida.jugadores : [];
+      return json(res, 200, { enlaces: js.map((jg, j) => ({ j, nombre: jg.nombre, url: `${base}/pulsador?j=${j}&k=${clavePulsador(j)}` })) });
+    }
     if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
     if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
     if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = b.ejemplos ? crearProyectoEjemplo(b.nombre) : almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
@@ -365,6 +417,14 @@ async function rutas(req, res) {
     if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); cargarPartida(b.episodio); return json(res, 200, { ok: true, recuperada: !!partida.recuperada }); }
     if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
+    if (ruta === '/api/vmix/simulador' && M === 'GET') return json(res, 200, simulador.estado());
+    if (ruta === '/api/vmix/simulador' && M === 'POST') {
+      // Encender: arranca el simulador y apunta el proyecto a él (guardando la conexión real para volver)
+      const b = await leerJSON(req), aj = almacen.proyecto.ajustes;
+      if (b.encender) { const pto = await simulador.iniciar(Number(b.puerto) || 8089); if (!(aj.vmix.ip === '127.0.0.1' && Number(aj.vmix.puerto) === pto)) aj.vmixReal = Object.assign({}, aj.vmix); aj.vmix = { ip: '127.0.0.1', puerto: pto }; }
+      else { simulador.detener(); if (aj.vmixReal) { aj.vmix = aj.vmixReal; delete aj.vmixReal; } }
+      almacen.guardar(almacen.proyecto); refrescarTodo(); return json(res, 200, simulador.estado());
+    }
     if (ruta === '/api/vmix/estado') { const { ip, puerto } = almacen.proyecto.ajustes.vmix; try { const e = await vmix.estado(ip, puerto); return json(res, 200, Object.assign({ ok: true }, e)); } catch (e) { return json(res, 200, { ok: false, error: e.message }); } }
     if (ruta === '/api/vmix/funcion' && M === 'POST') { const b = await leerJSON(req); const { ip, puerto } = almacen.proyecto.ajustes.vmix; try { await vmix.funcion(ip, puerto, b.funcion, { Input: b.input, Value: b.valor }); return json(res, 200, { ok: true }); } catch (e) { return json(res, 200, { ok: false, error: e.message }); } }
     return json(res, 404, { error: 'Ruta desconocida' });
