@@ -1,5 +1,10 @@
 # Novedades
 
+## 1.3 (diciembre 2026) — A distancia
+- **Enlace por internet** (Salidas → «Concursantes y público por internet»): un botón crea una dirección pública temporal con Cloudflare (gratis, sin cuenta; la primera vez descarga `cloudflared`). Sirve para concursantes que entran por vMix Call desde casa y para que el público vote con datos móviles. Por esa dirección **solo** se abren el pulsador personal de cada jugador y la votación; el panel, las salidas y el contenido piden el PIN (y sin PIN no se abren).
+- Los enlaces de pulsador y el QR de la votación usan la dirección de internet cuando está encendida.
+- **Hoja enlazada** en Contenido: el contenido de un episodio viene de Google Sheets (enlace compartido o publicado) o de un CSV (en internet o en el disco), a mano o cada 30 s / 1 min / 5 min. Columnas por título en cualquier orden, imágenes por nombre de archivo. Si el episodio está en directo, las correcciones se aplican al momento; si cambia el número de filas, espera a que lo confirmes.
+
 ## 1.2 (diciembre 2026) — Pulsadores
 - **Pulsador en el móvil** (`/pulsador`): cada concursante abre su enlace (o el QR) y tiene un botón grande con su color. El programa sincroniza el reloj de cada móvil, espera 150 ms tras la primera pulsación y da el turno a quien pulsó antes de verdad. Bloqueo, orden con diferencias en milésimas, vibración y sonido.
 - **Pulsadores USB y teclado**: asigna una tecla o un botón de mando (gamepad, pulsadores USB de concurso) a cada jugador con «Aprender».

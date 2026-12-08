@@ -1,6 +1,6 @@
 {
   "name": "estudio-de-concursos",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Programa local para crear y emitir concursos de TV (paneles, ruleta, preguntas, panel de letras) en vMix",
   "main": "server/index.js",
   "bin": "server/index.js",

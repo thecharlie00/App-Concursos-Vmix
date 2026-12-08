@@ -13,13 +13,14 @@ const vm = require('vm');
 const { WebSocketServer } = require('ws');
 const QR = require('qrcode');
 const { crearSimulador } = require('./vmix-simulado');
+const { crearTunel } = require('./tunel');
 const simulador = crearSimulador();
 const { Almacen, nuevoId } = require('./almacen');
 const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -31,7 +32,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 // Dirección para móviles: la del túnel de internet si está activo; si no, la IP de la red local
 function urlPublica() { return tunel.url || `http://${ipsLocales()[0] || 'localhost'}:${PUERTO}`; }
-const tunel = { url: '', proceso: null, estado: 'apagado', error: '' };
+let tunelCtl = null; const tunel = { get url() { return tunelCtl ? tunelCtl.T.url : ''; } };
 function ipsLocales() {
   return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
 }
@@ -117,8 +118,10 @@ function secreto() { if (!almacen.ajustes.secreto) { almacen.ajustes.secreto = c
 const clavePulsador = j => crypto.createHmac('sha256', secreto()).update(((almacen.proyecto || {}).id || '') + ':' + j).digest('base64url').slice(0, 10);
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(c => c.trim().split('=').map(decodeURIComponent)).filter(c => c[0]));
 const pinActual = () => (almacen.ajustes.pin || '').trim();
+const viaTunel = req => !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']);
 function autorizado(req, u) {
-  const pin = pinActual(); if (!pin || esLocal(req)) return true;
+  const pin = pinActual(); if (esLocal(req)) return true;
+  if (!pin) return !viaTunel(req); // por internet, sin PIN solo se puede pulsar (con enlace personal) y votar
   return cookies(req).estudio_pin === pin || (u && u.searchParams.get('pin') === pin) || req.headers['x-pin'] === pin;
 }
 
@@ -134,6 +137,7 @@ wss.on('connection', (ws, req) => {
   ws.vivo = true; ws.on('pong', () => ws.vivo = true);
   clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
   if (ws.rol === 'presentador' && !ws.autorizado) { ws.close(); return; }
+  if (viaTunel(req) && !ws.autorizado && !['pulsador', 'votante'].includes(ws.rol)) { ws.close(); return; }
   if (ws.rol === 'pulsador') {
     const j = u.searchParams.get('j'), k = u.searchParams.get('k') || '';
     ws.j = j === null || j === '' ? -1 : Number(j);
@@ -323,10 +327,62 @@ function atajo(partes, q, res) {
   return json(res, 200, { ok: true });
 }
 
+function aplicarAPartida(p) {
+  if (partida) { // si cambia lo que se está jugando, se recarga la partida conservando el estado si es compatible
+    const ep = p.episodios.find(e => e.id === partida.episodio.id), pl = ep && p.plantillas.find(x => x.id === ep.plantillaId);
+    if (ep && pl && MODULOS[pl.modulo]) {
+      const huellaAntes = partida.huella(), estadoAntes = partida.estado;
+      partida.episodio = ep; partida.plantilla = pl; partida.reglas = reglasCon(pl.modulo, pl.reglas); partida.mod = MODULOS[pl.modulo];
+      if (partida.huella() !== huellaAntes) { // cambió la estructura: estado nuevo, se conservan entrada, diseño y rótulos
+        partida.cancelarTimers(); partida.historial = [];
+        partida.estado = partida.inicial(); partida.estado.p = estadoAntes.p; partida.estado.diseno = estadoAntes.diseno; partida.estado.rotulos = estadoAntes.rotulos;
+      }
+      partida.guardar();
+    } else { partida.cerrar(); partida = null; }
+  }
+}
+
+/* --------------------------- Contenido desde una hoja (Google Sheets / CSV) --------------------------- */
+const TABLA = require('./tabla');
+async function sincronizarFuente(epId, { forzar = false } = {}) {
+  const p = almacen.proyecto; if (!p) throw new Error('No hay proyecto abierto');
+  const ep = p.episodios.find(e => e.id === epId); if (!ep || !ep.fuente || !ep.fuente.url) throw new Error('Este episodio no tiene hoja enlazada');
+  const pl = p.plantillas.find(x => x.id === ep.plantillaId), mod = pl && MODULOS[pl.modulo]; if (!mod) throw new Error('Plantilla desconocida');
+  try {
+    const txt = await TABLA.descargar(ep.fuente.url);
+    const { items, faltanImagenes } = TABLA.aItems(TABLA.leerTabla(txt), mod.campos, p.recursos || []);
+    if (!items.length) throw new Error('La hoja está vacía');
+    const igual = JSON.stringify(items) === JSON.stringify(ep.contenido.items || []);
+    const enJuego = partida && partida.episodio.id === ep.id && (ep.contenido.items || []).length !== items.length;
+    Object.assign(ep.fuente, { ultima: Date.now(), error: '', filas: items.length, faltanImagenes, pendiente: false });
+    if (enJuego && !forzar) { ep.fuente.pendiente = true; ep.fuente.error = 'Cambia el número de filas y este episodio está en directo: pulsa «Actualizar ahora» cuando quieras aplicarlo (la partida empieza de nuevo).'; }
+    else if (!igual) { ep.contenido.items = items; }
+    almacen.guardar(p); if (!igual && !ep.fuente.pendiente) aplicarAPartida(p);
+    refrescarTodo(); difundir(JSON.stringify({ t: 'fuente', episodio: ep.id, items: ep.contenido.items, fuente: ep.fuente }), c => !esMovil(c) && c.rol !== 'demo');
+    return { ok: true, cambiado: !igual && !ep.fuente.pendiente, filas: items.length, faltanImagenes, pendiente: ep.fuente.pendiente };
+  } catch (e) {
+    ep.fuente.error = e.message; ep.fuente.ultima = Date.now(); almacen.guardar(p);
+    difundir(JSON.stringify({ t: 'fuente', episodio: ep.id, fuente: ep.fuente }), c => !esMovil(c) && c.rol !== 'demo');
+    throw e;
+  }
+}
+// Las hojas con «cada N segundos» se repasan solas
+const ultimaSync = new Map();
+setInterval(() => {
+  const p = almacen.proyecto; if (!p) return;
+  for (const ep of p.episodios) {
+    const f = ep.fuente; if (!f || !f.url || !(Number(f.cada) > 0)) continue;
+    const cada = Math.max(10, Number(f.cada)) * 1000; if (Date.now() - (ultimaSync.get(ep.id) || 0) < cada) continue;
+    ultimaSync.set(ep.id, Date.now()); sincronizarFuente(ep.id).catch(() => { });
+  }
+}, 5000).unref();
+
 /* --------------------------- rutas --------------------------- */
 async function rutas(req, res) {
   const u = new URL(req.url, 'http://localhost'); const ruta = decodeURIComponent(u.pathname);
   try {
+    // Por internet solo se abren el pulsador y la votación (y lo demás si se pone el PIN)
+    if (viaTunel(req) && !autorizado(req, u) && !(ruta.startsWith('/web/') || ['/api/info', '/api/pin', '/api/qr', '/pulsador', '/votar', '/favicon.ico'].includes(ruta) || (pinActual() && ['/', '/index.html', '/control', '/presentador'].includes(ruta)))) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Por internet solo están el pulsador y la votación. Para lo demás, pon un PIN en el programa.'); }
     // páginas
     if (ruta === '/' || ruta === '/index.html') return enviarArchivo(req, res, path.join(WEB, 'app.html'));
     if (ruta === '/favicon.ico') { res.writeHead(204); return res.end(); }
@@ -376,18 +432,7 @@ async function rutas(req, res) {
       p.recursos = almacen.proyecto.recursos; // los recursos solo se cambian por su API
       p.ajustes = Object.assign({}, p.ajustes, { directo: almacen.proyecto.ajustes.directo }); // el episodio en directo lo decide el servidor
       almacen.guardar(p);
-      if (partida) { // si cambia lo que se está jugando, se recarga la partida conservando el estado si es compatible
-        const ep = p.episodios.find(e => e.id === partida.episodio.id), pl = ep && p.plantillas.find(x => x.id === ep.plantillaId);
-        if (ep && pl && MODULOS[pl.modulo]) {
-          const huellaAntes = partida.huella(), estadoAntes = partida.estado;
-          partida.episodio = ep; partida.plantilla = pl; partida.reglas = reglasCon(pl.modulo, pl.reglas); partida.mod = MODULOS[pl.modulo];
-          if (partida.huella() !== huellaAntes) { // cambió la estructura: estado nuevo, se conservan entrada, diseño y rótulos
-            partida.cancelarTimers(); partida.historial = [];
-            partida.estado = partida.inicial(); partida.estado.p = estadoAntes.p; partida.estado.diseno = estadoAntes.diseno; partida.estado.rotulos = estadoAntes.rotulos;
-          }
-          partida.guardar();
-        } else { partida.cerrar(); partida = null; }
-      }
+      aplicarAPartida(p);
       refrescarTodo();
       return json(res, 200, { ok: true, cambiado: p.cambiado });
     }
@@ -417,6 +462,13 @@ async function rutas(req, res) {
     if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); cargarPartida(b.episodio); return json(res, 200, { ok: true, recuperada: !!partida.recuperada }); }
     if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
+    if (ruta === '/api/fuente/sincronizar' && M === 'POST') { const b = await leerJSON(req); try { return json(res, 200, await sincronizarFuente(b.episodio, { forzar: !!b.forzar })); } catch (e) { return json(res, 400, { error: e.message }); } }
+    if (ruta === '/api/tunel' && M === 'GET') return json(res, 200, Object.assign(tunelCtl.info(), { pin: !!pinActual() }));
+    if (ruta === '/api/tunel' && M === 'POST') {
+      if (!esLocal(req)) return json(res, 403, { error: 'El enlace por internet solo se enciende desde el ordenador del programa' });
+      const b = await leerJSON(req); if (b.encender) await tunelCtl.encender({ descargarSiFalta: !!b.descargar }); else tunelCtl.apagar();
+      return json(res, 200, Object.assign(tunelCtl.info(), { pin: !!pinActual() }));
+    }
     if (ruta === '/api/vmix/simulador' && M === 'GET') return json(res, 200, simulador.estado());
     if (ruta === '/api/vmix/simulador' && M === 'POST') {
       // Encender: arranca el simulador y apunta el proyecto a él (guardando la conexión real para volver)
@@ -464,6 +516,7 @@ function arrancar() {
       setTimeout(() => process.exit(1), 15000);
     } else console.error(e);
   });
+  tunelCtl = crearTunel({ base: BASE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { } } });
   servidor.listen(PUERTO, '0.0.0.0', () => {
     const ips = ipsLocales();
     console.log(`\n  Estudio de Concursos ${VERSION}`);
@@ -479,6 +532,7 @@ function abrirNavegador(url) {
   const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
   exec(cmd, () => {});
 }
-process.on('SIGINT', () => { if (partida) partida.cerrar(); process.exit(0); });
+process.on('exit', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } });
+process.on('SIGINT', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } if (partida) partida.cerrar(); process.exit(0); });
 if (require.main === module) arrancar();
 module.exports = { arrancar, servidor };

@@ -303,6 +303,8 @@
         <div class="tarj"><div class="fila"><label class="c crece">Nombre del episodio<input id="eN"></label><label class="c">Plantilla<select id="ePl"></select></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">${esc(d.nombre)}</h2><p class="ayuda">${esc(d.ayudaContenido || '')}</p><table class="t" id="tIt"></table>
           <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button><button id="iPeg">📋 Pegar desde hoja de cálculo</button><button id="iCsv">⇩ CSV</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
+        <div class="tarj"><h2 style="margin-top:0">Hoja enlazada <span class="ayuda" style="font-weight:400;font-size:13px">(opcional)</span></h2><p class="ayuda">Lleva el contenido en Google Sheets (o en un CSV) y el programa lo trae solo. En Google Sheets: Compartir → «Cualquier persona con el enlace» y pega aquí el enlace de la pestaña. La primera fila, con los títulos de las columnas: <b>${d.campos.map(c => esc(c.label)).join(' · ')}</b>. Las imágenes, por nombre de archivo de la biblioteca. Lo de la hoja sustituye a las filas de aquí.</p>
+          <div class="fila"><label class="c crece">Enlace de la hoja o ruta de un CSV<input id="fuU" placeholder="https://docs.google.com/spreadsheets/d/…"></label><label class="c">Actualizar<select id="fuC"><option value="0">Solo a mano</option><option value="30">Cada 30 s</option><option value="60">Cada minuto</option><option value="300">Cada 5 minutos</option></select></label><button id="fuA">⟳ Actualizar ahora</button></div><div id="fuE" class="ayuda" style="margin-top:6px"></div></div>
         <div class="col2"><div class="tarj"><h2 style="margin-top:0">Rótulos (pantalla dividida)</h2><div id="fRot"></div></div>
           <div class="tarj"><h2 style="margin-top:0">Jugadores y tiempo</h2><div id="fJug"></div><button class="peq" id="jAdd">＋ Jugador</button><label class="c" style="margin-top:12px">Segundos del cronómetro<input type="number" id="cS" min="5" max="3600"></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">Prueba</h2><div id="prev"></div></div>
@@ -310,6 +312,21 @@
     $('#leps').innerHTML = P.episodios.map(e => `<div class="it ${e.id === ep.id ? 'sel' : ''}" data-id="${e.id}">🎬 <span style="flex:1">${esc(e.nombre)}</span>${INFO.directo === e.id ? '<span class="tag vivo">VIVO</span>' : ''}</div>`).join('');
     $$('#leps .it').forEach(el => el.onclick = () => { UI.episodio = el.dataset.id; ir('contenido'); });
     $('#eN').value = ep.nombre; $('#eN').oninput = e => { ep.nombre = e.target.value; cambiado(); };
+    ep.fuente = ep.fuente || { url: '', cada: 0 };
+    const pintaFuente = () => { const f = ep.fuente; $('#fuE').innerHTML = !f.url ? '' : f.error ? `<span class="${f.pendiente ? '' : 'mal'}">${esc(f.error)}</span>` : f.ultima ? `✓ ${f.filas} fila(s) · última vez ${new Date(f.ultima).toLocaleTimeString()}${f.faltanImagenes ? ` · <span class="mal">${f.faltanImagenes} imagen(es) no están en la biblioteca</span>` : ''}` : 'Aún no se ha traído'; };
+    UI.pintaFuente = (id) => { if (id === ep.id && $('#fuE')) { pintaFuente(); if (!document.activeElement || !document.activeElement.closest('#tIt')) ir('contenido'); } };
+    $('#fuU').value = ep.fuente.url || ''; $('#fuC').value = String(ep.fuente.cada || 0); pintaFuente();
+    $('#fuU').onchange = e => { ep.fuente.url = e.target.value.trim(); ep.fuente.error = ''; cambiado(); pintaFuente(); };
+    $('#fuC').onchange = e => { ep.fuente.cada = Number(e.target.value); cambiado(); };
+    $('#fuA').onclick = async () => {
+      ep.fuente.url = $('#fuU').value.trim(); if (!ep.fuente.url) return toast('Pega primero el enlace de la hoja', true);
+      if (ep.contenido.items.length && !ep.fuente.ultima && !confirm(`Lo de la hoja sustituirá a las ${ep.contenido.items.length} filas actuales. ¿Seguir?`)) return;
+      await guardarYa(); $('#fuE').textContent = 'Trayendo la hoja…';
+      try { let r = await api('/api/fuente/sincronizar', { method: 'POST', body: { episodio: ep.id } });
+        if (r.pendiente && confirm('Este episodio está en directo y cambia el número de filas: la partida empezará de nuevo. ¿Aplicar ya?')) r = await api('/api/fuente/sincronizar', { method: 'POST', body: { episodio: ep.id, forzar: true } });
+        toast(r.cambiado ? `Contenido actualizado: ${r.filas} fila(s)` : r.pendiente ? 'Pendiente de aplicar' : 'Sin cambios'); }
+      catch (e) { toast(e.message, true); }
+    };
     $('#ePl').innerHTML = P.plantillas.filter(p => p.modulo === pl.modulo).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join(''); $('#ePl').value = pl.id;
     $('#ePl').onchange = e => { ep.plantillaId = e.target.value; cambiado(); ir('contenido'); };
     let tPrev = null; const refPrev = () => { clearTimeout(tPrev); };
@@ -493,6 +510,8 @@
         <div class="tarj"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
           <div class="fila"><label class="c crece">IP del ordenador de vMix<input id="vIp"></label><label class="c">Puerto<input id="vPu" type="number" style="width:90px"></label><button class="rosa" id="vTest">Probar</button></div>
           <div id="vRes"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Concursantes y público por internet</h2><p class="ayuda">Para concursantes que entran por vMix Call desde casa y para que vote el público con datos móviles. Crea un enlace público temporal con Cloudflare (gratis, sin cuenta). Por ese enlace <b>solo</b> se abren el pulsador personal de cada jugador y la votación; el resto pide el PIN. Los enlaces de pulsador y el QR de la votación pasan a usar la dirección de internet.</p>
+          <div class="fila"><button id="tunB"></button><span class="crece" id="tunE"></span></div></div>
         <div class="tarj"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
           <div class="fila"><button id="simB"></button><span class="ayuda crece" id="simE"></span></div><div id="simL" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
       </div></div>
@@ -532,6 +551,24 @@
       $('#simL').innerHTML = r.encendido ? (r.log.length ? '<table class="t"><tr><th>Hora</th><th>Orden</th><th>Entrada</th><th>Resultado</th></tr>' + r.log.map(l => `<tr><td>${new Date(l.hora).toLocaleTimeString()}</td><td>${esc(l.funcion)}</td><td>${esc(l.input)}</td><td class="${l.ok ? '' : 'mal'}">${esc(l.efecto)}</td></tr>`).join('') + '</table>' : '<p class="ayuda">Aún no ha llegado ninguna orden. Usa «Probar» o lanza un concurso con acciones de vMix.</p>') : '';
     };
     $('#simB').onclick = async () => { const on = $('#simB').textContent.startsWith('Usar'); await guardarYa(); await api('/api/vmix/simulador', { method: 'POST', body: { encender: on } }); await recargarProyecto(); toast(on ? 'Simulador encendido: las órdenes de vMix van a él' : 'Simulador apagado: vuelve la conexión real'); ir('salidas'); };
+    const pintaTun = async (r) => {
+      r = r || await api('/api/tunel').catch(() => null); if (!r || !$('#tunB')) return;
+      const on = r.estado === 'encendido' || r.estado === 'conectando' || r.estado === 'descargando';
+      $('#tunB').textContent = on ? 'Apagar el enlace por internet' : 'Encender el enlace por internet'; $('#tunB').className = on ? 'oro' : '';
+      $('#tunE').innerHTML = r.estado === 'encendido' ? `<b>${esc(r.url)}</b> <button class="peq" id="tunC">Copiar</button> <span class="ayuda">· votación: ${esc(r.url)}/votar</span>`
+        : r.estado === 'conectando' ? '<span class="ayuda">Conectando con Cloudflare…</span>' + (r.error ? ` <span class="mal">${esc(r.error)}</span>` : '')
+        : r.estado === 'descargando' ? '<span class="ayuda">Descargando cloudflared (unos 50 MB, solo la primera vez)…</span>'
+        : r.estado === 'error' ? `<span class="mal">${esc(r.error)}</span>` : `<span class="ayuda">Apagado${r.instalado ? '' : ' · la primera vez descargará cloudflared'}</span>`;
+      if ($('#tunC')) $('#tunC').onclick = () => navigator.clipboard.writeText(r.url).then(() => toast('Copiado'));
+      if (on && r.estado !== 'encendido') setTimeout(() => PAGINA === 'salidas' && pintaTun(), 1500);
+    };
+    $('#tunB').onclick = async () => {
+      const on = $('#tunB').textContent.startsWith('Encender');
+      if (on && !(await api('/api/info')).pinRequerido && !confirm('No hay PIN. Por internet solo funcionarán el pulsador y la votación, que es lo normal. ¿Encender?')) return;
+      pintaTun({ estado: on ? 'conectando' : 'apagado', instalado: true });
+      pintaTun(await api('/api/tunel', { method: 'POST', body: { encender: on, descargar: true } }));
+    };
+    pintaTun();
     pintaSim(); clearInterval(pintaSim.t); pintaSim.t = setInterval(pintaSim, 1000);
     pintaConex();
   };
@@ -896,6 +933,7 @@
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
+    else if (msg.t === 'fuente') { const e = P && P.episodios.find(x => x.id === msg.episodio); if (e) { if (msg.items) e.contenido.items = msg.items; e.fuente = Object.assign(e.fuente || {}, msg.fuente); if (PAGINA === 'contenido' && UI.pintaFuente) UI.pintaFuente(e.id); } }
   }, ok => { $('#conex').textContent = ok ? '● Conectado' : '● Sin conexión'; $('#conex').className = ok ? 'bien' : 'mal'; });
 
   function pedirPin() {
