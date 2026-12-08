@@ -2,3 +2,6 @@ node_modules/
 dist/
 Proyectos/
 *.log
+companion/node_modules/
+companion/pkg/
+companion/*.tgz

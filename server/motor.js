@@ -6,7 +6,7 @@ const { MODULOS, reglasCon } = require('./modulos');
 const clone = o => JSON.parse(JSON.stringify(o));
 
 class Partida {
-  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales }) {
+  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva }) {
     this.almacen = almacen; this.episodio = episodio; this.plantilla = plantilla;
     // Los jugadores pueden venir del programa (rondas encadenadas) en vez del episodio
     this.jugadores = Array.isArray(jugadores) ? jugadores : (episodio.jugadores || []);
@@ -18,7 +18,7 @@ class Partida {
     this.historial = []; this.timers = [];
     const guardada = almacen.leerJSON(almacen.rutaPartida(episodio.id));
     const huella = this.huella();
-    if (guardada && guardada.huella === huella && guardada.estado) {
+    if (!nueva && guardada && guardada.huella === huella && guardada.estado && ((guardada.estado.marcador || {}).puntos || []).length === this.jugadores.length) {
       this.estado = guardada.estado; this.historial = guardada.historial || []; this.recuperada = true;
       this.normalizar(); this.limpiarTransitorios();
     } else this.estado = this.inicial();

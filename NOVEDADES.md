@@ -1,5 +1,11 @@
 # Novedades
 
+## 1.4 (diciembre 2026) — Formatos completos
+- **Programa con rondas encadenadas** (Directo → Escaleta → «Mismos jugadores en todo el programa»): los concursantes pasan de un concurso al siguiente con sus puntos (o empezando de cero), y tras cada concurso pueden seguir solo los N mejores. Clasificación del programa y «Empezar el programa de nuevo».
+- Apuestas, comodines y desempate (de la 1.2) funcionan dentro del programa.
+- **Módulo propio de Companion** (`estudio-concursos-*.tgz`): acciones para todo (pulsadores, puntos, turno, cronómetro, escaleta, votación, comodines, apuestas y las acciones del concurso cargado), feedbacks (quién pulsó con su color, turno, cronómetro, votación, ensayo), variables (nombres, puntos, cronómetro, porcentajes de votos) y botones ya hechos.
+- El atajo `/atajo/estado` trae también jugadores, acciones disponibles, escaleta y programa.
+
 ## 1.3 (diciembre 2026) — A distancia
 - **Enlace por internet** (Salidas → «Concursantes y público por internet»): un botón crea una dirección pública temporal con Cloudflare (gratis, sin cuenta; la primera vez descarga `cloudflared`). Sirve para concursantes que entran por vMix Call desde casa y para que el público vote con datos móviles. Por esa dirección **solo** se abren el pulsador personal de cada jugador y la votación; el panel, las salidas y el contenido piden el PIN (y sin PIN no se abren).
 - Los enlaces de pulsador y el QR de la votación usan la dirección de internet cuando está encendida.

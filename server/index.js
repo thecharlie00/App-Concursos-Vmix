@@ -20,7 +20,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
@@ -67,7 +67,7 @@ function contexto(par = partida) {
   if (!par) return base;
   const def = definiciones()[par.plantilla.modulo];
   // Los jugadores pueden venir del programa (rondas encadenadas): la salida y la app los leen del episodio
-  return Object.assign(base, { plantilla: par.plantilla, episodio: Object.assign({}, par.episodio, { jugadores: par.jugadores }), reglas: par.reglas, modulo: def, enlaces: { votar: urlPublica() + '/votar', base: urlPublica() } });
+  return Object.assign(base, { plantilla: par.plantilla, episodio: Object.assign({}, par.episodio, { jugadores: par.jugadores }), reglas: par.reglas, modulo: def, programa: infoPrograma(), enlaces: { votar: urlPublica() + '/votar', base: urlPublica() } });
 }
 // Modo prueba: partidas aisladas por sesión (vista previa + botones del editor), sin guardar nada ni tocar el directo
 const almacenFalso = { leerJSON: () => null, escribirJSON() {}, rutaPartida: () => '' };
@@ -185,12 +185,51 @@ function alEventos(eventos) {
     }
   }
 }
-function cargarPartida(epId) {
+/* --------------------------- Programa: rondas encadenadas --------------------------- */
+// Con el programa activado, los mismos jugadores pasan de un concurso a otro de la escaleta llevando sus puntos,
+// y tras cada concurso pueden pasar solo los N mejores.
+const rutaPrograma = () => path.join(almacen.carpeta(), 'programa.json');
+function configPrograma() { const c = (almacen.proyecto && almacen.proyecto.ajustes.programa) || {}; return { activo: !!c.activo && Array.isArray(c.jugadores) && c.jugadores.length > 0, jugadores: c.jugadores || [], pasan: c.pasan || {}, puntos: c.puntos === 'cero' ? 'cero' : 'arrastrar' }; }
+function estadoPrograma() {
+  const c = configPrograma(); let v = almacen.actual ? almacen.leerJSON(rutaPrograma()) : null;
+  if (!v || !Array.isArray(v.activos) || v.puntos.length !== c.jugadores.length || v.activos.some(i => i >= c.jugadores.length)) v = { activos: c.jugadores.map((_, i) => i), puntos: c.jugadores.map(() => 0), rondas: [] };
+  return v;
+}
+function guardarPrograma(v) { almacen.escribirJSON(rutaPrograma(), v); }
+function reiniciarPrograma() { const c = configPrograma(); const v = { activos: c.jugadores.map((_, i) => i), puntos: c.jugadores.map(() => 0), rondas: [] }; guardarPrograma(v); return v; }
+// Al salir hacia delante de un concurso: se apuntan los puntos y se quedan los N mejores
+function cerrarRonda() {
+  const c = configPrograma(); if (!c.activo || !partida || !partida.programa) return null;
+  const v = estadoPrograma(), idx = partida.programa.indices, pts = partida.estado.marcador.puntos;
+  idx.forEach((i, k) => { v.puntos[i] = Number(pts[k]) || 0; });
+  const n = Number(c.pasan[partida.episodio.id]) || 0, antes = v.activos.slice();
+  if (n > 0 && n < v.activos.length) v.activos = v.activos.slice().sort((a, b) => v.puntos[b] - v.puntos[a] || a - b).slice(0, n).sort((a, b) => a - b);
+  v.rondas.push({ episodio: partida.episodio.id, nombre: partida.episodio.nombre, puntos: idx.map(i => v.puntos[i]), jugadores: idx.slice(), fuera: antes.filter(i => !v.activos.includes(i)) });
+  guardarPrograma(v); return v;
+}
+function infoPrograma() {
+  const c = configPrograma(); if (!c.activo) return null; const v = estadoPrograma();
+  const ult = v.rondas[v.rondas.length - 1];
+  return { jugadores: c.jugadores.map((j, i) => ({ nombre: j.nombre, color: j.color, puntos: v.puntos[i], sigue: v.activos.includes(i) })), rondas: v.rondas.length, eliminados: ult ? ult.fuera.map(i => c.jugadores[i].nombre) : [], pasan: c.pasan, modoPuntos: c.puntos };
+}
+function cargarPartida(epId, { paso } = {}) {
   const p = almacen.proyecto; const ep = p.episodios.find(e => e.id === epId); if (!ep) throw new Error('Episodio no encontrado');
   const pl = p.plantillas.find(x => x.id === ep.plantillaId); if (!pl) throw new Error('El episodio no tiene plantilla');
   if (!MODULOS[pl.modulo]) throw new Error('Módulo desconocido: ' + pl.modulo);
+  const c = configPrograma(); let extra = {};
+  if (c.activo) {
+    let v;
+    if (paso === 'primero') v = reiniciarPrograma();
+    else if (paso === 'siguiente') v = cerrarRonda() || estadoPrograma();
+    else v = estadoPrograma();
+    const indices = v.activos.slice();
+    extra = { jugadores: indices.map(i => Object.assign({}, c.jugadores[i])), puntosIniciales: c.puntos === 'cero' ? null : indices.map(i => v.puntos[i]), nueva: paso === 'siguiente' || paso === 'primero' };
+    extra.programa = { indices };
+  }
   if (partida) partida.cerrar();
-  partida = new Partida({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos });
+  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos }, extra));
+  if (extra.programa) partida.programa = extra.programa;
+  if (extra.nueva) partida.guardar();
   p.ajustes.directo = epId; almacen.guardar(p);
   refrescarTodo();
   return partida;
@@ -285,11 +324,14 @@ function importarPaquete(texto, aplicarTema) {
 
 /* --------------------------- atajos HTTP (Stream Deck / Bitfocus Companion) --------------------------- */
 // GET /atajo/<orden>/<valor>...  — pensado para botones de «Generic HTTP» en Companion o cualquier mando que haga peticiones web.
+function posEscaleta() { const p = almacen.proyecto; if (!p) return null; const es = (p.ajustes.escaleta || []).filter(id => p.episodios.some(e => e.id === id)); return { posicion: partida ? es.indexOf(partida.episodio.id) + 1 : 0, total: es.length, episodios: es.map(id => p.episodios.find(e => e.id === id).nombre) }; }
 function atajo(partes, q, res) {
   const [orden, v1, v2] = partes;
   if (orden === 'estado' || !orden) {
     const e = partida && partida.estado;
-    return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), pulsador: e.pulsador, ganador: e.pulsador.ganador >= 0 ? (partida.jugadores[e.pulsador.ganador] || {}).nombre : '', votacion: e.votacion, desempate: e.desempate, mod: e.mod } : { episodio: null });
+    return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), pulsador: e.pulsador, ganador: e.pulsador.ganador >= 0 ? (partida.jugadores[e.pulsador.ganador] || {}).nombre : '', votacion: e.votacion, desempate: e.desempate, mod: e.mod,
+      jugadores: partida.jugadores.map(j => ({ nombre: j.nombre, color: j.color })), cronoCorriendo: !!e.crono.corriendo, marcadorVisible: !!e.marcador.visible, apuestas: e.marcador.apuestas, comodines: e.marcador.comodines,
+      acciones: partida.acciones().map(b => ({ id: b.id, label: String(b.label || b.id).replace(/[▲▼◀▶✓✗⟲↺]/g, '').trim(), off: !!b.off })), escaleta: posEscaleta(), programa: infoPrograma(), version: VERSION } : { episodio: null, escaleta: posEscaleta(), version: VERSION });
   }
   if (orden === 'escaleta') {
     const esc = ((almacen.proyecto && almacen.proyecto.ajustes.escaleta) || []).filter(id => almacen.proyecto.episodios.some(e => e.id === id));
@@ -297,8 +339,9 @@ function atajo(partes, q, res) {
     const pos = partida ? esc.indexOf(partida.episodio.id) : -1;
     const dest = v1 === 'anterior' ? (pos <= 0 ? -1 : pos - 1) : v1 === 'primero' ? 0 : (pos < 0 ? 0 : pos + 1);
     if (dest < 0 || dest >= esc.length) return json(res, 409, { error: v1 === 'anterior' ? 'Ya estás en el primero' : 'Ya estás en el último' });
-    cargarPartida(esc[dest]); return json(res, 200, { ok: true, episodio: esc[dest], posicion: dest + 1, total: esc.length });
+    cargarPartida(esc[dest], { paso: v1 === 'anterior' ? 'anterior' : (dest === 0 && v1 === 'primero') ? 'primero' : 'siguiente' }); return json(res, 200, { ok: true, episodio: esc[dest], posicion: dest + 1, total: esc.length, programa: infoPrograma() });
   }
+  if (orden === 'programa') { if (v1 === 'reiniciar') { reiniciarPrograma(); if (partida) cargarPartida(partida.episodio.id, { paso: 'primero' }); refrescarTodo(); } return json(res, 200, { ok: true, programa: infoPrograma() }); }
   if (orden === 'cargar') { const ep = almacen.proyecto && almacen.proyecto.episodios.find(x => x.id === v1 || x.nombre === v1); if (!ep) return json(res, 404, { error: 'Episodio no encontrado' }); cargarPartida(ep.id); return json(res, 200, { ok: true }); }
   if (!partida) return json(res, 409, { error: 'No hay episodio en directo' });
   const e = partida.estado, alt = (val, actual) => val === 'alternar' || val === undefined ? !actual : val === 'on' || val === '1' || val === 'si';

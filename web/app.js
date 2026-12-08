@@ -515,7 +515,7 @@
         <div class="tarj"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
           <div class="fila"><button id="simB"></button><span class="ayuda crece" id="simE"></span></div><div id="simL" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
       </div></div>
-        <div class="tarj"><h2 style="margin-top:0">Stream Deck, Companion y mando MIDI</h2><p class="ayuda">Cada botón del Stream Deck puede ser una petición web. En Companion: módulo <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL. Con un mando <b>MIDI</b> (pads, teclado, APC, nanoKONTROL…) conectado a este ordenador, pulsa «Asignar» y luego el botón del mando.</p>
+        <div class="tarj"><h2 style="margin-top:0">Stream Deck, Companion y mando MIDI</h2><p class="ayuda"><b>Lo mejor con Companion:</b> el módulo propio <b>Estudio de Concursos</b> (archivo <code>estudio-concursos-*.tgz</code>, junto al programa). En Companion: Modules → <b>Import module package</b>, y añade la conexión con la IP de este ordenador y el puerto ${location.port || 8770}. Trae botones ya hechos, el color de quien pulsa, el marcador y el cronómetro en las teclas. Sin módulo, cada botón puede ser una petición web: <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL. Con un mando <b>MIDI</b> (pads, teclado, APC, nanoKONTROL…) conectado a este ordenador, pulsa «Asignar» y luego el botón del mando.</p>
           <div class="fila" style="margin-bottom:8px"><span class="ayuda crece">${LIVE.ctx && LIVE.ctx.plantilla ? 'Botones para el episodio en directo: <b>' + esc(LIVE.ctx.episodio.nombre) + '</b>' : 'Carga un episodio en Directo para ver también los botones de su concurso.'}</span><button class="peq" id="atTodo">Copiar lista</button></div>
           <p class="ayuda" id="midiEst"></p><div id="atajos" style="max-height:460px;overflow:auto"></div></div>`;
     if ($('#pinGu')) $('#pinGu').onclick = async () => { await api('/api/ajustes/pin', { method: 'POST', body: { pin: $('#pinSet').value } }); toast($('#pinSet').value.trim() ? 'PIN guardado' : 'PIN quitado'); ir('salidas'); };
@@ -855,7 +855,7 @@
 
   /* escaleta: orden de los concursos del programa */
   const escaleta = () => { P.ajustes.escaleta = (P.ajustes.escaleta || []).filter(id => P.episodios.some(e => e.id === id)); return P.ajustes.escaleta; };
-  async function pasoEscaleta(dir) { await guardarYa(); const r = await api('/atajo/escaleta/' + dir); if (r.error) toast(r.error, true); else { INFO.directo = r.episodio; toast(`Escaleta ${r.posicion} de ${r.total}`); } }
+  async function pasoEscaleta(dir) { await guardarYa(); const r = await api('/atajo/escaleta/' + dir); if (r.error) toast(r.error, true); else { INFO.directo = r.episodio; toast(`Escaleta ${r.posicion} de ${r.total}` + (r.programa && r.programa.eliminados.length && dir === 'siguiente' ? ` · Se despiden: ${r.programa.eliminados.join(', ')}` : '')); } }
   function pintaEscaleta() {
     const cab = $('#dEsc'), ed = $('#dEscEd'); if (!cab || !P) return;
     const es = escaleta(), pos = es.indexOf(INFO.directo), nom = id => (P.episodios.find(e => e.id === id) || {}).nombre || '?';
@@ -863,7 +863,7 @@
       <div class="fila crece" style="gap:4px;overflow:auto;flex-wrap:nowrap">${es.map((id, i) => `<span class="tag ${i === pos ? 'vivo' : ''}" style="padding:5px 10px;${i < pos ? 'opacity:.45' : ''}">${i + 1}. ${esc(nom(id))}</span>`).join('')}</div>
       <button class="rosa" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Re Pág">${pos < 0 ? 'Empezar ▶' : 'Siguiente ▶'}</button></div>` : '';
     if ($('#eAnt')) { $('#eAnt').onclick = () => pasoEscaleta('anterior'); $('#eSig').onclick = () => pasoEscaleta(pos < 0 ? 'primero' : 'siguiente'); }
-    if (!ed) return;
+    if (!ed || escribiendoEn(ed)) return;
     const fuera = P.episodios.filter(e => !es.includes(e.id));
     ed.innerHTML = `<h2 style="margin-top:0">Escaleta del programa</h2><p class="ayuda">El orden de los concursos de la emisión. «Siguiente» carga el próximo (también desde el Stream Deck o el mando MIDI).</p>
       ${es.map((id, i) => `<div class="fila" style="margin-bottom:4px"><b style="width:22px">${i + 1}</b><span class="crece">${esc(nom(id))}${i === pos ? ' <span class="tag vivo">EN DIRECTO</span>' : ''}</span><button class="peq" data-eu="${i}" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-ed="${i}" ${i < es.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-ex="${i}">✕</button></div>`).join('') || '<p class="ayuda">Vacía.</p>'}
@@ -872,6 +872,34 @@
     $$('[data-ed]', ed).forEach(b => b.onclick = () => { const i = +b.dataset.ed;[es[i + 1], es[i]] = [es[i], es[i + 1]]; cambiado(); pintaEscaleta(); });
     $$('[data-ex]', ed).forEach(b => b.onclick = () => { es.splice(+b.dataset.ex, 1); cambiado(); pintaEscaleta(); });
     if ($('#eAddB')) $('#eAddB').onclick = () => { es.push($('#eAdd').value); cambiado(); pintaEscaleta(); };
+    pintaPrograma(ed, es, nom);
+  }
+  /* programa: los mismos jugadores a lo largo de la escaleta, con puntos y eliminatorias */
+  function pintaPrograma(ed, es, nom) {
+    const pr = P.ajustes.programa = P.ajustes.programa || { activo: false, jugadores: [], pasan: {}, puntos: 'arrastrar' }; pr.pasan = pr.pasan || {};
+    const info = LIVE.ctx && LIVE.ctx.programa;
+    const div = document.createElement('div'); div.style.cssText = 'margin-top:14px;padding-top:12px;border-top:1px solid var(--borde)';
+    div.innerHTML = `<label class="fila" style="gap:8px"><input type="checkbox" id="prA" ${pr.activo ? 'checked' : ''}> <b>Mismos jugadores en todo el programa</b></label>
+      <p class="ayuda">Los concursantes pasan de un concurso al siguiente con sus puntos, y tras cada uno pueden seguir solo los mejores. Se usan estos jugadores en lugar de los de cada episodio.</p>
+      ${pr.activo ? `<div id="prJ"></div><button class="peq" id="prJA">＋ Jugador</button>
+      <div class="fila" style="margin:10px 0"><label class="c">Puntos al pasar de concurso<select id="prP"><option value="arrastrar">Se suman (se llevan)</option><option value="cero">Cada concurso empieza de cero</option></select></label></div>
+      <p class="ayuda" style="margin-bottom:4px">Tras cada concurso, ¿cuántos siguen? (vacío = todos)</p>
+      ${es.map((id, i) => i < es.length - 1 ? `<div class="fila" style="margin-bottom:4px"><span class="crece">${i + 1}. ${esc(nom(id))}</span><label class="fila" style="gap:6px">pasan <input type="number" min="1" style="width:70px" data-pa="${id}" value="${pr.pasan[id] || ''}"></label></div>` : '').join('')}
+      ${info ? `<div class="tarj" style="margin-top:10px;padding:10px"><b>Clasificación del programa</b>${info.jugadores.map(j => `<div class="fila" style="${j.sigue ? '' : 'opacity:.45;text-decoration:line-through'}"><span style="width:12px;height:12px;border-radius:50%;background:${esc(j.color || '#888')}"></span><span class="crece">${esc(j.nombre)}</span><b>${j.puntos}</b></div>`).join('')}
+        <button class="peq" id="prR" style="margin-top:6px">↺ Empezar el programa de nuevo</button></div>` : ''}` : ''}`;
+    ed.appendChild(div);
+    $('#prA', div).onchange = e => { pr.activo = e.target.checked; if (pr.activo && !pr.jugadores.length) { const ep = P.episodios.find(x => x.id === es[0]); pr.jugadores = clone((ep && ep.jugadores) || []).slice(0, 8); if (!pr.jugadores.length) pr.jugadores = [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }]; } cambiado(); pintaEscaleta(); };
+    if (!pr.activo) return;
+    const pintaJ = () => { $('#prJ', div).innerHTML = pr.jugadores.map((j, i) => `<div class="fila" style="margin-bottom:4px"><input type="color" value="${esc(j.color || '#ff3d63')}" data-pc="${i}"><input class="crece" value="${esc(j.nombre)}" data-pn="${i}"><input placeholder="Cámara vMix" style="width:120px" value="${esc(j.camara || '')}" data-pk="${i}"><button class="peq" data-px="${i}">🗑</button></div>`).join('');
+      $$('[data-pn]', div).forEach(x => x.oninput = () => { pr.jugadores[+x.dataset.pn].nombre = x.value; cambiado(); });
+      $$('[data-pc]', div).forEach(x => x.oninput = () => { pr.jugadores[+x.dataset.pc].color = x.value; cambiado(); });
+      $$('[data-pk]', div).forEach(x => x.oninput = () => { pr.jugadores[+x.dataset.pk].camara = x.value; cambiado(); });
+      $$('[data-px]', div).forEach(x => x.onclick = () => { pr.jugadores.splice(+x.dataset.px, 1); cambiado(); pintaJ(); }); };
+    pintaJ();
+    $('#prJA', div).onclick = () => { pr.jugadores.push({ nombre: 'Jugador ' + (pr.jugadores.length + 1), color: ['#ff3d63', '#3d6bff', '#2f9e5f', '#f5b82e'][pr.jugadores.length % 4] }); cambiado(); pintaJ(); };
+    $('#prP', div).value = pr.puntos || 'arrastrar'; $('#prP', div).onchange = e => { pr.puntos = e.target.value; cambiado(); };
+    $$('[data-pa]', div).forEach(x => x.oninput = () => { const n = parseInt(x.value); if (n > 0) pr.pasan[x.dataset.pa] = n; else delete pr.pasan[x.dataset.pa]; cambiado(); });
+    if ($('#prR', div)) $('#prR', div).onclick = async () => { if (!confirm('¿Empezar el programa de nuevo? Vuelven todos los jugadores con 0 puntos.')) return; await guardarYa(); await api('/atajo/programa/reiniciar'); toast('Programa reiniciado'); };
   }
   setInterval(() => { const t = $('#cCrT'), c = LIVE.estado && LIVE.estado.crono; if (t && c) { const s = c.corriendo ? Math.max(0, (c.finEn - LIVE_CON.ahora()) / 1000) : c.restante; t.textContent = Math.ceil(s) + ' s'; } }, 200);
   function pintaChecks() {

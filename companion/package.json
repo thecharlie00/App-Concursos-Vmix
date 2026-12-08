@@ -1,0 +1,13 @@
+{
+  "name": "estudio-concursos",
+  "version": "2.0.0",
+  "main": "main.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "description": "Bitfocus Companion module for Estudio de Concursos (game show graphics for vMix)",
+  "scripts": { "build": "companion-module-build" },
+  "dependencies": { "@companion-module/base": "~1.12.1" },
+  "devDependencies": { "@companion-module/tools": "^2.1.0" },
+  "engines": { "node": "^22.2" },
+  "repository": { "type": "git", "url": "git+https://github.com/thecharlie00/App-Concursos-Vmix.git" }
+}
