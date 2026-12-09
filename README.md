@@ -63,3 +63,7 @@ Optional PIN (`ajustes.json` → `pin`): requests that are not from localhost ne
 Docs: `docs/Manual PlatoLive 3.2.pdf` (Spanish user manual), `LEEME.txt` (quick guide), `NOVEDADES.md` (changelog).
 
 Performance check: `python3 test/rendimiento.py` (FPS and main-thread load of the output, with and without each effect).
+
+## Instalar en Windows sin avisos
+
+Con una línea en PowerShell, sin el aviso de SmartScreen: ver [instalar/LEEME.md](instalar/LEEME.md).
