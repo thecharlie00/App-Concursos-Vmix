@@ -23,12 +23,32 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.2.2';
+const VERSION = '3.2.3';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
-const DATOS = process.env.PLATOLIVE_DATOS || process.env.ESTUDIO_DATOS || path.join(BASE, 'Proyectos');
+// Carpeta de datos: junto al programa si se puede escribir ahí. Si no (Windows bloquea el Escritorio y Documentos
+// con el «acceso controlado a carpetas», o el programa está en una carpeta de solo lectura), en la carpeta de datos del usuario.
+function carpetaUsuario() {
+  const os = require('os'), h = os.homedir();
+  if (process.platform === 'win32') return path.join(process.env.LOCALAPPDATA || path.join(h, 'AppData', 'Local'), 'PlatoLive');
+  if (process.platform === 'darwin') return path.join(h, 'Library', 'Application Support', 'PlatoLive');
+  return path.join(process.env.XDG_DATA_HOME || path.join(h, '.local', 'share'), 'platolive');
+}
+function sePuedeEscribir(dir) {
+  try { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, '.prueba-escritura'); fs.writeFileSync(f, 'ok'); fs.unlinkSync(f); return true; } catch (e) { return false; }
+}
+function elegirDatos() {
+  const env = process.env.PLATOLIVE_DATOS || process.env.ESTUDIO_DATOS; if (env) return { dir: env, aviso: '' };
+  const junto = path.join(BASE, 'Proyectos'); if (sePuedeEscribir(junto)) return { dir: junto, aviso: '' };
+  const usr = path.join(carpetaUsuario(), 'Proyectos');
+  return { dir: usr, aviso: `  No se puede guardar en ${BASE} (en Windows, por la protección de carpetas como Escritorio o Documentos; o es de solo lectura).\n  Los proyectos se guardan en ${usr}.` };
+}
+const ELEGIDO = elegirDatos();
+const DATOS = ELEGIDO.dir;
+// Lo que el programa descarga (cloudflared) va junto al programa si se puede; si no, a la carpeta del usuario
+const ESCRIBIBLE = DATOS === path.join(BASE, 'Proyectos') ? BASE : path.dirname(DATOS);
 const almacen = new Almacen(DATOS);
 let partida = null;
 // Licencia: prueba de 30 días, Gratis (con marca de agua) o Pro / Estudio / Pase de evento
@@ -667,7 +687,7 @@ function escuchar(p, quedan) {
 }
 function listo() {
   servidor.on('error', e => console.error('Error del servidor:', e.message));
-  tunelCtl = crearTunel({ base: BASE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { } } });
+  tunelCtl = crearTunel({ base: ESCRIBIBLE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { } } });
   const ips = ipsLocales();
   console.log(`\n  ${PRODUCTO} ${VERSION} · ${licencia().nombre}`);
   console.log(`  Aplicación:          http://localhost:${PUERTO}/`);
@@ -675,6 +695,7 @@ function listo() {
   console.log(`  Pantalla del recinto: http://${ips[0] || 'localhost'}:${PUERTO}/recinto`);
   console.log(`  Panel remoto:        http://${ips[0] || 'localhost'}:${PUERTO}/control`);
   if (PUERTO !== 8770 && !process.env.PUERTO && !process.env.PORT) console.log(`  OJO: el puerto 8770 no estaba libre y uso el ${PUERTO}. Cambia las direcciones en vMix u OBS.`);
+  if (ELEGIDO.aviso) console.log(ELEGIDO.aviso);
   console.log(`  Proyectos en:        ${DATOS}\n  Deja esta ventana abierta mientras uses el programa.\n`);
   if (!sinNavegador()) abrirNavegador(`http://localhost:${PUERTO}/`);
 }

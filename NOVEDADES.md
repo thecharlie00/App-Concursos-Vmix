@@ -1,5 +1,8 @@
 # Novedades
 
+## 3.2.3 (diciembre 2026)
+- **Arreglado: «EPERM: operation not permitted, mkdir …\Proyectos» al abrir en Windows.** Si Windows no deja escribir junto al programa (el «acceso controlado a carpetas» protege Escritorio y Documentos), los proyectos se guardan en la carpeta de datos del usuario (`%LOCALAPPDATA%\PlatoLive\Proyectos`; en Mac, `~/Library/Application Support/PlatoLive`). La ventana del servidor dice dónde.
+
 ## 3.2.2 (diciembre 2026)
 - **Arreglado: el programa no arrancaba en Windows** («V8 rejected the bytecode cache»). Los ejecutables se compilaban desde otro sistema con código precompilado que Windows rechaza; ahora llevan el código sin precompilar y arrancan en cualquier sistema.
 
