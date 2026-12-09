@@ -1,5 +1,11 @@
 # Novedades
 
+## 3.2.1 (diciembre 2026) — arreglo de arranque en Windows
+- **Arreglado: en algunos Windows la ventana se cerraba al abrir y no salía nada en el navegador.** Si el puerto 8770 estaba ocupado o Windows lo tenía reservado (pasa con Hyper-V, WSL o Docker), el error quedaba sin tratar y el programa se quedaba sin servidor. Ahora prueba solo el siguiente puerto libre (8771, 8772…) y lo avisa; si el ocupante es otro PlatóLive abierto, abre ese.
+- Si algo impide arrancar, la ventana ya no se cierra: enseña el error, lo guarda en `PlatoLive-error.txt` junto al programa y espera a que pulses Intro.
+- El navegador se abre en Windows de una forma más fiable, y si no puede, dice qué dirección abrir.
+- Nuevo `Abrir PlatoLive (diagnostico).bat` en el zip de Windows: arranca el programa y deja la ventana abierta pase lo que pase.
+
 ## 3.2 (diciembre 2026) — marcos de cámara
 Inspirado en cómo lo resuelven vMix (capas con posición, recorte y borde), OBS (máscaras de imagen para dar forma a la cámara) y StreamYard o Riverside (formas de cámara, etiquetas de nombre y disposiciones):
 - **Formas (máscaras)**: redondeada, rectangular, pastilla, círculo, hexágono, rombo e inclinada.

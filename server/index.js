@@ -23,9 +23,9 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.2.0';
+const VERSION = '3.2.1';
 const PRODUCTO = 'PlatóLive';
-const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
+let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');
 const DATOS = process.env.PLATOLIVE_DATOS || process.env.ESTUDIO_DATOS || path.join(BASE, 'Proyectos');
@@ -151,6 +151,8 @@ function autorizado(req, u) {
 /* --------------------------- WebSocket --------------------------- */
 const servidor = http.createServer(rutas);
 const wss = new WebSocketServer({ server: servidor, path: '/ws' });
+// Los errores del servidor HTTP (puerto ocupado o reservado) se tratan en escuchar(); sin esto, ws los relanzaba sin manejar y el programa se quedaba sin servidor
+wss.on('error', () => { });
 const clientes = new Set();
 function difundir(msg, filtro) { for (const c of clientes) if (c.readyState === 1 && (!filtro || filtro(c))) c.send(msg); }
 wss.on('connection', (ws, req) => {
@@ -640,29 +642,47 @@ function arrancar() {
     const d = almacen.proyecto.ajustes.directo;
     if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
-  servidor.on('error', e => {
+  escuchar(PUERTO, 20);
+}
+const sinNavegador = () => process.argv.includes('--sin-navegador') || !!process.env.ESTUDIO_SIN_NAVEGADOR || !!process.env.PLATOLIVE_SIN_NAVEGADOR;
+// Abre el servidor en el puerto pedido. Si está ocupado por otro PlatóLive, abre ese; si está ocupado por otro programa
+// o Windows lo tiene reservado (Hyper-V y WSL reservan rangos y dan «acceso denegado»), prueba con el siguiente.
+function escuchar(p, quedan) {
+  const alFallar = async e => {
+    servidor.removeListener('listening', alEscuchar);
     if (e.code === 'EADDRINUSE') {
-      console.error(`\n  El puerto ${PUERTO} ya está en uso: seguramente el programa ya está abierto en otra ventana.\n  Abro la aplicación en el navegador. Esta ventana se cerrará en 15 segundos.\n`);
-      if (!process.argv.includes('--sin-navegador') && !process.env.ESTUDIO_SIN_NAVEGADOR && !process.env.PLATOLIVE_SIN_NAVEGADOR) abrirNavegador(`http://localhost:${PUERTO}/`);
-      setTimeout(() => process.exit(1), 15000);
-    } else console.error(e);
-  });
+      const otro = await fetch(`http://127.0.0.1:${p}/api/info`, { signal: AbortSignal.timeout(1500) }).then(r => r.json()).catch(() => null);
+      if (otro && otro.version) {
+        console.log(`\n  ${PRODUCTO} ya está abierto en el puerto ${p} (otra ventana). Abro esa en el navegador.\n  Esta ventana se cerrará sola en 10 segundos.\n`);
+        if (!sinNavegador()) abrirNavegador(`http://localhost:${p}/`);
+        setTimeout(() => process.exit(0), 10000); return;
+      }
+    }
+    if ((e.code === 'EADDRINUSE' || e.code === 'EACCES') && quedan > 0) { console.log(`  El puerto ${p} no está disponible (${e.code === 'EACCES' ? 'Windows no deja usarlo' : 'lo usa otro programa'}). Pruebo con el ${p + 1}…`); return escuchar(p + 1, quedan - 1); }
+    if (global.PLATOLIVE_FATAL) global.PLATOLIVE_FATAL(e); else { console.error(e); process.exit(1); }
+  };
+  const alEscuchar = () => { servidor.removeListener('error', alFallar); PUERTO = p; listo(); };
+  servidor.once('error', alFallar); servidor.once('listening', alEscuchar);
+  servidor.listen(p, '0.0.0.0');
+}
+function listo() {
+  servidor.on('error', e => console.error('Error del servidor:', e.message));
   tunelCtl = crearTunel({ base: BASE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { } } });
-  servidor.listen(PUERTO, '0.0.0.0', () => {
-    const ips = ipsLocales();
-    console.log(`\n  ${PRODUCTO} ${VERSION} · ${licencia().nombre}`);
-    console.log(`  Aplicación:          http://localhost:${PUERTO}/`);
-    console.log(`  Salida (vMix / OBS): http://${ips[0] || 'localhost'}:${PUERTO}/salida/principal`);
-    console.log(`  Pantalla del recinto: http://${ips[0] || 'localhost'}:${PUERTO}/recinto`);
-    console.log(`  Panel remoto:        http://${ips[0] || 'localhost'}:${PUERTO}/control`);
-    console.log(`  Proyectos en:        ${DATOS}\n  Deja esta ventana abierta mientras uses el programa.\n`);
-    if (!process.argv.includes('--sin-navegador') && !process.env.ESTUDIO_SIN_NAVEGADOR && !process.env.PLATOLIVE_SIN_NAVEGADOR) abrirNavegador(`http://localhost:${PUERTO}/`);
-  });
+  const ips = ipsLocales();
+  console.log(`\n  ${PRODUCTO} ${VERSION} · ${licencia().nombre}`);
+  console.log(`  Aplicación:          http://localhost:${PUERTO}/`);
+  console.log(`  Salida (vMix / OBS): http://${ips[0] || 'localhost'}:${PUERTO}/salida/principal`);
+  console.log(`  Pantalla del recinto: http://${ips[0] || 'localhost'}:${PUERTO}/recinto`);
+  console.log(`  Panel remoto:        http://${ips[0] || 'localhost'}:${PUERTO}/control`);
+  if (PUERTO !== 8770 && !process.env.PUERTO && !process.env.PORT) console.log(`  OJO: el puerto 8770 no estaba libre y uso el ${PUERTO}. Cambia las direcciones en vMix u OBS.`);
+  console.log(`  Proyectos en:        ${DATOS}\n  Deja esta ventana abierta mientras uses el programa.\n`);
+  if (!sinNavegador()) abrirNavegador(`http://localhost:${PUERTO}/`);
 }
 function abrirNavegador(url) {
-  const { exec } = require('child_process');
-  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
-  exec(cmd, () => {});
+  const { spawn, exec } = require('child_process');
+  const plan = () => exec(process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`, e => { if (e) console.log(`  No he podido abrir el navegador: abre tú ${url}`); });
+  if (process.platform !== 'win32') return plan();
+  try { const p = spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }); p.on('error', plan); p.unref(); } catch (e) { plan(); }
 }
 process.on('exit', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } });
 process.on('SIGINT', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } if (partida) partida.cerrar(); process.exit(0); });
