@@ -1,5 +1,8 @@
 # Novedades
 
+## 3.2.2 (diciembre 2026)
+- **Arreglado: el programa no arrancaba en Windows** («V8 rejected the bytecode cache»). Los ejecutables se compilaban desde otro sistema con código precompilado que Windows rechaza; ahora llevan el código sin precompilar y arrancan en cualquier sistema.
+
 ## 3.2.1 (diciembre 2026) — arreglo de arranque en Windows
 - **Arreglado: en algunos Windows la ventana se cerraba al abrir y no salía nada en el navegador.** Si el puerto 8770 estaba ocupado o Windows lo tenía reservado (pasa con Hyper-V, WSL o Docker), el error quedaba sin tratar y el programa se quedaba sin servidor. Ahora prueba solo el siguiente puerto libre (8771, 8772…) y lo avisa; si el ocupante es otro PlatóLive abierto, abre ese.
 - Si algo impide arrancar, la ventana ya no se cierra: enseña el error, lo guarda en `PlatoLive-error.txt` junto al programa y espera a que pulses Intro.
