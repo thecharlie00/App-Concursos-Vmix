@@ -1,13 +1,14 @@
 {
-  "name": "estudio-de-concursos",
-  "version": "2.1.0",
-  "description": "Programa local para crear y emitir concursos de TV con pulsadores, votación y galería de formatos, para vMix",
+  "name": "platolive",
+  "version": "3.0.0",
+  "description": "PlatóLive: concursos de televisión en directo para vMix, OBS y cualquier mezclador (pulsadores, votación por móvil y chat, IA, clasificación animada, galería de formatos)",
   "main": "server/index.js",
   "bin": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
     "test": "node test/motor.test.js && node test/directo.test.js && node test/fuzz.test.js && node test/integracion.js",
-    "exe": "pkg . --targets node22-win-x64 --output dist/EstudioDeConcursos.exe"
+    "exe": "pkg . --targets node22-win-x64 --output dist/PlatoLive.exe",
+    "mac": "pkg . --targets node22-macos-arm64,node22-macos-x64 --out-path dist/mac"
   },
   "pkg": {
     "assets": [

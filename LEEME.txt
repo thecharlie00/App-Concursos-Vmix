@@ -1,9 +1,10 @@
-ESTUDIO DE CONCURSOS · versión 2.1 · Guía rápida
+PLATÓLIVE · versión 3.0 · Guía rápida
+(antes «Estudio de Concursos»)
 ===================================================
 
 QUÉ ES
 Un programa que funciona en tu ordenador (sin internet) para preparar
-concursos de televisión y emitirlos en vMix:
+concursos de televisión y emitirlos en vMix, OBS o cualquier mezclador:
   · Paneles que se revelan (el «Antes o después» / ¿En qué orden pasó?)
   · Ruleta
   · Preguntas con opciones (A/B/C/D, comodín 50:50)
@@ -15,7 +16,7 @@ concursos de televisión y emitirlos en vMix:
   · Respuestas ocultas (100 personas dijeron)
 
 ARRANCAR
-1. Doble clic en EstudioDeConcursos.exe.
+1. Doble clic en PlatoLive.exe (en Mac: PlatoLive).
    Se abre una ventana negra (el servidor) y el navegador con la aplicación.
    NO cierres la ventana negra mientras lo uses.
 2. Si Windows pregunta por el firewall, pulsa «Permitir» (redes privadas)
@@ -143,8 +144,7 @@ PIN
 En «Salidas y vMix» puedes poner un PIN: las tablets y otros
 ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
 
-El manual completo con capturas está en «Manual Estudio de Concursos
-2.1.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
+El manual completo con capturas está en «Manual PlatoLive 3.0.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
 
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está
@@ -157,3 +157,19 @@ PROBLEMAS
 · Registro de errores: Proyectos/registro.log
 
 Fuentes incluidas: Pacifico, Fraunces e Inter (licencia SIL OFL).
+
+
+NOVEDADES DE LA 3.0
+  · Chat de Twitch y YouTube: el público vota escribiendo A, B, C… (Salidas → Chat en directo).
+  · Clasificación animada a pantalla completa (Directo → Clasificación y piezas).
+  · Pantalla del recinto para el público del plató: http://IP:8770/recinto
+  · Generar contenido con IA (Contenido → Generar con IA), con tu clave.
+  · Piezas propias en el editor visual: textos, logos, QR, reloj y chat en pantalla.
+  · OBS: Fuentes → Navegador con la dirección de la salida (1920×1080).
+  · Packs de la galería: Navidad, Empresa, Infantil, Deportes, Bodas.
+
+LICENCIA
+  30 días de prueba con todo. Después, edición Gratis (todo funciona, con una
+  marca de agua pequeña en la salida). Con una clave Pro (empieza por PL1-)
+  desaparece y se activan chat, IA, pantalla del recinto y piezas propias:
+  Salidas y vMix → Licencia → pega la clave → Activar. No necesita internet.

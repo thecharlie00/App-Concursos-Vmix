@@ -1,16 +1,37 @@
 {
-  "id": "estudio-concursos",
-  "name": "estudio-concursos",
-  "shortname": "Concursos",
-  "description": "Control Estudio de Concursos (game show graphics for vMix): buzzers, scores, timer, run-of-show, votes and every game action, with live feedback.",
+  "id": "platolive",
+  "name": "platolive",
+  "shortname": "PlatóLive",
+  "description": "Control PlatóLive (TV game-show graphics for vMix, OBS and any switcher): buzzers, scores, timer, run-of-show, audience and live-chat votes, animated leaderboard, custom pieces and every game action, with live feedback.",
   "version": "0.0.0",
   "license": "MIT",
   "repository": "git+https://github.com/thecharlie00/App-Concursos-Vmix.git",
   "bugs": "https://github.com/thecharlie00/App-Concursos-Vmix/issues",
-  "maintainers": [{ "name": "Carlos" }],
-  "legacyIds": [],
-  "runtime": { "type": "node22", "api": "nodejs-ipc", "apiVersion": "0.0.0", "entrypoint": "../main.js" },
-  "manufacturer": "Estudio de Concursos",
-  "products": ["Estudio de Concursos"],
-  "keywords": ["game show", "quiz", "vmix", "buzzer", "graphics"]
+  "maintainers": [
+    {
+      "name": "Carlos"
+    }
+  ],
+  "legacyIds": [
+    "estudio-concursos"
+  ],
+  "runtime": {
+    "type": "node22",
+    "api": "nodejs-ipc",
+    "apiVersion": "0.0.0",
+    "entrypoint": "../main.js"
+  },
+  "manufacturer": "PlatóLive",
+  "products": [
+    "PlatóLive"
+  ],
+  "keywords": [
+    "game show",
+    "quiz",
+    "vmix",
+    "buzzer",
+    "graphics",
+    "obs",
+    "leaderboard"
+  ]
 }

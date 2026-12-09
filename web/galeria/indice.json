@@ -1,6 +1,7 @@
 [
  {
   "id": "quiz-pulsadores",
+  "pack": "",
   "idioma": "es",
   "archivo": "quiz-pulsadores.es.concurso",
   "nombre": "Quiz con pulsadores",
@@ -23,6 +24,7 @@
  },
  {
   "id": "quiz-pulsadores",
+  "pack": "",
   "idioma": "en",
   "archivo": "quiz-pulsadores.en.concurso",
   "nombre": "Buzzer quiz",
@@ -45,6 +47,7 @@
  },
  {
   "id": "millonario",
+  "pack": "",
   "idioma": "es",
   "archivo": "millonario.es.concurso",
   "nombre": "Escalera del millón",
@@ -67,6 +70,7 @@
  },
  {
   "id": "millonario",
+  "pack": "",
   "idioma": "en",
   "archivo": "millonario.en.concurso",
   "nombre": "Million ladder",
@@ -89,6 +93,7 @@
  },
  {
   "id": "encuesta",
+  "pack": "",
   "idioma": "es",
   "archivo": "encuesta.es.concurso",
   "nombre": "100 personas dijeron",
@@ -111,6 +116,7 @@
  },
  {
   "id": "encuesta",
+  "pack": "",
   "idioma": "en",
   "archivo": "encuesta.en.concurso",
   "nombre": "Survey says",
@@ -133,6 +139,7 @@
  },
  {
   "id": "rueda",
+  "pack": "",
   "idioma": "es",
   "archivo": "rueda.es.concurso",
   "nombre": "Rueda de la suerte",
@@ -155,6 +162,7 @@
  },
  {
   "id": "rueda",
+  "pack": "",
   "idioma": "en",
   "archivo": "rueda.en.concurso",
   "nombre": "Lucky wheel",
@@ -177,6 +185,7 @@
  },
  {
   "id": "panel",
+  "pack": "",
   "idioma": "es",
   "archivo": "panel.es.concurso",
   "nombre": "Panel de letras",
@@ -199,6 +208,7 @@
  },
  {
   "id": "panel",
+  "pack": "",
   "idioma": "en",
   "archivo": "panel.en.concurso",
   "nombre": "Puzzle board",
@@ -221,6 +231,7 @@
  },
  {
   "id": "tablero",
+  "pack": "",
   "idioma": "es",
   "archivo": "tablero.es.concurso",
   "nombre": "Tablero de categorías",
@@ -243,6 +254,7 @@
  },
  {
   "id": "tablero",
+  "pack": "",
   "idioma": "en",
   "archivo": "tablero.en.concurso",
   "nombre": "Category board",
@@ -265,6 +277,7 @@
  },
  {
   "id": "rosco",
+  "pack": "",
   "idioma": "es",
   "archivo": "rosco.es.concurso",
   "nombre": "Rosco express",
@@ -287,6 +300,7 @@
  },
  {
   "id": "rosco",
+  "pack": "",
   "idioma": "en",
   "archivo": "rosco.en.concurso",
   "nombre": "Letter wheel express",
@@ -309,6 +323,7 @@
  },
  {
   "id": "masomenos",
+  "pack": "",
   "idioma": "es",
   "archivo": "masomenos.es.concurso",
   "nombre": "¿Más o menos?",
@@ -331,6 +346,7 @@
  },
  {
   "id": "masomenos",
+  "pack": "",
   "idioma": "en",
   "archivo": "masomenos.en.concurso",
   "nombre": "Higher or lower",
@@ -353,6 +369,7 @@
  },
  {
   "id": "foto",
+  "pack": "",
   "idioma": "es",
   "archivo": "foto.es.concurso",
   "nombre": "¿Qué es esto?",
@@ -375,6 +392,7 @@
  },
  {
   "id": "foto",
+  "pack": "",
   "idioma": "en",
   "archivo": "foto.en.concurso",
   "nombre": "What is it?",
@@ -396,7 +414,238 @@
   "jugadores": 2
  },
  {
+  "id": "navidad",
+  "pack": "Navidad",
+  "idioma": "es",
+  "archivo": "navidad.es.concurso",
+  "nombre": "Quiz de Navidad",
+  "descripcion": "Pack Navidad: preguntas de tradiciones navideñas con pulsadores y votación del público.",
+  "modulo": "preguntas",
+  "tema": "Navidad",
+  "colores": {
+   "neon": "#e11d48",
+   "oro": "#facc15",
+   "fondoArriba": "#03140a",
+   "fondoAbajo": "#14532d",
+   "placa": "#0a1f12",
+   "texto": "#fffbeb",
+   "tapado": "#123321",
+   "acierto": "#22c55e",
+   "fallo": "#dc2626"
+  },
+  "items": 6,
+  "jugadores": 3
+ },
+ {
+  "id": "navidad",
+  "pack": "Christmas",
+  "idioma": "en",
+  "archivo": "navidad.en.concurso",
+  "nombre": "Christmas quiz",
+  "descripcion": "Christmas pack: holiday-tradition questions with buzzers and audience vote.",
+  "modulo": "preguntas",
+  "tema": "Christmas",
+  "colores": {
+   "neon": "#e11d48",
+   "oro": "#facc15",
+   "fondoArriba": "#03140a",
+   "fondoAbajo": "#14532d",
+   "placa": "#0a1f12",
+   "texto": "#fffbeb",
+   "tapado": "#123321",
+   "acierto": "#22c55e",
+   "fallo": "#dc2626"
+  },
+  "items": 6,
+  "jugadores": 3
+ },
+ {
+  "id": "empresa",
+  "pack": "Empresa",
+  "idioma": "es",
+  "archivo": "empresa.es.concurso",
+  "nombre": "Encuesta de la oficina",
+  "descripcion": "Pack Empresa: «100 compañeros dijeron» para cenas de empresa y team building, con el líder en un rótulo.",
+  "modulo": "respuestas",
+  "tema": "Corporativo",
+  "colores": {
+   "neon": "#6366f1",
+   "oro": "#22d3ee",
+   "fondoArriba": "#0b1020",
+   "fondoAbajo": "#1e1b4b",
+   "placa": "#0f1430",
+   "texto": "#f8fafc",
+   "tapado": "#1e2250",
+   "acierto": "#10b981",
+   "fallo": "#f43f5e"
+  },
+  "items": 2,
+  "jugadores": 2
+ },
+ {
+  "id": "empresa",
+  "pack": "Corporate",
+  "idioma": "en",
+  "archivo": "empresa.en.concurso",
+  "nombre": "Office survey",
+  "descripcion": "Corporate pack: “100 colleagues said” for company parties and team building, with the leader on a caption.",
+  "modulo": "respuestas",
+  "tema": "Corporate",
+  "colores": {
+   "neon": "#6366f1",
+   "oro": "#22d3ee",
+   "fondoArriba": "#0b1020",
+   "fondoAbajo": "#1e1b4b",
+   "placa": "#0f1430",
+   "texto": "#f8fafc",
+   "tapado": "#1e2250",
+   "acierto": "#10b981",
+   "fallo": "#f43f5e"
+  },
+  "items": 2,
+  "jugadores": 2
+ },
+ {
+  "id": "infantil",
+  "pack": "Infantil",
+  "idioma": "es",
+  "archivo": "infantil.es.concurso",
+  "nombre": "¿Más o menos? para peques",
+  "descripcion": "Pack Infantil: cifras sencillas de animales para jugar en familia o en el cole.",
+  "modulo": "masomenos",
+  "tema": "Infantil",
+  "colores": {
+   "neon": "#f97316",
+   "oro": "#facc15",
+   "fondoArriba": "#0c4a6e",
+   "fondoAbajo": "#7c3aed",
+   "placa": "#1e1b4b",
+   "texto": "#ffffff",
+   "tapado": "#312e81",
+   "acierto": "#22c55e",
+   "fallo": "#ef4444"
+  },
+  "items": 6,
+  "jugadores": 2
+ },
+ {
+  "id": "infantil",
+  "pack": "Kids",
+  "idioma": "en",
+  "archivo": "infantil.en.concurso",
+  "nombre": "Higher or lower for kids",
+  "descripcion": "Kids pack: simple animal figures for families and classrooms.",
+  "modulo": "masomenos",
+  "tema": "Kids",
+  "colores": {
+   "neon": "#f97316",
+   "oro": "#facc15",
+   "fondoArriba": "#0c4a6e",
+   "fondoAbajo": "#7c3aed",
+   "placa": "#1e1b4b",
+   "texto": "#ffffff",
+   "tapado": "#312e81",
+   "acierto": "#22c55e",
+   "fallo": "#ef4444"
+  },
+  "items": 6,
+  "jugadores": 2
+ },
+ {
+  "id": "deportes",
+  "pack": "Deportes",
+  "idioma": "es",
+  "archivo": "deportes.es.concurso",
+  "nombre": "Tablero deportivo",
+  "descripcion": "Pack Deportes: fútbol, baloncesto y balonmano en un tablero de categorías para programas deportivos.",
+  "modulo": "tablero",
+  "tema": "Estadio",
+  "colores": {
+   "neon": "#16a34a",
+   "oro": "#f8fafc",
+   "fondoArriba": "#020617",
+   "fondoAbajo": "#14532d",
+   "placa": "#052e16",
+   "texto": "#f0fdf4",
+   "tapado": "#064e3b",
+   "acierto": "#22c55e",
+   "fallo": "#ef4444"
+  },
+  "items": 9,
+  "jugadores": 3
+ },
+ {
+  "id": "deportes",
+  "pack": "Sports",
+  "idioma": "en",
+  "archivo": "deportes.en.concurso",
+  "nombre": "Sports board",
+  "descripcion": "Sports pack: football, basketball and handball on a category board for sports shows.",
+  "modulo": "tablero",
+  "tema": "Stadium",
+  "colores": {
+   "neon": "#16a34a",
+   "oro": "#f8fafc",
+   "fondoArriba": "#020617",
+   "fondoAbajo": "#14532d",
+   "placa": "#052e16",
+   "texto": "#f0fdf4",
+   "tapado": "#064e3b",
+   "acierto": "#22c55e",
+   "fallo": "#ef4444"
+  },
+  "items": 9,
+  "jugadores": 3
+ },
+ {
+  "id": "boda",
+  "pack": "Bodas y fiestas",
+  "idioma": "es",
+  "archivo": "boda.es.concurso",
+  "nombre": "¿Quién es quién? (boda)",
+  "descripcion": "Pack Bodas: preguntas sobre la pareja con dos opciones; los invitados votan desde el móvil con el QR en pantalla.",
+  "modulo": "preguntas",
+  "tema": "Boda",
+  "colores": {
+   "neon": "#f9a8d4",
+   "oro": "#fcd34d",
+   "fondoArriba": "#1c1017",
+   "fondoAbajo": "#4a1d36",
+   "placa": "#241019",
+   "texto": "#fff1f5",
+   "tapado": "#3b1a2b",
+   "acierto": "#34d399",
+   "fallo": "#fb7185"
+  },
+  "items": 4,
+  "jugadores": 0
+ },
+ {
+  "id": "boda",
+  "pack": "Weddings and parties",
+  "idioma": "en",
+  "archivo": "boda.en.concurso",
+  "nombre": "Who’s who? (wedding)",
+  "descripcion": "Wedding pack: two-option questions about the couple; guests vote from their phones with the on-screen QR.",
+  "modulo": "preguntas",
+  "tema": "Wedding",
+  "colores": {
+   "neon": "#f9a8d4",
+   "oro": "#fcd34d",
+   "fondoArriba": "#1c1017",
+   "fondoAbajo": "#4a1d36",
+   "placa": "#241019",
+   "texto": "#fff1f5",
+   "tapado": "#3b1a2b",
+   "acierto": "#34d399",
+   "fallo": "#fb7185"
+  },
+  "items": 4,
+  "jugadores": 0
+ },
+ {
   "id": "orden",
+  "pack": "",
   "idioma": "es",
   "archivo": "orden.es.concurso",
   "nombre": "Antes o después",
@@ -419,6 +668,7 @@
  },
  {
   "id": "orden",
+  "pack": "",
   "idioma": "en",
   "archivo": "orden.en.concurso",
   "nombre": "Before or after",

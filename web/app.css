@@ -1,4 +1,4 @@
-/* Estudio de Concursos · interfaz de realización
+/* PlatóLive · interfaz de realización
    Paleta neutra (grafito) para no competir con el grafismo; el color se reserva para el estado:
    rojo = en el aire, verde = listo / bien, ámbar = ensayo / armado / activo, azul = acción principal. */
 :root{
@@ -186,3 +186,18 @@ body.sin-teclas button .kb{display:none}
 @media (max-width:1400px){#barra .proy{display:none}}
 @media (max-width:1250px){#barra .marca span,#bEp{display:none}.kbdbusca span{display:none}}
 @media (max-width:980px){#bSal span,#conex span,#guardado span,#bLock span{display:none}.dgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* 3.0: marca PlatóLive y edición */
+#barra .marca img{width:26px;height:26px;display:block}
+#barra .marca b{color:var(--pgm);font-weight:900}
+#barra .marca .edi{font:700 10px Inter;letter-spacing:.8px;text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid var(--lin);color:var(--tx2);font-style:normal}
+#barra .marca .edi.pro{color:#2a1300;background:var(--amb);border-color:var(--amb)}
+#barra .marca .edi:empty{display:none}
+.chatlista{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}
+.chatlista div{padding:5px 8px;border-radius:7px;background:var(--pan2)}
+.chatlista div.voto{border-left:3px solid var(--amb)}
+.chatlista .pl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-right:6px;padding:1px 5px;border-radius:4px;background:var(--pan3)}
+.chatlista .pl.twitch{background:#6441a5;color:#fff}.chatlista .pl.youtube{background:#e62117;color:#fff}
+.lic{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:var(--pan2);border:1px solid var(--lin);margin-bottom:10px}
+.lic b{font-size:18px}.lic.pro{border-color:var(--amb)}
+.ia-prev{max-height:340px;overflow:auto;margin:10px 0}

@@ -1,5 +1,5 @@
 'use strict';
-// Módulo de Bitfocus Companion para Estudio de Concursos. Habla con el programa por sus atajos HTTP (/atajo/...).
+// Módulo de Bitfocus Companion para PlatóLive. Habla con el programa por sus atajos HTTP (/atajo/...).
 const { InstanceBase, InstanceStatus, runEntrypoint, combineRgb } = require('@companion-module/base');
 
 const MAXJ = 8;
@@ -12,7 +12,7 @@ class Concursos extends InstanceBase {
   async configUpdated(config) { this.config = config; this.arrancar(); }
   getConfigFields() {
     return [
-      { type: 'static-text', id: 'info', width: 12, label: 'Estudio de Concursos', value: 'Pon la IP del ordenador donde corre el programa. El PIN solo hace falta si lo has puesto y Companion está en otro ordenador.' },
+      { type: 'static-text', id: 'info', width: 12, label: 'PlatóLive', value: 'Pon la IP del ordenador donde corre el programa. El PIN solo hace falta si lo has puesto y Companion está en otro ordenador.' },
       { type: 'textinput', id: 'host', label: 'IP', width: 6, default: '127.0.0.1' },
       { type: 'number', id: 'port', label: 'Puerto', width: 3, default: 8770, min: 1, max: 65535 },
       { type: 'textinput', id: 'pin', label: 'PIN (opcional)', width: 3, default: '' },
@@ -27,13 +27,13 @@ class Concursos extends InstanceBase {
     try { const r = await fetch(url, { signal: ctl.signal }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }
     finally { clearTimeout(t); }
   }
-  async orden(ruta) { try { await this.pedir(ruta); this.leer(); } catch (e) { this.log('warn', 'Estudio de Concursos: ' + e.message); } }
+  async orden(ruta) { try { await this.pedir(ruta); this.leer(); } catch (e) { this.log('warn', 'PlatóLive: ' + e.message); } }
   arrancar() { clearInterval(this.t); this.updateStatus(InstanceStatus.Connecting); this.leer(); this.t = setInterval(() => this.leer(), Math.max(100, Number(this.config.cada) || 250)); }
   async leer() {
     if (this.leyendo) return; this.leyendo = true;
     try {
       const e = await this.pedir('estado'); this.estado = e; if (this.estadoConex !== 'ok') { this.estadoConex = 'ok'; this.updateStatus(InstanceStatus.Ok); }
-      const firma = JSON.stringify([e.modulo, (e.acciones || []).map(a => a.id + a.label), (e.jugadores || []).map(j => j.nombre)]);
+      const firma = JSON.stringify([e.modulo, (e.acciones || []).map(a => a.id + a.label), (e.jugadores || []).map(j => j.nombre), (e.piezas || []).map(z => z.id + z.nombre)]);
       if (firma !== this.firmaDef) { this.firmaDef = firma; this.definir(); }
       this.variables(); this.checkFeedbacks();
     } catch (err) {
@@ -65,6 +65,8 @@ class Concursos extends InstanceBase {
       comodin: A('Usar comodín', [J, { type: 'textinput', id: 'n', label: 'Comodín (tal cual en la plantilla)', default: '50:50' }], o => `comodin/${o.j}/${encodeURIComponent(o.n)}`),
       apuesta: A('Apuesta', [J, { type: 'number', id: 'v', label: 'Cantidad', default: 100, min: 0, max: 1000000 }], o => `apuesta/${o.j}/${o.v}`),
       resolverApuesta: A('Resolver apuesta', [J, { type: 'dropdown', id: 'ok', label: 'Resultado', default: '1', choices: [{ id: '1', label: 'Gana' }, { id: '0', label: 'Pierde' }] }], o => `resolverApuesta/${o.j}/${o.ok}`),
+      clasificacion: A('Clasificación a pantalla completa', [{ type: 'dropdown', id: 'v', label: 'Orden', default: 'alternar', choices: [{ id: 'alternar', label: 'Poner / quitar' }, { id: 'on', label: 'Poner' }, { id: 'off', label: 'Quitar' }] }, { type: 'dropdown', id: 'modo', label: 'De', default: 'ronda', choices: [{ id: 'ronda', label: 'Esta ronda' }, { id: 'programa', label: 'Todo el programa' }] }], o => `clasificacion/${o.v}/${o.modo}`),
+      pieza: A('Pieza propia (poner / quitar)', [{ type: 'dropdown', id: 'id', label: 'Pieza', default: ((this.estado.piezas || [])[0] || {}).id || '', choices: (this.estado.piezas || []).map(z => ({ id: z.id, label: z.nombre })), allowCustom: true }, { type: 'dropdown', id: 'v', label: 'Orden', default: 'alternar', choices: [{ id: 'alternar', label: 'Poner / quitar' }, { id: 'on', label: 'Poner' }, { id: 'off', label: 'Quitar' }] }], o => `pieza/${encodeURIComponent(o.id)}/${o.v}`),
       desempate: A('Desempate', [{ type: 'dropdown', id: 'v', label: 'Orden', default: 'iniciar', choices: [{ id: 'iniciar', label: 'Iniciar (los empatados)' }, { id: 'terminar', label: 'Terminar' }] }], o => 'desempate/' + o.v),
       mod: A('Acción del concurso cargado', [{ type: 'dropdown', id: 'id', label: 'Acción', default: (accionesMod[0] || {}).id || '', choices: accionesMod, allowCustom: true }, { type: 'textinput', id: 'q', label: 'Parámetros (opcional, p. ej. i=2 o k=a)', default: '' }], o => 'mod/' + o.id + (o.q ? '?' + o.q : '')),
       libre: A('Atajo libre', [{ type: 'textinput', id: 'r', label: 'Dirección después de /atajo/', default: 'presentar' }], o => o.r)
@@ -82,6 +84,8 @@ class Concursos extends InstanceBase {
       escena: F('Escena actual', [{ type: 'dropdown', id: 'v', label: 'Escena', default: 'juego', choices: [{ id: 'juego', label: 'Concurso' }, { id: 'titulo', label: 'Solo letrero' }, { id: 'vacia', label: 'Vacía' }, { id: 'presentar', label: 'Presentación' }] }], (o, e) => e.escena === o.v, { bgcolor: ORO, color: NEGRO }),
       marcador: F('Marcador visible', [], (o, e) => e.marcadorVisible, { bgcolor: ORO, color: NEGRO }),
       accionDisponible: F('Acción del concurso disponible', [{ type: 'textinput', id: 'id', label: 'Id de la acción', default: '' }], (o, e) => (e.acciones || []).some(a => a.id === o.id && !a.off), { bgcolor: VERDE, color: BLANCO }),
+      clasificacion: F('Clasificación en pantalla', [], (o, e) => e.clasificacion && e.clasificacion.visible, { bgcolor: ORO, color: NEGRO }),
+      pieza: F('Pieza propia en pantalla', [{ type: 'textinput', id: 'id', label: 'Id de la pieza', default: '' }], (o, e) => (e.piezas || []).some(z => z.id === o.id && z.visible), { bgcolor: VERDE, color: BLANCO }),
       desempate: F('Desempate en marcha', [], (o, e) => e.desempate && e.desempate.activo),
       conectado: F('Episodio cargado', [], (o, e) => !!e.episodio, { bgcolor: VERDE, color: BLANCO })
     });

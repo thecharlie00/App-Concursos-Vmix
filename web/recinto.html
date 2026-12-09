@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PlatóLive · Pantalla del recinto</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/web/comun.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Inter,system-ui,sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:var(--texto);
+  background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--placa) 70%,var(--neon) 22%),var(--placa) 70%)}
+#stage{--neon:#ff3d63;--oro:#f5b82e;--placa:#140309;--texto:#fff1f4;--acierto:#2f9e5f;--fallo:#d62f4b}
+.cab{position:absolute;left:70px;right:70px;top:46px;display:flex;align-items:center;gap:30px}
+.cab h1{margin:0;font:900 64px Inter;letter-spacing:-1px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab small{display:block;font:700 30px Inter;color:var(--oro);letter-spacing:4px;text-transform:uppercase}
+.crono{font:900 110px Inter;font-variant-numeric:tabular-nums;min-width:260px;text-align:right;transition:color .3s}
+.crono.alerta{color:var(--fallo);animation:lat 1s infinite}@keyframes lat{50%{transform:scale(1.06)}}
+.cuerpo{position:absolute;left:70px;right:70px;top:230px;bottom:70px;display:flex;gap:60px;align-items:center}
+.vot{flex:1}.vot .p{font:800 64px Inter;line-height:1.15;margin-bottom:40px}
+.op{margin-bottom:26px}.op .t{display:flex;justify-content:space-between;font:800 44px Inter;margin-bottom:10px}.op .t b{color:var(--oro)}
+.bar{height:38px;border-radius:20px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,var(--neon),var(--oro));transition:width .7s cubic-bezier(.3,1,.4,1)}
+.op.max .bar i{background:linear-gradient(90deg,var(--acierto),#9ff0c4)}
+.qr{width:520px;text-align:center}.qr img{width:440px;height:440px;background:#fff;padding:18px;border-radius:26px}
+.qr b{display:block;font:800 40px Inter;color:var(--oro);margin-top:20px}.qr span{font:600 30px Inter;opacity:.85;word-break:break-all}
+.rank{flex:1;position:relative}
+.fila{position:absolute;left:0;right:0;display:grid;grid-template-columns:100px 1fr 200px;align-items:center;gap:26px;padding:0 30px;border-radius:24px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 32%,var(--placa)),rgba(0,0,0,.25));border:3px solid var(--c);transition:top .9s cubic-bezier(.5,1.4,.4,1)}
+.fila .po{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:var(--c);font:900 42px Inter;color:#fff}
+.fila .n{font:800 54px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fila .v{font:900 66px Inter;text-align:right;font-variant-numeric:tabular-nums}
+.fila.l{border-color:var(--oro);box-shadow:0 0 40px color-mix(in srgb,var(--oro) 60%,transparent)}.fila.l .po{background:var(--oro);color:#2a1300}
+.espera{flex:1;text-align:center}.espera h2{font:900 96px Inter;margin:0 0 20px;line-height:1.05}.espera p{font:600 40px Inter;opacity:.85;margin:0}
+.pulsa{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;padding:40px 110px;border-radius:40px;background:var(--placa);border:8px solid var(--c,var(--oro));
+  box-shadow:0 0 120px var(--c,var(--oro));text-align:center;z-index:5;transition:all .5s cubic-bezier(.3,1.5,.5,1)}
+.pulsa.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.pulsa small{display:block;font:800 40px Inter;letter-spacing:10px;text-transform:uppercase}.pulsa b{font:900 170px Inter;color:var(--c,var(--oro))}
+.chat{position:absolute;right:70px;bottom:60px;width:560px;display:flex;flex-direction:column;gap:10px}
+.chat div{padding:12px 18px;border-radius:16px;background:rgba(0,0,0,.45);font:600 26px Inter;animation:ent .4s both}.chat b{color:var(--oro);margin-right:8px}
+@keyframes ent{from{opacity:0;transform:translateX(40px)}}
+.pro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 44px Inter}.pro small{display:block;font:500 30px Inter;opacity:.7;margin-top:16px}
+#con{position:absolute;right:20px;top:12px;font:600 22px Inter;color:var(--fallo);display:none}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="/web/comun.js"></script>
+<script>window.I18N_SOLO_T = true;</script><script src="/web/i18n-en.js"></script><script src="/web/i18n.js"></script>
+<script src="/web/recinto.js"></script>
+</body>
+</html>

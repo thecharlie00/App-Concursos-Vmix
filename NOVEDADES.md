@@ -1,5 +1,20 @@
 # Novedades
 
+## 3.0 (diciembre 2026) — PlatóLive
+**Estudio de Concursos pasa a llamarse PlatóLive** y deja de ser solo para vMix.
+- **Chat en directo de Twitch y YouTube** (Salidas → «Chat en directo»): el público vota escribiendo A, B, C… o 1, 2, 3 en el chat mientras la votación está abierta; cada persona cuenta una vez, igual que en el móvil. Panel «Chat en directo» en Directo con los mensajes y los votos marcados. Twitch sin cuenta; YouTube con una clave gratuita de la API de YouTube Data v3.
+- **Clasificación animada a pantalla completa** (Directo → «Clasificación y piezas», paleta Ctrl+K o Companion): entra de último a primero, el líder brilla en oro y las filas se recolocan solas si cambian los puntos. También la del programa entero cuando hay rondas encadenadas.
+- **Pantalla del recinto** (`/recinto`): una salida aparte para la pantalla grande del plató o la sala, con letra enorme, QR para votar siempre a mano, la votación en directo, quién ha pulsado, el marcador y el cronómetro.
+- **Generador con IA** (Contenido → «Generar con IA»): a partir de un tema o de un texto pegado escribe preguntas, paneles, rosco, tablero… en el formato del concurso. Enseña lo generado para elegir qué filas añadir. Usa tu propia clave de Anthropic u OpenAI (Salidas → «Inteligencia artificial»).
+- **Piezas propias en el editor visual**: textos que se rellenan solos ({episodio}, {lider}, {puntos_lider}, {votos}, {hora}, {web}), imágenes o logos, QR para votar, reloj y el chat en pantalla. Se arrastran como las demás y se encienden y apagan en directo, desde la paleta o desde Companion (`/atajo/pieza/<id>`).
+- **OBS, Wirecast y mezcladores por hardware**: instrucciones en Salidas; la salida funciona como fuente Navegador de OBS (con `/salida/capa` transparente).
+- **Packs de formatos** en la galería (filtro «Packs»): Navidad, Empresa, Infantil, Deportes y Bodas y fiestas, en español y en inglés. La galería pasa a 15 formatos.
+- **Ediciones**: 30 días de prueba con todo; después, **Gratis** (todo funciona, con una marca de agua discreta en la salida) o **Pro / Estudio / Pase de evento** con una clave que se comprueba sin internet (Salidas → «Licencia»). Chat, IA, pantalla del recinto y piezas propias son Pro.
+- **Companion**: el módulo pasa a llamarse `platolive` (los botones de `estudio-concursos` siguen valiendo) y añade clasificación y piezas propias con sus feedbacks.
+- **Versión para Mac** (`npm run mac`).
+- Arreglado: el color de cada jugador en el cartel de «Pulsa» se veía mezclado con magenta.
+- Pruebas: nueva prueba de integración 3.0 (licencias, votos desde un Twitch de mentira, IA de mentira, clasificación, piezas y recinto).
+
 ## 2.1 (diciembre 2026) — Interfaz profesional
 - **Nuevo aspecto**: colores neutros (grafito) que no compiten con el grafismo; el color se reserva para el estado, como en un control de realización: rojo = en el aire, ámbar = ensayo o activo, verde = listo, azul = acción principal. Iconos de línea en lugar de emojis.
 - **Barra de estado** siempre visible: tally EN DIRECTO / ENSAYO / SIN EMISIÓN, episodio en el aire, salidas de vMix y móviles conectados, guardado y hora.

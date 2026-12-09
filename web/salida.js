@@ -1,4 +1,4 @@
-/* Estudio de Concursos — salida para vMix (entrada Web Browser). */
+/* PlatóLive — salida para vMix, OBS o cualquier mezclador (entrada de navegador / Browser Source). */
 (function () {
   'use strict';
   const { esc } = EC;
@@ -688,10 +688,11 @@
   /* ---------------- ajustes de posición y escala (por plantilla y diseño) ---------------- */
   const NOMBRES_AJ = { letrero: 'Letrero', zona: 'Concurso', marcador: 'Marcador', crono: 'Cronómetro' };
   const ZS = { letrero: 3, zona: 2, marcador: 5, crono: 5 };
+  const nombreAj = k => k.startsWith('pz:') ? ((piezasDef().find(p => 'pz:' + p.id === k) || {}).nombre || TX('Pieza')) : TX(NOMBRES_AJ[k]);
   function ajusteDe(k) { const a = (((CTX.plantilla || {}).escena || {}).ajustes || {})[curL] || {}; return Object.assign({ dx: 0, dy: 0, s: 1 }, a[k]); }
   function envolver(el, k, caja) {
     if (!el) return null;
-    const w = document.createElement('div'); w.className = 'ajw'; w.dataset.k = k; w.style.zIndex = ZS[k];
+    const w = document.createElement('div'); w.className = 'ajw'; w.dataset.k = k; w.style.zIndex = ZS[k] || 6;
     el.parentNode.insertBefore(w, el); w.appendChild(el);
     w._caja = caja || (() => { const sb = stage.getBoundingClientRect(), kk = sb.width / W, r = el.getBoundingClientRect(); return { x: (r.left - sb.left) / kk, y: (r.top - sb.top) / kk, w: r.width / kk, h: r.height / kk }; });
     w._aj = ajusteDe(k); pintarAjuste(w); return w;
@@ -707,7 +708,7 @@
       const c = w._c; if (!c || !c.w) return;
       const h = document.createElement('div'); h.className = 'ajh';
       Object.assign(h.style, { left: c.x + 'px', top: c.y + 'px', width: c.w + 'px', height: c.h + 'px' });
-      h.innerHTML = `<b>${esc(TX(NOMBRES_AJ[w.dataset.k]))}</b><i class="esq"></i>`; w.appendChild(h); if (w.dataset.k === ajSel) h.classList.add('sel');
+      h.innerHTML = `<b>${esc(nombreAj(w.dataset.k))}</b><i class="esq"></i>`; w.appendChild(h); if (w.dataset.k === ajSel) h.classList.add('sel');
       h.onpointerdown = ev => {
         ev.preventDefault(); h.setPointerCapture(ev.pointerId); seleccionar(w.dataset.k); parent.postMessage({ t: 'sel', k: w.dataset.k }, '*');
         const k = stage.getBoundingClientRect().width / W, a0 = Object.assign({}, w._aj), x0 = ev.clientX, y0 = ev.clientY, esc = ev.target.classList.contains('esq');
@@ -770,6 +771,78 @@
     votEl.querySelectorAll('.vo').forEach(o => { const i = +o.dataset.i, n = V.votos[i] || 0, pct = Math.round(100 * n / tot); o.querySelector('b').textContent = V.total ? pct + '%' : ''; o.querySelector('i').style.width = (V.total ? pct : 0) + '%'; o.classList.toggle('max', !V.abierta && V.total > 0 && n === max); });
   }
 
+  /* ---------------- clasificación animada ---------------- */
+  // Filas colocadas por puesto; al cambiar los puntos se recolocan deslizando (como en las galas de TV)
+  let clasEl = null, clasSig = '';
+  function filasClasificacion(st) {
+    const js = CTX.episodio.jugadores || [], pts = st.marcador.puntos || [];
+    let filas = js.map((j, i) => ({ k: 'j' + i, nombre: j.nombre || TX('Jugador ' + (i + 1)), color: j.color || CTX.tema.colores.neon, puntos: Number(pts[i]) || 0, sigue: true }));
+    if (st.clasificacion.modo === 'programa' && CTX.programa) {
+      filas = CTX.programa.jugadores.map((j, i) => { const vivo = filas.find(f => f.nombre === j.nombre); return { k: 'p' + i, nombre: j.nombre, color: j.color || CTX.tema.colores.neon, puntos: vivo ? Math.max(vivo.puntos, Number(j.puntos) || 0) : Number(j.puntos) || 0, sigue: j.sigue }; });
+    }
+    return filas.sort((a, b) => b.puntos - a.puntos || (b.sigue - a.sigue));
+  }
+  function actualizarClasificacion(st, anim) {
+    if (!clasEl) return; const C = st.clasificacion || {}; const ver = !!C.visible && (CTX.episodio.jugadores || []).length > 0;
+    clasEl.classList.toggle('on', ver); if (!ver) { clasSig = ''; return; }
+    const filas = filasClasificacion(st), alto = Math.min(110, Math.floor(700 / Math.max(1, filas.length))), max = Math.max(1, ...filas.map(f => f.puntos));
+    const sig = C.modo + '|' + filas.map(f => f.k).sort().join(',');
+    if (sig !== clasSig) {
+      clasSig = sig;
+      clasEl.innerHTML = `<div class="cl-t">${bigText(TX(C.modo === 'programa' ? 'Clasificación del programa' : 'Clasificación'))}</div><div class="cl-l" style="height:${filas.length * alto}px"></div>`;
+      const lista = clasEl.querySelector('.cl-l');
+      filas.slice().reverse().forEach((f, k) => { // de último a primero, como en las galas
+        const el = document.createElement('div'); el.className = 'cl-f'; el.dataset.k = f.k; el.style.height = (alto - 12) + 'px'; el.style.setProperty('--c', f.color); el.style.animationDelay = (anim ? k * 0.22 : 0) + 's';
+        el.innerHTML = `<b class="cl-p"></b><span class="cl-n">${esc(f.nombre)}</span><span class="cl-b"><i></i></span><span class="cl-v"></span>`;
+        lista.appendChild(el);
+      });
+      if (anim) { tocar('presentar'); fx(() => { sparkle(world, 560, 160, 800, 140, 14); }, filas.length * 220 + 300); }
+    }
+    filas.forEach((f, pos) => {
+      const el = clasEl.querySelector(`[data-k="${f.k}"]`); if (!el) return;
+      el.style.top = (pos * alto) + 'px'; el.classList.toggle('lider', pos === 0 && f.puntos > 0); el.classList.toggle('fuera', !f.sigue);
+      el.querySelector('.cl-p').textContent = pos + 1; el.querySelector('.cl-b i').style.width = Math.max(2, 100 * f.puntos / max) + '%';
+      const v = el.querySelector('.cl-v'); if (v.dataset.v !== String(f.puntos)) { v.dataset.v = f.puntos; v.innerHTML = bigText(String(Math.round(f.puntos * 100) / 100)); }
+    });
+  }
+
+  /* ---------------- piezas propias (texto, imagen, QR, reloj, chat) ---------------- */
+  const piezasDef = () => (CTX && CTX.licencia && CTX.licencia.piezas && (((CTX.plantilla || {}).escena || {}).piezas)) || [];
+  let piezaEls = {}, chatLista = [], relojT = null;
+  function textoPieza(t, st) {
+    const js = CTX.episodio.jugadores || [], pts = (st && st.marcador.puntos) || [], mx = pts.length ? Math.max(...pts) : 0, i = mx > 0 && pts.filter(x => x === mx).length === 1 ? pts.indexOf(mx) : -1; // líder solo si va solo en cabeza
+    return String(t || '').replace(/\{(\w+)\}/g, (m, k) => ({ episodio: CTX.episodio.nombre, proyecto: CTX.proyecto.nombre, lider: i >= 0 && js[i] ? js[i].nombre : '', puntos_lider: i >= 0 ? pts[i] : '', votos: st ? st.votacion.total : 0,
+      hora: new Date().toTimeString().slice(0, 5), web: ((CTX.enlaces || {}).votar || '').replace(/^https?:\/\//, '') }[k] ?? m));
+  }
+  function construirPiezas() {
+    piezaEls = {}; clearInterval(relojT);
+    piezasDef().forEach(pz => {
+      const el = document.createElement('div'); el.className = 'pieza pz-' + (pz.tipo || 'texto'); el.dataset.id = pz.id;
+      Object.assign(el.style, { left: (Number(pz.x) || 0) + 'px', top: (Number(pz.y) || 0) + 'px', fontSize: (Number(pz.tam) || 48) + 'px' });
+      el.style.setProperty('--c', pz.color || CTX.tema.colores.texto); el.style.setProperty('--f', pz.fondo || 'transparent');
+      if (pz.ancho) el.style.width = Number(pz.ancho) + 'px';
+      if (pz.tipo === 'imagen') el.innerHTML = recursoUrl(pz.imagen) ? `<img src="${recursoUrl(pz.imagen)}" style="width:${Number(pz.ancho) || 400}px">` : `<div class="pz-vacia">${esc(TX('Imagen'))}</div>`;
+      else if (pz.tipo === 'qr') { const url = pz.texto || (CTX.enlaces || {}).votar || ''; el.innerHTML = `<img src="/api/qr?texto=${encodeURIComponent(url)}" style="width:${Number(pz.ancho) || 220}px;background:#fff;padding:10px;border-radius:14px">${pz.pie ? `<div class="pz-pie">${esc(textoPieza(pz.pie))}</div>` : ''}`; }
+      else if (pz.tipo === 'chat') el.innerHTML = '<div class="pz-chat"></div>';
+      else el.innerHTML = '<span class="pz-t"></span>';
+      world.appendChild(el); piezaEls[pz.id] = el; envolver(el, 'pz:' + pz.id);
+    });
+    if (piezasDef().some(p => p.tipo === 'reloj' || /\{hora\}/.test(p.texto || ''))) relojT = setInterval(() => ST && actualizarPiezas(ST), 1000);
+    pintarChat();
+  }
+  function actualizarPiezas(st) {
+    piezasDef().forEach(pz => {
+      const el = piezaEls[pz.id]; if (!el) return;
+      const vis = st.piezas && pz.id in st.piezas ? !!st.piezas[pz.id] : pz.visible !== false;
+      el.classList.toggle('oculto-x', !vis && !EDITAR);
+      const t = el.querySelector('.pz-t'); if (t) { const txt = pz.tipo === 'reloj' ? new Date().toTimeString().slice(0, pz.segundos ? 8 : 5) : textoPieza(pz.texto, st); if (t.dataset.t !== txt) { t.dataset.t = txt; t.textContent = txt; } }
+    });
+  }
+  function pintarChat() {
+    const n = Math.max(1, Math.min(12, 6));
+    $$('.pz-chat', world).forEach(c => { c.innerHTML = chatLista.slice(-n).map(m => `<div class="pz-m${m.voto >= 0 ? ' voto' : ''}"><b style="color:${esc(m.color || CTX.tema.colores.oro)}">${esc(m.nombre)}</b> ${esc(m.texto)}</div>`).join(''); });
+  }
+
   /* ---------------- construcción y aplicación ---------------- */
   let zonaEl = null;
   function construir() {
@@ -779,7 +852,7 @@
     if (!CTX || !CTX.tema) return;
     world.classList.toggle('sin-bombillas', !efecto('bombillas'));
     world.classList.toggle('perf', !!CTX.tema.rendimiento);
-    if (!CTX.plantilla || !ST) { construirFondo([]); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'Estudio de Concursos')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
+    if (!CTX.plantilla || !ST) { construirFondo([]); marcaAgua(); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'PlatóLive')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
     const L = curL;
     const rects = L === 'dividido' ? ventanas() : [];
     const holes = rects.filter(r => !(r.foto && recursoUrl(r.foto)));
@@ -793,11 +866,16 @@
     construirMarcador(); construirCrono(L);
     const rg = region(L);
     envolver(mq, 'letrero'); envolver(zonaEl, 'zona', () => rg); envolver(marcEl, 'marcador'); envolver(cronoEl, 'crono');
+    construirPiezas();
     asasEdicion();
     const fp = document.createElement('div'); fp.className = 'fpaviso'; world.appendChild(fp);
     construirExtras();
+    clasEl = document.createElement('div'); clasEl.className = 'clasificacion'; world.appendChild(clasEl); clasSig = '';
+    marcaAgua();
     primero = true;
   }
+  // Edición Gratis: marca de agua discreta en la salida
+  function marcaAgua() { if (CTX && CTX.licencia && CTX.licencia.marca) world.insertAdjacentHTML('beforeend', '<div class="marca-agua">PlatóLive <b>Free</b></div>'); }
   function presentar() {
     timers.forEach(clearTimeout); timers = [];
     world.classList.remove('entr'); reflow(world); world.classList.add('entr');
@@ -821,7 +899,7 @@
     world.classList.toggle('esc-portada', st.escena === 'portada'); world.classList.toggle('esc-vacia', st.escena === 'vacia');
     if (anim && ev.some(e => e.tipo === 'escena')) tocar('escena');
     if (R) R.apply(st, ev || [], anim);
-    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st);
+    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st); actualizarClasificacion(st, anim); actualizarPiezas(st);
     if (anim) ev.forEach(e => {
       if (e.tipo === 'puntos') tocar('puntos');
       if (e.tipo === 'tiempoAviso') tocar('tiempoAviso');
@@ -832,6 +910,8 @@
       if (e.tipo === 'desempate') { tocar('desempate'); bannerTexto(TX('¡Desempate!')); }
       if (['apuesta', 'apuestaGanada', 'apuestaPerdida', 'comodin', 'votacionAbierta', 'votacionCerrada', 'turno', 'desempateFin'].includes(e.tipo)) tocar(e.tipo);
       if (e.tipo === 'apuestaGanada') { confetti(); } if (e.tipo === 'apuestaPerdida') shake();
+      if (e.tipo === 'clasificacionEntra') fx(confetti, (filasClasificacion(st).length * 220) + 400);
+      if (e.tipo === 'piezaEntra' || e.tipo === 'piezaSale') tocar(e.tipo === 'piezaEntra' ? 'rotuloEntra' : 'rotuloSale');
     });
     if (lastP === null) lastP = st.p; else if (st.p > lastP) { lastP = st.p; presentar(); }
   }
@@ -849,6 +929,9 @@
       pend = null; curL = m.estado && m.estado.diseno === 'dividido' ? 'dividido' : 'completo'; ST = m.estado; lastP = null;
       try { construir(); if (m.estado) aplicar(m.estado, []); } catch (e) { console.error('Error al construir la salida', e); }
       CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA } });
+    } else if (m.t === 'chat') {
+      if (CTX && CTX.chat && CTX.chat.pantalla === false) return;
+      chatLista.push(m.m); if (chatLista.length > 30) chatLista.shift(); pintarChat();
     } else if (m.t === 'estado') {
       if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
       try { aplicar(m.estado, m.eventos || []); }

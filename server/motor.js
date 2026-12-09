@@ -29,6 +29,8 @@ class Partida {
     S.pulsador = Object.assign({ armado: false, excluidos: [], orden: [], ganador: -1 }, S.pulsador);
     S.votacion = Object.assign({ id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 }, S.votacion);
     S.desempate = Object.assign({ activo: false, jugadores: [] }, S.desempate);
+    S.clasificacion = Object.assign({ visible: false, modo: 'ronda' }, S.clasificacion);
+    S.piezas = Object.assign({}, S.piezas);
     const m = S.marcador;
     while (m.puntos.length < n) m.puntos.push(0);
     m.apuestas = Array.from({ length: n }, (_, j) => (m.apuestas || [])[j] ?? null);
@@ -47,6 +49,8 @@ class Partida {
       pulsador: { armado: false, excluidos: [], orden: [], ganador: -1 },
       votacion: { id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 },
       desempate: { activo: false, jugadores: [] },
+      clasificacion: { visible: false, modo: 'ronda' },
+      piezas: {}, // piezas propias de la plantilla encendidas o apagadas en directo (id -> visible)
       crono: { visible: !!(this.plantilla.escena || {}).mostrarCrono, total: Number((ep.crono || {}).segundos) || 60, restante: Number((ep.crono || {}).segundos) || 60, corriendo: false, finEn: 0 },
       rotulos: {
         invitado: { visible: true, nombre: (rot.invitado || {}).nombre || '', detalle: (rot.invitado || {}).detalle || '' },
@@ -66,6 +70,7 @@ class Partida {
   guardar() {
     try { this.almacen.escribirJSON(this.almacen.rutaPartida(this.episodio.id), { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: Date.now() }); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
   }
+  piezaVisible(id) { const S = this.estado; if (S.piezas && id in S.piezas) return !!S.piezas[id]; const pz = ((this.plantilla.escena || {}).piezas || []).find(x => x.id === id); return !pz || pz.visible !== false; }
   acciones() { return this.mod.acciones(this.estado.mod, this.episodio.contenido || {}, this.reglas); }
 
   // Nunca deja que una acción rara tumbe el directo: si algo falla, el estado vuelve a como estaba
@@ -111,6 +116,14 @@ class Partida {
         break;
       }
       case 'votacion': this.votacion(acc, eventos); break;
+      // Clasificación animada a pantalla completa (de esta ronda o del programa entero)
+      case 'clasificacion': {
+        const C = S.clasificacion, v = acc.v === undefined ? !C.visible : !!acc.v;
+        if (['ronda', 'programa'].includes(acc.modo)) C.modo = acc.modo;
+        if (v !== C.visible) { C.visible = v; eventos.push({ tipo: v ? 'clasificacionEntra' : 'clasificacionSale' }); }
+        break;
+      }
+      case 'pieza': { const id = String(acc.id || ''); if (!id) break; const antes = this.piezaVisible(id), v = acc.v === undefined ? !antes : !!acc.v; S.piezas[id] = v; if (v !== antes) eventos.push({ tipo: v ? 'piezaEntra' : 'piezaSale', id }); break; }
       case 'desempate': {
         const m = S.marcador;
         if (acc.a === 'terminar') { if (S.desempate.activo) { S.desempate = { activo: false, jugadores: [] }; eventos.push({ tipo: 'desempateFin' }); } break; }
@@ -129,8 +142,8 @@ class Partida {
       }
       case 'reiniciar': {
         this.cancelarTimers();
-        const p = S.p, dis = S.diseno, rot = S.rotulos;
-        this.estado = this.inicial(); this.estado.p = p; this.estado.diseno = dis; this.estado.rotulos = rot;
+        const p = S.p, dis = S.diseno, rot = S.rotulos, pz = S.piezas;
+        this.estado = this.inicial(); this.estado.p = p; this.estado.diseno = dis; this.estado.rotulos = rot; this.estado.piezas = pz;
         break;
       }
       case 'deshacer': {
