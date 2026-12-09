@@ -8,7 +8,7 @@
  */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const NOMBRE = '¿En qué orden pasó?';
 const APP = path.join(__dirname, 'app');                       // archivos de la app (dentro del ejecutable)
 const BASE = process.pkg ? path.dirname(process.execPath) : __dirname;
@@ -25,6 +25,12 @@ let DATOS = process.env.CONCURSO_DATOS || path.join(BASE, 'Concurso');
 let avisoDatos = '';
 if (!process.env.CONCURSO_DATOS && !sePuedeEscribir(DATOS)) { const otra = path.join(carpetaUsuario(), 'Concurso'); avisoDatos = `  No se puede guardar en ${BASE} (en Windows, por la protección de carpetas como Escritorio o Documentos).\n  El concurso se guarda en ${otra}.`; DATOS = otra; fs.mkdirSync(DATOS, { recursive: true }); }
 const FOTOS = path.join(DATOS, 'fotos');
+// Sin «red local» solo escucha en este ordenador: Windows no enseña el aviso del firewall (vale con vMix/OBS en el mismo PC).
+const AJ = path.join(DATOS, 'ajustes.json');
+let ajustes = {}; try { ajustes = JSON.parse(fs.readFileSync(AJ, 'utf8')); } catch (e) { }
+const guardarAjustes = () => { try { fs.writeFileSync(AJ, JSON.stringify(ajustes, null, 2)); } catch (e) { } };
+const enRed = () => !!(ajustes.red || process.argv.includes('--red') || process.env.CONCURSO_RED);
+const HOST = () => enRed() ? '0.0.0.0' : '127.0.0.1';
 // Primera vez: copia el config.js y las fotos de ejemplo a la carpeta de datos, para poder cambiarlos
 try {
   if (!fs.existsSync(path.join(DATOS, 'config.js'))) {
@@ -61,7 +67,7 @@ const servidor = http.createServer(async (req, res) => {
     if (ruta === '/config.js') return enviar(res, path.join(DATOS, 'config.js'));
     if (ruta.startsWith('/fotos/')) { const f = dentro(FOTOS, ruta.slice(7)); return f && fs.existsSync(f) ? enviar(res, f) : enviar(res, dentro(path.join(APP, 'fotos'), ruta.slice(7)) || ''); }
     if (ruta === '/GUIA_TECNICO.pdf' || ruta === '/LICENCIAS_FUENTES.txt') return enviar(res, path.join(APP, ruta.slice(1)));
-    if (ruta === '/api/info') return json(res, 200, { app: NOMBRE, version: VERSION, ips: ips(), puerto: PUERTO, pantallas: pantallas(), datos: DATOS });
+    if (ruta === '/api/info') return json(res, 200, { app: NOMBRE, version: VERSION, red: enRed(), ips: enRed() ? ips() : [], puerto: PUERTO, pantallas: pantallas(), datos: DATOS });
     if (ruta === '/api/eventos') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       const c = { res, rol: u.searchParams.get('rol') || 'otro' }; clientes.add(c);
@@ -69,6 +75,11 @@ const servidor = http.createServer(async (req, res) => {
       emitir('pantallas', pantallas());
       req.on('close', () => { clientes.delete(c); emitir('pantallas', pantallas()); });
       return;
+    }
+    if (ruta === '/api/red' && M === 'POST') {
+      if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return json(res, 403, { error: 'Solo desde el ordenador del programa' });
+      const b = JSON.parse(await leer(req, 1e4) || '{}'); json(res, 200, { ok: true, red: !!b.red });
+      return setTimeout(() => cambiarRed(!!b.red), 150);
     }
     if (ruta === '/api/estado' && M === 'GET') return json(res, 200, { estado });
     if (ruta === '/api/estado' && M === 'POST') { const b = JSON.parse(await leer(req, 1e6) || '{}'); estado = String(b.estado || ''); emitir('estado', estado); return json(res, 200, { ok: true, pantallas: pantallas() }); }
@@ -107,17 +118,26 @@ function escuchar(p, quedan) {
   const alEscuchar = () => {
     servidor.removeListener('error', alFallar); PUERTO = p;
     servidor.on('error', e => console.error('Error del servidor:', e.message));
-    const ip = ips()[0] || 'localhost';
+    const ip = (enRed() && ips()[0]) || 'localhost';
     console.log(`\n  ${NOMBRE} ${VERSION}`);
     console.log(`  Menú:                 http://localhost:${p}/`);
     console.log(`  Pantalla para vMix:   http://${ip}:${p}/?modo=pantalla`);
     console.log(`  Control (otro PC):    http://${ip}:${p}/?modo=control`);
+    if (!enRed()) console.log('  Solo en este ordenador (vMix u OBS en este mismo PC). Para usarlo desde otro PC: botón «Red local» del menú.');
     if (avisoDatos) console.log(avisoDatos);
     console.log(`  Fotos y config.js en: ${DATOS}\n  Deja esta ventana abierta mientras uses el concurso.\n`);
     if (!sinNavegador()) abrirNavegador(`http://localhost:${p}/`);
   };
   servidor.once('error', alFallar); servidor.once('listening', alEscuchar);
-  servidor.listen(p, '0.0.0.0');
+  servidor.listen(p, HOST());
+}
+function cambiarRed(red) {
+  ajustes.red = !!red; guardarAjustes();
+  servidor.close(); try { servidor.closeIdleConnections(); } catch (e) { }
+  for (const c of clientes) { try { c.res.end(); } catch (e) { } }   // las pantallas se reconectan solas
+  const ok = () => { servidor.removeListener('error', ko); console.log(enRed() ? `  Red local activada: http://${ips()[0] || 'localhost'}:${PUERTO}/?modo=pantalla` : '  Red local desactivada: solo este ordenador.'); };
+  const ko = e => { servidor.removeListener('listening', ok); console.error('  No se ha podido abrir a la red:', e.message); ajustes.red = false; guardarAjustes(); servidor.listen(PUERTO, '127.0.0.1'); };
+  servidor.once('listening', ok); servidor.once('error', ko); servidor.listen(PUERTO, HOST());
 }
 function arrancar() {
   process.on('uncaughtException', e => console.error('Error inesperado (el programa sigue funcionando):', e));

@@ -29,7 +29,7 @@ function crearTunel({ base, puerto, alCambiar }) {
     try { if (!bin) { if (!descargarSiFalta) { T.estado = 'falta'; cambia(); return T; } bin = await descargar(); } }
     catch (e) { T.estado = 'error'; T.error = e.message; cambia(); return T; }
     T.estado = 'conectando'; cambia();
-    const p = spawn(bin, ['tunnel', '--no-autoupdate', '--url', 'http://localhost:' + puerto], { windowsHide: true });
+    const p = spawn(bin, ['tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:' + puerto], { windowsHide: true });
     T.proceso = p;
     const leer = d => {
       const s = String(d); T.log.push(...s.split(/\r?\n/).filter(Boolean)); T.log = T.log.slice(-30);

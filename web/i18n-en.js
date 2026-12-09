@@ -1,6 +1,18 @@
 // English dictionary for the interface. Keys are the Spanish texts as they appear on screen; {0}, {1}… are the variable parts.
 window.I18N = window.I18N || {};
 window.I18N.en = {
+  "Red local": "Local network",
+  "Activada.": "On.",
+  "Móviles, tablets, vMix u OBS en otro ordenador de la misma red pueden abrir las direcciones de arriba.": "Phones, tablets, vMix or OBS on another computer on the same network can open the addresses above.",
+  "Volver a solo este ordenador": "Back to this computer only",
+  "Solo este ordenador.": "This computer only.",
+  "Así Windows no enseña ningún aviso del firewall. Sirve si vMix u OBS están en este mismo PC. Los pulsadores y la votación por internet también funcionan (enlace por internet).": "This way Windows shows no firewall warning. It works if vMix or OBS run on this same PC. Buzzers and voting over the internet also work (internet link).",
+  "Actívala para móviles o tablets en la wifi, el panel remoto o vMix en otro PC. Windows pedirá permiso": "Turn it on for phones or tablets on the wifi, the remote panel or vMix on another PC. Windows will ask for permission",
+  "una sola vez": "only once",
+  ": marca «Redes privadas» y pulsa «Permitir».": ": tick «Private networks» and click «Allow».",
+  "Activar la red local": "Turn on the local network",
+  "Solo este ordenador": "This computer only",
+  "Activando la red local… si Windows pregunta, pulsa «Permitir»": "Turning on the local network… if Windows asks, click «Allow»",
   "(cada botón escribe una tecla) o como un": "(each button types a key) or as a",
   "(el contenido de cada emisión).": "(the content of each broadcast).",
   "(el tipo de concurso y su aspecto) y": "(the game type and its look) and",

@@ -1,5 +1,10 @@
 # Novedades
 
+## 3.2.4 (diciembre 2026) — sin avisos de Windows
+- **Sin aviso del firewall al abrir.** De entrada PlatóLive solo escucha en este ordenador, así que Windows no pregunta nada. Funciona igual con vMix u OBS en el mismo PC y con el enlace por internet (pulsadores y votación desde casa).
+- **Nueva tarjeta «Red local»** en *Salidas y vMix*: un botón la activa para móviles en la wifi, el panel remoto o vMix en otro PC. Se recuerda para la próxima vez. Solo entonces Windows pregunta, una única vez.
+- **«Windows protegió su PC» solo la primera vez.** Al arrancar, el programa quita la marca de «descargado de internet» de sí mismo y de los archivos de su carpeta; en Mac, la cuarentena de Gatekeeper. Las siguientes veces abre sin avisos.
+
 ## 3.2.3 (diciembre 2026)
 - **Arreglado: «EPERM: operation not permitted, mkdir …\Proyectos» al abrir en Windows.** Si Windows no deja escribir junto al programa (el «acceso controlado a carpetas» protege Escritorio y Documentos), los proyectos se guardan en la carpeta de datos del usuario (`%LOCALAPPDATA%\PlatoLive\Proyectos`; en Mac, `~/Library/Application Support/PlatoLive`). La ventana del servidor dice dónde.
 

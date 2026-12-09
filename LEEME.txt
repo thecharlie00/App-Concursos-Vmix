@@ -19,8 +19,12 @@ ARRANCAR
 1. Doble clic en PlatoLive.exe (en Mac: PlatoLive).
    Se abre una ventana negra (el servidor) y el navegador con la aplicación.
    NO cierres la ventana negra mientras lo uses.
-2. Si Windows pregunta por el firewall, pulsa «Permitir» (redes privadas)
-   para que vMix y la tablet de control puedan conectarse.
+2. Windows ya no pregunta por el firewall: de entrada el programa solo funciona en
+   este ordenador (vale con vMix u OBS en el mismo PC, y con el enlace por internet).
+   Para móviles en la wifi, tablet de control o vMix en otro PC: «Salidas y vMix →
+   Red local → Activar». Solo entonces Windows pregunta UNA vez: «Redes privadas» → «Permitir».
+   El aviso azul «Windows protegió su PC» sale solo la primera vez que abres el .exe
+   descargado (Más información → Ejecutar de todas formas); después ya no vuelve.
 3. La primera vez se crea un «Proyecto de ejemplo» con un concurso de
    cada tipo para probar.
 4. Los proyectos se guardan en la carpeta «Proyectos», junto al .exe.

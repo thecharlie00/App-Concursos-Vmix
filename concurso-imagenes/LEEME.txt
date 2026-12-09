@@ -1,4 +1,4 @@
-¿EN QUÉ ORDEN PASÓ? 2026 — el concurso de las fotos (versión 1.1, con programa)
+¿EN QUÉ ORDEN PASÓ? 2026 — el concurso de las fotos (versión 1.2, con programa)
 ==============================================================================
 
 CÓMO SE ABRE
@@ -10,10 +10,15 @@ CÓMO SE ABRE
 
 QUÉ CAMBIA RESPECTO A LA VERSIÓN DE UN SOLO ARCHIVO
   · Ya no hace falta copiar la carpeta a C:\Concurso2026 ni conectar el control con la API de vMix.
-  · En vMix: entrada Web Browser con la dirección que sale en el menú (http://IP:8780/?modo=pantalla).
+  · En vMix (en este mismo PC): entrada Web Browser con http://localhost:8780/?modo=pantalla
     También sirve en OBS (fuente Navegador). Puedes abrir varias pantallas a la vez.
   · El control manda cada cambio al momento a todas las pantallas; arriba indica cuántas hay conectadas.
-  · El control puede estar en otro PC de la misma red: http://IP:8780/?modo=control
+  · De entrada solo funciona en este ordenador, así Windows NO enseña el aviso del firewall.
+    Si vMix o el control están en otro PC: botón «Red local: usar desde otro PC» del menú.
+    Solo entonces Windows pregunta UNA vez («Redes privadas» → «Permitir») y el menú enseña
+    las direcciones con la IP (http://IP:8780/?modo=pantalla y ?modo=control). Se recuerda.
+  · El aviso azul «Windows protegió su PC» sale solo la primera vez (Más información →
+    Ejecutar de todas formas): al arrancar, el programa se quita la marca de «descargado».
   · PREPARAR guarda config.js directamente (y deja una copia de la versión anterior en config.anterior.js).
     Las pantallas abiertas se recargan solas con las fotos nuevas.
 

@@ -752,6 +752,9 @@
           <h3>Panel de control remoto (tablet, móvil u otro PC)</h3><div class="fila"><span class="url">${base}/control</span><button class="peq" data-c="${base}/control">Copiar</button></div>
           ${(INFO.ips || []).length > 1 ? `<p class="ayuda">Otras IP de este equipo: ${INFO.ips.slice(1).join(', ')}</p>` : ''}
         </div>
+        <div class="tarj"><h2 style="margin-top:0">Red local</h2>${INFO.red
+          ? `<p class="ayuda"><span class="bien">●</span> <b>Activada.</b> Móviles, tablets, vMix u OBS en otro ordenador de la misma red pueden abrir las direcciones de arriba.</p>${INFO.local ? '<button id="redB">Volver a solo este ordenador</button>' : ''}`
+          : `<p class="ayuda"><b>Solo este ordenador.</b> Así Windows no enseña ningún aviso del firewall. Sirve si vMix u OBS están en este mismo PC. Los pulsadores y la votación por internet también funcionan (enlace por internet).</p><p class="ayuda">Actívala para móviles o tablets en la wifi, el panel remoto o vMix en otro PC. Windows pedirá permiso <b>una sola vez</b>: marca «Redes privadas» y pulsa «Permitir».</p>${INFO.local ? '<button class="rosa" id="redB">Activar la red local</button>' : ''}`}</div>
         <div class="tarj"><h2 style="margin-top:0">Conectados ahora</h2><div id="sCon"></div></div>
         <div class="tarj"><h2 style="margin-top:0">PIN para otros equipos</h2>${INFO.local ? `<p class="ayuda">Con PIN, una tablet u otro ordenador de la red necesitan escribirlo para editar o controlar. Este ordenador y las salidas de vMix nunca lo piden. Vacío = sin PIN.</p><div class="fila"><input id="pinSet" class="crece" placeholder="Sin PIN" value="${esc(INFO.pin || '')}" maxlength="20"><button id="pinGu">Guardar</button></div>` : '<p class="ayuda">Solo se puede cambiar en el ordenador del programa.</p>'}</div>
         <div class="tarj"><h2 style="margin-top:0">Datos</h2><p class="ayuda">Proyectos guardados en:<br><code>${esc(INFO.datos)}</code><br>Versión ${esc(INFO.version)}</p></div>
@@ -820,6 +823,11 @@
       if (on && !(await api('/api/info')).pinRequerido && !confirm('No hay PIN. Por internet solo funcionarán el pulsador y la votación, que es lo normal. ¿Encender?')) return;
       pintaTun({ estado: on ? 'conectando' : 'apagado', instalado: true });
       pintaTun(await api('/api/tunel', { method: 'POST', body: { encender: on, descargar: true } }));
+    };
+    if ($('#redB')) $('#redB').onclick = async () => {
+      await api('/api/red', { method: 'POST', body: { red: !INFO.red } });
+      toast(INFO.red ? 'Solo este ordenador' : 'Activando la red local… si Windows pregunta, pulsa «Permitir»');
+      setTimeout(() => ir('salidas'), 1200);
     };
     pintaTun();
     pintaSim(); clearInterval(pintaSim.t); pintaSim.t = setInterval(pintaSim, 1000);

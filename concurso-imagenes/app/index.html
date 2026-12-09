@@ -1421,7 +1421,14 @@
     if (SERVIDOR) INFO.then(i => {
       if (!i) return; const u = document.getElementById("u"); u.value = SCREEN_URL;
       const st = document.querySelector(".home .state");
-      if (st) st.innerHTML = st.innerHTML.replace(/Carpeta actual: <code>.*?<\/code>/, `Fotos y config.js en: <code>${esc(i.datos)}</code> · Control desde otro PC: <code>http://${esc(i.ips[0] || "localhost")}:${i.puerto}/?modo=control</code>`);
+      if (st) {
+        st.innerHTML = st.innerHTML.replace(/Carpeta actual: <code>.*?<\/code>/, `Fotos y config.js en: <code>${esc(i.datos)}</code>`)
+          + `<div style="margin-top:10px">${i.red
+            ? `<b>Red local activada</b> · Control desde otro PC: <code>http://${esc(i.ips[0] || "localhost")}:${i.puerto}/?modo=control</code> <button id="redB" style="margin-left:8px">Solo este ordenador</button>`
+            : `<b>Solo este ordenador</b> (sin avisos del firewall; vale si vMix u OBS están en este PC). <button id="redB" style="margin-left:8px">Red local: usar desde otro PC</button><br><small>Windows preguntará una sola vez: marca «Redes privadas» y pulsa «Permitir».</small>`}</div>`;
+        const rb = document.getElementById("redB");
+        if (rb) rb.onclick = async () => { rb.disabled = true; await fetch("/api/red", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ red: !i.red }) }); setTimeout(() => location.reload(), 1200); };
+      }
       const p = document.querySelector(".view.v3 p"); if (p) p.innerHTML = "Ponla en vMix como entrada <b>Web Browser</b> con esta dirección (también vale en OBS como fuente Navegador). Se actualiza sola desde el control: no hace falta conectar con vMix.";
     });
   }

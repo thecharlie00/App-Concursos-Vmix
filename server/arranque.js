@@ -17,5 +17,14 @@ function fatal(e) {
 }
 global.PLATOLIVE_FATAL = fatal;
 
+// Windows (SmartScreen) y Mac (Gatekeeper) avisan al abrir un programa descargado. Tras el primer arranque se quita la marca
+// de «descargado de internet» del programa y de lo que hay junto a él, para que no vuelva a avisar.
+function quitarMarca() {
+  if (!process.pkg) return;
+  let lista = [process.execPath]; try { lista = lista.concat(fs.readdirSync(BASE).map(f => path.join(BASE, f))); } catch (_) { }
+  if (process.platform === 'win32') for (const f of lista) { try { fs.unlinkSync(f + ':Zone.Identifier'); } catch (_) { } }
+  if (process.platform === 'darwin') try { require('child_process').execFile('xattr', ['-dr', 'com.apple.quarantine', BASE], () => { }); } catch (_) { }
+}
+try { quitarMarca(); } catch (_) { }
 try { require('./index').arrancar(); }
 catch (e) { fatal(e); }

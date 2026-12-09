@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.2.3';
+const VERSION = '3.2.4';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -59,7 +59,18 @@ const sinPro = (res, que) => json(res, 402, { error: `${que} es una función de 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.bmp': 'image/bmp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.ogv': 'video/ogg', '.ico': 'image/x-icon' };
 
 // Dirección para móviles: la del túnel de internet si está activo; si no, la IP de la red local
-function urlPublica() { return tunel.url || `http://${ipsLocales()[0] || 'localhost'}:${PUERTO}`; }
+function urlPublica() { return tunel.url || `http://${(enRed() && ipsLocales()[0]) || 'localhost'}:${PUERTO}`; }
+// Sin «modo red», el programa solo escucha en este ordenador (127.0.0.1) y Windows no enseña el aviso del firewall.
+// Para pulsadores en móviles, tablets o vMix en otro PC se activa en «Salidas y vMix → Red local» (Windows pregunta una vez).
+const enRed = () => !!(almacen.ajustes.red || process.argv.includes('--red') || process.env.PLATOLIVE_RED);
+const HOST = () => enRed() ? '0.0.0.0' : '127.0.0.1';
+function cambiarRed(red, listo) {
+  almacen.ajustes.red = !!red; almacen.guardarAjustes();
+  servidor.close(); try { servidor.closeIdleConnections(); } catch (e) { }
+  const ok = () => { servidor.removeListener('error', ko); console.log(enRed() ? `  Red local activada: http://${ipsLocales()[0] || 'localhost'}:${PUERTO}/` : '  Red local desactivada: solo este ordenador.'); listo(null); };
+  const ko = e => { servidor.removeListener('listening', ok); almacen.ajustes.red = false; almacen.guardarAjustes(); servidor.listen(PUERTO, '127.0.0.1'); listo(e); };
+  servidor.once('listening', ok); servidor.once('error', ko); servidor.listen(PUERTO, HOST());
+}
 let tunelCtl = null; const tunel = { get url() { return tunelCtl ? tunelCtl.T.url : ''; } };
 function ipsLocales() {
   return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
@@ -515,8 +526,13 @@ async function rutas(req, res) {
       const b = await leerJSON(req); if (!pinActual() || String(b.pin || '').trim() === pinActual()) { res.setHeader('Set-Cookie', `estudio_pin=${encodeURIComponent(pinActual())}; Path=/; Max-Age=31536000; SameSite=Lax`); return json(res, 200, { ok: true }); }
       return json(res, 403, { error: 'PIN incorrecto' });
     }
-    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, producto: PRODUCTO, licencia: licencia(), puerto: PUERTO, ips: ipsLocales(), datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
+    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, producto: PRODUCTO, licencia: licencia(), puerto: PUERTO, red: enRed(), ips: enRed() ? ipsLocales() : [], datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
     if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' });
+    if (ruta === '/api/red' && M === 'POST') {
+      if (!esLocal(req)) return json(res, 403, { error: 'La red local solo se cambia en el ordenador del programa' });
+      const b = await leerJSON(req); json(res, 200, { ok: true, red: !!b.red });
+      return setTimeout(() => cambiarRed(!!b.red, e => { if (e) console.error('  No se ha podido abrir a la red:', e.message); refrescarTodo(); }), 150);
+    }
     if (ruta === '/api/ajustes/pin' && M === 'POST') { if (!esLocal(req)) return json(res, 403, { error: 'El PIN solo se puede cambiar en el ordenador del programa' }); const b = await leerJSON(req); almacen.ajustes.pin = String(b.pin || '').trim().slice(0, 20); almacen.guardarAjustes(); return json(res, 200, { ok: true }); }
     if (ruta === '/api/pulsadores/enlaces' && M === 'GET') {
       const base = u.searchParams.get('base') || `http://localhost:${PUERTO}`, js = partida ? partida.jugadores : [];
@@ -683,18 +699,19 @@ function escuchar(p, quedan) {
   };
   const alEscuchar = () => { servidor.removeListener('error', alFallar); PUERTO = p; listo(); };
   servidor.once('error', alFallar); servidor.once('listening', alEscuchar);
-  servidor.listen(p, '0.0.0.0');
+  servidor.listen(p, HOST());
 }
 function listo() {
   servidor.on('error', e => console.error('Error del servidor:', e.message));
   tunelCtl = crearTunel({ base: ESCRIBIBLE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { } } });
-  const ips = ipsLocales();
+  const ips = enRed() ? ipsLocales() : [];
   console.log(`\n  ${PRODUCTO} ${VERSION} · ${licencia().nombre}`);
   console.log(`  Aplicación:          http://localhost:${PUERTO}/`);
   console.log(`  Salida (vMix / OBS): http://${ips[0] || 'localhost'}:${PUERTO}/salida/principal`);
   console.log(`  Pantalla del recinto: http://${ips[0] || 'localhost'}:${PUERTO}/recinto`);
   console.log(`  Panel remoto:        http://${ips[0] || 'localhost'}:${PUERTO}/control`);
   if (PUERTO !== 8770 && !process.env.PUERTO && !process.env.PORT) console.log(`  OJO: el puerto 8770 no estaba libre y uso el ${PUERTO}. Cambia las direcciones en vMix u OBS.`);
+  if (!enRed()) console.log('  Solo en este ordenador. Para móviles, tablets u otro PC: «Salidas y vMix → Red local».');
   if (ELEGIDO.aviso) console.log(ELEGIDO.aviso);
   console.log(`  Proyectos en:        ${DATOS}\n  Deja esta ventana abierta mientras uses el programa.\n`);
   if (!sinNavegador()) abrirNavegador(`http://localhost:${PUERTO}/`);

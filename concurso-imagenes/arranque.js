@@ -13,4 +13,12 @@ function fatal(e) {
   setTimeout(() => process.exit(1), 30 * 60 * 1000);
 }
 global.CONCURSO_FATAL = fatal;
+// Tras el primer arranque se quita la marca de «descargado de internet» (SmartScreen en Windows, Gatekeeper en Mac)
+function quitarMarca() {
+  if (!process.pkg) return;
+  let lista = [process.execPath]; try { lista = lista.concat(fs.readdirSync(BASE).map(f => path.join(BASE, f))); } catch (_) { }
+  if (process.platform === 'win32') for (const f of lista) { try { fs.unlinkSync(f + ':Zone.Identifier'); } catch (_) { } }
+  if (process.platform === 'darwin') try { require('child_process').execFile('xattr', ['-dr', 'com.apple.quarantine', BASE], () => { }); } catch (_) { }
+}
+try { quitarMarca(); } catch (_) { }
 try { require('./servidor').arrancar(); } catch (e) { fatal(e); }
