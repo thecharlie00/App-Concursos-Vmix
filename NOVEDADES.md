@@ -1,5 +1,15 @@
 # Novedades
 
+## 3.1 (diciembre 2026)
+- **Cuatro concursos nuevos** (13 en total), con su grafismo, controles, atajos y formato en la galería:
+  - **¿Quién soy? (pistas)**: hasta cinco pistas de la más difícil a la más fácil; cada pista más resta puntos. Atajos: Espacio otra pista, Intro acierto, F fallo.
+  - **Acierta la cifra**: cada concursante dice una cifra (precio, año, cantidad), un contador revela la real y gana el más cercano, sin pasarse o por arriba y por abajo, con puntos extra si alguien la clava.
+  - **Verdadero o falso**: ronda rápida que pasa sola a la siguiente, con explicación tras responder y fila de puntos de progreso. Atajos: V, F y P.
+  - **Parejas (memoria)**: hasta 24 cartas que se levantan de dos en dos (iguales o relacionadas: país y capital…), con opción de pasar el turno al fallar.
+- **El rosco, con el abecedario completo**: el ejemplo y la galería traen las 27 letras (con la Ñ; 26 en inglés), y en Contenido hay un botón **«Completar el abecedario»** que añade las letras que falten y lo ordena de la A a la Z. El generador con IA también crea el rosco completo.
+- **Cámaras en todos los concursos**: nueva pieza **Cámara** en el editor visual y botón **«＋ Cámaras de los jugadores»** (una por jugador). Cada cámara puede ser un **hueco transparente** (la imagen la pone vMix u OBS debajo, con la salida «capa»), una **cámara o capturadora del ordenador** de la salida, o una **dirección de vídeo, MJPEG o foto**. Va unida a un jugador (o al que tiene el turno) con su color, su nombre y sus puntos, y se enciende el piloto «EN DIRECTO» cuando pulsa o tiene el turno. Las cámaras funcionan también en la edición Gratis.
+- La galería pasa a 20 formatos (40 paquetes en español e inglés). Prueba nueva de los formatos 3.1.
+
 ## 3.0 (diciembre 2026) — PlatóLive
 **Estudio de Concursos pasa a llamarse PlatóLive** y deja de ser solo para vMix.
 - **Chat en directo de Twitch y YouTube** (Salidas → «Chat en directo»): el público vota escribiendo A, B, C… o 1, 2, 3 en el chat mientras la votación está abierta; cada persona cuenta una vez, igual que en el móvil. Panel «Chat en directo» en Directo con los mensajes y los votos marcados. Twitch sin cuenta; YouTube con una clave gratuita de la API de YouTube Data v3.

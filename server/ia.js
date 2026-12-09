@@ -10,10 +10,14 @@ const PISTAS = {
   ruleta: 'Casillas de una ruleta: «texto» corto que se ve en la casilla, «valor» (premio o puntos), «color» en hexadecimal (#rrggbb, colores variados y vivos) y «peso» 1.',
   preguntas: 'Preguntas de opción múltiple: «pregunta», opciones «a», «b», «c», «d» plausibles y de longitud parecida, y «correcta» con la letra (a, b, c o d). Reparte la respuesta correcta entre las cuatro letras.',
   letras: 'Paneles de letras para adivinar: «frase» (2 a 5 palabras, sin signos raros), «pista» y «categoria».',
-  rosco: 'Rosco de letras: una fila por letra del abecedario español en orden (A, B, C… incluida la Ñ si cabe), «tipo» «empieza» o «contiene», «definicion» clara y «respuesta» de una palabra que cumpla con la letra.',
+  rosco: 'Rosco de letras: una fila por letra del abecedario en orden (en español las 27, de la A a la Z con la Ñ después de la N; en inglés las 26), «tipo» «empieza» o «contiene», «definicion» clara y «respuesta» de una palabra que cumpla con la letra.',
   respuestas: 'Encuestas tipo «100 personas dijeron»: «pregunta» y «respuestas» con 5 a 8 líneas «Respuesta NN» donde NN son los puntos (de más a menos, que sumen unos 100).',
   tablero: 'Tablero de categorías: 5 categorías con 5 pistas cada una, «valor» 100, 200, 300, 400 y 500 según la dificultad, «pregunta» (la pista) y «respuesta».',
   masomenos: 'Más o menos: «texto» (qué se mide), «valor» (cifra real y verificable, número sin unidades) y «unidad».',
+  pistas: '«¿Quién soy?»: «respuesta» (personaje, lugar u objeto conocido), «categoria» y cinco pistas «pista1»…«pista5» que van de la más difícil (dato poco conocido) a la más fácil (casi la regala). Ninguna pista puede contener la respuesta.',
+  cifra: 'Acierta la cifra: «texto» (qué hay que adivinar: un precio, un año, una distancia…), «valor» (número real y verificable, sin unidades), «unidad» y una «pista» breve que ayude sin dar la cifra.',
+  vf: 'Verdadero o falso: «afirmacion» clara y comprobable, «correcta» v o f (mitad verdaderas y mitad falsas, mezcladas) y «explicacion» corta con el dato correcto.',
+  parejas: 'Parejas de memoria: «a» y «b» relacionadas y cortas (de una a tres palabras), por ejemplo país y capital, autor y obra, inventor e invento. Máximo 12 filas.',
   revelado: 'Imágenes que se descubren poco a poco: deja «imagen» vacía; escribe «respuesta» (lo que hay en la foto) y «pista».'
 };
 

@@ -47,11 +47,11 @@ body{font-family:Inter,Arial,sans-serif !important}
 .ctl img{width:100%;border-radius:7px;border:1px solid #ccd}
 .ctl p{margin:3px 0}
 </style></head><body>
-<div class="cover"><span class="tag">MANUAL · VERSIÓN 3.0</span>
+<div class="cover"><span class="tag">MANUAL · VERSIÓN 3.1</span>
 <h1>PlatóLive<span>PARA VMIX, OBS Y CUALQUIER MEZCLADOR</span></h1>
 <p>Crea concursos de televisión (paneles, ruleta, preguntas, panel de letras, tablero, más o menos, foto que se revela, rosco y respuestas ocultas) con pulsadores en el móvil, votación del público y una galería de formatos listos; dales el aspecto del programa y llévalos en directo a vMix. Guía para producción y realización, con capturas de cada paso.</p>
 <img src="img/sal_paneles.jpg">
-<div class="toc"><div><b>1</b> · Qué es y qué incluye</div><div><b>2</b> · Instalar y arrancar</div><div><b>3</b> · Montarlo en vMix</div><div><b>4</b> · Preparar un concurso</div><div><b>5</b> · En directo y la interfaz</div><div><b>6</b> · Cada concurso, desde realización</div><div><b>7</b> · Galería y editor visual</div><div><b>8</b> · Pulsadores</div><div><b>9</b> · El público y los concursantes a distancia</div><div><b>10</b> · Un programa con varias rondas</div><div><b>11</b> · Stream Deck, Companion, MIDI, tablet y presentadores</div><div><b>12</b> · Copias de seguridad y compartir</div><div><b>★</b> · Novedades 3.0: chat, clasificación, recinto, IA y piezas</div><div><b>13</b> · Antes de emitir y si algo falla</div></div></div>
+<div class="toc"><div><b>1</b> · Qué es y qué incluye</div><div><b>2</b> · Instalar y arrancar</div><div><b>3</b> · Montarlo en vMix</div><div><b>4</b> · Preparar un concurso</div><div><b>5</b> · En directo y la interfaz</div><div><b>6</b> · Cada concurso, desde realización</div><div><b>7</b> · Galería y editor visual</div><div><b>8</b> · Pulsadores</div><div><b>9</b> · El público y los concursantes a distancia</div><div><b>10</b> · Un programa con varias rondas</div><div><b>11</b> · Stream Deck, Companion, MIDI, tablet y presentadores</div><div><b>12</b> · Copias de seguridad y compartir</div><div><b>★</b> · Novedades 3.1: concursos nuevos, rosco completo y cámaras</div><div><b>★</b> · Novedades 3.0: chat, clasificación, recinto, IA y piezas</div><div><b>13</b> · Antes de emitir y si algo falla</div></div></div>
 
 <div><h2><small>Parte 1</small>Qué es y qué incluye</h2>
 <p>Un programa que funciona en un ordenador del estudio, sin internet. Tiene dos caras: la <b>aplicación</b> (en el navegador) para preparar y manejar los concursos, y las <b>salidas</b>, páginas que vMix muestra como una entrada <i>Web Browser</i>. Todo lo que pulsas en la aplicación aparece en la salida al instante, con animaciones y sonido.</p>
@@ -165,6 +165,27 @@ body{font-family:Inter,Arial,sans-serif !important}
 <li><b>Importar «Antes o después»</b>: trae el concurso de la app anterior; selecciona a la vez su <code>config.js</code> y las fotos.</li>
 <li><b>Borrar proyecto</b> no lo elimina: lo mueve a <code>Proyectos/_papelera</code>.</li></ul></div>
 
+<div class="sec"><h2><small>Novedades 3.1</small>Concursos nuevos, rosco completo y cámaras</h2>
+<p>Cuatro concursos más (ya son trece), el rosco con todas las letras y cámaras en cualquier concurso. Los formatos nuevos también están en la Galería, en español y en inglés.</p>
+<h3>¿Quién soy? (pistas)</h3>
+<div class="pair"><figure class="md"><img src="img/f31_pistas.jpg"></figure><p>Cada fila es una respuesta con hasta cinco pistas, de la más difícil a la más fácil. En directo: <kbd>Espacio</kbd> saca otra pista (las que faltan se ven borrosas), <kbd>Intro</kbd> es acierto y <kbd>F</kbd> fallo. Los puntos bajan con cada pista: en <b>Reglas</b> eliges con cuántos empieza y cuántos resta cada una.</p></div>
+<h3>Acierta la cifra</h3>
+<div class="pair"><figure class="md"><img src="img/f31_cifra2.jpg"></figure><p>Cada concursante dice una cifra: un precio, un año, una cantidad. En el panel del concurso escribe la de cada uno y pulsa <kbd>Intro</kbd>: sale en pantalla al momento. Con «Revelar cifra» un contador sube hasta la real y gana el más cercano, <b>sin pasarse</b> o <b>por arriba o por abajo</b>, según la regla. Quien la clava puede llevarse puntos extra.</p></div>
+<h3>Verdadero o falso</h3>
+<div class="pair"><figure class="md"><img src="img/f31_vf1.jpg"></figure><p>Ronda rápida: <kbd>V</kbd> verdadero, <kbd>F</kbd> falso, <kbd>P</kbd> pasa. Se marca el resultado, sale la explicación si la hay y pasa sola a la siguiente. Los puntos de abajo enseñan el progreso. Con el cronómetro común se juega contrarreloj.</p></div>
+<h3>Parejas (memoria)</h3>
+<div class="pair"><figure class="md"><img src="img/f31_parejas.jpg"></figure><p>Cada fila es una pareja: carta A y carta B (iguales o relacionadas, como un país y su capital), hasta 12 parejas. En el panel ves qué hay debajo de cada carta; pulsa una para levantarla. Si no es pareja se quedan a la vista hasta que levantas otra o pulsas <kbd>Espacio</kbd>. Puede pasar el turno al fallar.</p></div>
+<h3>El rosco, con todas las letras</h3>
+<div class="pair"><figure class="md"><img src="img/f31_rosco.jpg"></figure><p>El ejemplo y el formato «El rosco completo» de la Galería traen las 27 letras, con la Ñ. En <b>Contenido</b>, el botón <b>«Completar el abecedario»</b> añade las letras que falten (la Ñ y la X como «contiene») y ordena el rosco de la A a la Z. Solo tienes que escribir sus definiciones.</p></div>
+<h3>Cámaras en cualquier concurso</h3>
+<figure><img src="img/f31_camaras.jpg"><figcaption>Dos cámaras de jugador: Txabi acaba de pulsar y su cámara se ilumina con el piloto «EN DIRECTO».</figcaption></figure>
+<div class="pair"><figure class="sm"><img src="img/f31_cam_botones.png"></figure><p>En <b>Plantillas → Editor visual</b>: «＋ Cámara» añade una, y «＋ Cámaras de los jugadores» pone una por jugador en fila. Se mueven y redimensionan como cualquier pieza. En sus propiedades eliges:</p></div>
+<ul class="leg"><li><b>Hueco transparente</b>: la cámara la pone vMix u OBS debajo. Usa la salida <code>/salida/capa</code> encima de la cámara y colócala donde indica la pieza (en píxeles y en %). Es la opción más fiable.</li>
+<li><b>Cámara o capturadora de este ordenador</b>: la abre la propia salida, en el ordenador que la muestra (Chrome a pantalla completa o vMix). Escribe parte del nombre del dispositivo o usa «Detectar». OBS no deja usar cámaras dentro de una fuente Navegador.</li>
+<li><b>Dirección de vídeo, MJPEG o foto</b>: un vídeo (.mp4, .webm), una cámara IP en MJPEG o una foto que se refresca cada pocos segundos.</li>
+<li><b>Jugador</b>: el marco y la placa toman su color, su nombre y sus puntos, y se enciende el piloto «EN DIRECTO» cuando pulsa o tiene el turno. «El que tiene el turno» cambia de nombre solo.</li></ul>
+<p>Las cámaras funcionan también en la edición Gratis. Se encienden y apagan en directo desde «Clasificación y piezas», la paleta o Companion.</p></div>
+
 <div class="sec"><h2><small>Novedades 3.0</small>Chat, clasificación, recinto, IA y piezas propias</h2>
 <p>Estudio de Concursos se llama ahora <b>PlatóLive</b>. Todo lo anterior sigue igual; esto es lo nuevo. Las funciones marcadas <b>Pro</b> están en la prueba de 30 días y en las licencias Pro, Estudio y Pase de evento.</p>
 <h3>Chat en directo (Twitch y YouTube) · Pro</h3>
@@ -203,5 +224,5 @@ body{font-family:Inter,Arial,sans-serif !important}
 <tr><td>La hoja enlazada da error</td><td>Comparte la hoja como «Cualquier persona con el enlace» o publícala como CSV.</td></tr>
 <tr><td>La tablet pide PIN</td><td>Lo pone quien maneja el programa en «Salidas y vMix».</td></tr>
 <tr><td>Algo raro que no se explica</td><td>Guarda <code>Proyectos/registro.log</code> y pásalo a quien lo mantenga.</td></tr></table>
-<p style="margin-top:14px;color:#777;font-size:9pt">PlatóLive 3.0 · Fuentes incluidas: Pacifico, Fraunces e Inter (SIL Open Font License). Las imágenes del proyecto de ejemplo son ilustraciones propias del programa.</p></div>
+<p style="margin-top:14px;color:#777;font-size:9pt">PlatóLive 3.1 · Fuentes incluidas: Pacifico, Fraunces e Inter (SIL Open Font License). Las imágenes del proyecto de ejemplo son ilustraciones propias del programa.</p></div>
 </body></html>

@@ -1,4 +1,4 @@
-PLATÓLIVE · versión 3.0 · Guía rápida
+PLATÓLIVE · versión 3.1 · Guía rápida
 (antes «Estudio de Concursos»)
 ===================================================
 
@@ -144,7 +144,7 @@ PIN
 En «Salidas y vMix» puedes poner un PIN: las tablets y otros
 ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
 
-El manual completo con capturas está en «Manual PlatoLive 3.0.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
+El manual completo con capturas está en «Manual PlatoLive 3.1.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
 
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está
@@ -158,6 +158,14 @@ PROBLEMAS
 
 Fuentes incluidas: Pacifico, Fraunces e Inter (licencia SIL OFL).
 
+
+NOVEDADES DE LA 3.1
+  · Concursos nuevos: ¿Quién soy? (pistas), Acierta la cifra, Verdadero o falso
+    y Parejas (memoria). Ya son 13.
+  · Rosco con las 27 letras y botón «Completar el abecedario» en Contenido.
+  · Cámaras en cualquier concurso: Plantillas → Editor visual → «＋ Cámara» o
+    «＋ Cámaras de los jugadores». Hueco transparente para vMix/OBS, cámara del
+    ordenador o dirección de vídeo; con nombre, color, puntos y piloto al pulsar.
 
 NOVEDADES DE LA 3.0
   · Chat de Twitch y YouTube: el público vota escribiendo A, B, C… (Salidas → Chat en directo).

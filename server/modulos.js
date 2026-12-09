@@ -249,7 +249,7 @@ const MODULOS = {
       { k: 'definicion', label: 'Definición', tipo: 'texto' },
       { k: 'respuesta', label: 'Respuesta', tipo: 'texto' }
     ],
-    ayudaContenido: 'Una fila por letra, en el orden del rosco. Usa el cronómetro común para el tiempo: con la regla activada se para solo al fallar o pasar.',
+    ayudaContenido: 'Una fila por letra, en el orden del rosco (el abecedario completo, con la Ñ, son 27). «Completar el abecedario» añade las letras que falten. Usa el cronómetro común para el tiempo: con la regla activada se para solo al fallar o pasar.',
     reglas: [
       { k: 'pararCrono', label: 'Parar el cronómetro al fallar o al pasar', tipo: 'bool', def: true },
       { k: 'puntos', label: 'Puntos por acierto (al jugador con turno)', tipo: 'numero', def: 0 },
@@ -475,6 +475,225 @@ const MODULOS = {
       else if (a === 'reiniciar') { s.paso = 0; s.resuelto = false; }
       return { estado: s, eventos: ev };
     }
+  },
+  /* ------------------------------------------------------------------ */
+  // ¿Quién soy?: pistas que salen una a una; cuantas menos hagan falta, más puntos
+  pistas: {
+    nombre: '¿Quién soy? (pistas)',
+    descripcion: 'La respuesta se adivina con pistas que van saliendo de una en una. Cuantas menos pistas hagan falta, más puntos vale.',
+    como: '¿Quién soy? / Adivina con pistas',
+    campos: [
+      { k: 'respuesta', label: 'Respuesta', tipo: 'texto' },
+      { k: 'categoria', label: 'Categoría (opcional)', tipo: 'texto' },
+      { k: 'pista1', label: 'Pista 1 (la más difícil)', tipo: 'texto' },
+      { k: 'pista2', label: 'Pista 2', tipo: 'texto' },
+      { k: 'pista3', label: 'Pista 3', tipo: 'texto' },
+      { k: 'pista4', label: 'Pista 4', tipo: 'texto' },
+      { k: 'pista5', label: 'Pista 5 (la más fácil)', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen al resolver (opcional)', tipo: 'imagen' }
+    ],
+    ayudaContenido: 'Una fila por personaje, lugar u objeto. Las pistas van de la más difícil a la más fácil; las vacías no salen.',
+    reglas: [
+      { k: 'puntosInicio', label: 'Puntos si se acierta con la primera pista', tipo: 'numero', def: 50 },
+      { k: 'restaPista', label: 'Puntos que se pierden por cada pista más', tipo: 'numero', def: 10 },
+      { k: 'mostrarCategoria', label: 'Mostrar la categoría en pantalla', tipo: 'bool', def: true }
+    ],
+    eventos: { pista: 'Sale una pista', acierto: 'Acierto', fallo: 'Fallo', revelar: 'Se enseña la respuesta', cambio: 'Siguiente' },
+    sonidos: { pista: 'synth:brillo', acierto: 'synth:fanfarria', fallo: 'synth:error', revelar: 'synth:whoosh', cambio: 'synth:whoosh' },
+    lista(it) { return ['pista1', 'pista2', 'pista3', 'pista4', 'pista5'].map(k => String((it || {})[k] || '').trim()).filter(Boolean); },
+    valor(r, vistas) { return Math.max(0, (Number(r.puntosInicio) || 0) - (Math.max(1, vistas) - 1) * (Number(r.restaPista) || 0)); },
+    init() { return { idx: 0, vistas: 1, fase: 'jugando' }; },
+    acciones(st, c, r) {
+      const items = c.items || [], n = items.length, N = this.lista(items[st.idx]).length, jug = st.fase === 'jugando' && n > 0;
+      return [
+        { id: 'anterior', label: '◀ Anterior', activo: st.idx > 0 },
+        { id: 'pista', label: `Otra pista (${Math.min(st.vistas, N)}/${N})`, estilo: 'rosa', activo: jug && st.vistas < N },
+        { id: 'acierto', label: `✓ Acierto (${this.valor(r, st.vistas)})`, estilo: 'oro', activo: jug },
+        { id: 'fallo', label: '✗ Fallo', activo: jug },
+        { id: 'revelar', label: 'Enseñar respuesta', activo: jug },
+        { id: 'siguiente', label: 'Siguiente ▶', activo: st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], N = this.lista(items[s.idx]).length, jug = s.fase === 'jugando' && items.length > 0;
+      const go = i => { if (i < 0 || i >= items.length) return; s.idx = i; s.vistas = 1; s.fase = 'jugando'; ev.push({ tipo: 'cambio', idx: i }); };
+      if (a === 'pista' && jug && s.vistas < N) { s.vistas++; ev.push({ tipo: 'pista', n: s.vistas }); }
+      else if (a === 'acierto' && jug) { s.fase = 'acertado'; const p = this.valor(ctx.reglas, s.vistas); ev.push({ tipo: 'acierto', puntos: p }); if (p) ev.push({ tipo: '_puntosTurno', delta: p }); }
+      else if (a === 'fallo' && jug) ev.push({ tipo: 'fallo' });
+      else if (a === 'revelar' && jug) { s.fase = 'revelado'; ev.push({ tipo: 'revelar' }); }
+      else if (a === 'siguiente') go(s.idx + 1);
+      else if (a === 'anterior') go(s.idx - 1);
+      else if (a === 'ir') go(Number(args.i));
+      else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Acierta la cifra: cada jugador dice una cifra (un precio, un año, una cantidad) y gana el que más se acerca
+  cifra: {
+    nombre: 'Acierta la cifra',
+    descripcion: 'Cada concursante dice una cifra (un precio, un año, una cantidad) y se revela la real con un contador. Gana quien más se acerca, con o sin pasarse.',
+    como: 'El precio justo / ¿Cuánto cuesta?',
+    campos: [
+      { k: 'texto', label: 'Qué hay que adivinar', tipo: 'texto' },
+      { k: 'valor', label: 'Cifra real', tipo: 'numero' },
+      { k: 'unidad', label: 'Unidad (€, km, años…)', tipo: 'texto' },
+      { k: 'pista', label: 'Pista o detalle (opcional)', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen (opcional)', tipo: 'imagen' }
+    ],
+    ayudaContenido: 'Una fila por objeto o pregunta. En el directo se apunta la cifra de cada concursante y después se revela.',
+    reglas: [
+      { k: 'modo', label: 'Quién gana', tipo: 'select', opciones: [['sinPasarse', 'El más cercano sin pasarse'], ['cercano', 'El más cercano (por arriba o por abajo)']], def: 'sinPasarse' },
+      { k: 'puntos', label: 'Puntos para quien gana', tipo: 'numero', def: 100 },
+      { k: 'exacto', label: 'Puntos extra si alguien clava la cifra', tipo: 'numero', def: 0 },
+      { k: 'decimales', label: 'Decimales a mostrar', tipo: 'numero', def: 0 }
+    ],
+    eventos: { apuesta: 'Un concursante dice su cifra', revelar: 'Se revela la cifra', ganador: 'Hay ganador', nadie: 'Nadie gana (todos se pasan)', exacto: 'Cifra clavada', cambio: 'Siguiente' },
+    sonidos: { apuesta: 'synth:tic', revelar: 'synth:redoble', ganador: 'synth:fanfarria', nadie: 'synth:error', exacto: 'synth:fanfarria', cambio: 'synth:whoosh', contador: 'synth:tic' },
+    init() { return { idx: 0, fase: 'apostando', apuestas: {}, ganadores: [] }; },
+    ganadores(apuestas, valor, modo) {
+      let c = Object.entries(apuestas).map(([j, v]) => ({ j: Number(j), v: Number(v) })).filter(x => isFinite(x.v));
+      if (modo !== 'cercano') c = c.filter(x => x.v <= valor);
+      if (!c.length) return [];
+      const d = x => Math.abs(valor - x.v), mejor = Math.min(...c.map(d));
+      return c.filter(x => d(x) === mejor).map(x => x.j);
+    },
+    acciones(st, c) {
+      const n = (c.items || []).length, ap = st.fase === 'apostando';
+      return [
+        { id: 'anterior', label: '◀ Anterior', activo: st.idx > 0 },
+        { id: 'revelar', label: 'Revelar cifra', estilo: 'oro', activo: ap && n > 0 && Object.keys(st.apuestas).length > 0 },
+        { id: 'siguiente', label: 'Siguiente ▶', activo: st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], r = ctx.reglas, it = items[s.idx];
+      const go = i => { if (i < 0 || i >= items.length) return; Object.assign(s, this.init(), { idx: i }); ev.push({ tipo: 'cambio', idx: i }); };
+      if (a === 'apuesta' && s.fase === 'apostando') {
+        const j = Number(args.j), v = Number(String(args.v ?? '').replace(',', '.'));
+        if (Number.isInteger(j) && j >= 0 && j < 16 && String(args.v ?? '').trim() !== '' && isFinite(v)) { s.apuestas[j] = v; ev.push({ tipo: 'apuesta', j, v }); }
+      }
+      else if (a === 'quitarApuesta' && s.fase === 'apostando') delete s.apuestas[Number(args.j)];
+      else if (a === 'revelar' && s.fase === 'apostando' && it && Object.keys(s.apuestas).length) {
+        const valor = Number(it.valor) || 0; s.fase = 'revelado'; s.ganadores = this.ganadores(s.apuestas, valor, r.modo);
+        ev.push({ tipo: 'revelar', valor });
+        if (s.ganadores.length) {
+          ev.push({ tipo: 'ganador', js: s.ganadores });
+          s.ganadores.forEach(j => { const clava = Number(s.apuestas[j]) === valor, p = (Number(r.puntos) || 0) + (clava ? Number(r.exacto) || 0 : 0); if (clava) ev.push({ tipo: 'exacto', j }); if (p) ev.push({ tipo: '_puntos', j, delta: p }); });
+        } else ev.push({ tipo: 'nadie' });
+      }
+      else if (a === 'siguiente') go(s.idx + 1);
+      else if (a === 'anterior') go(s.idx - 1);
+      else if (a === 'reiniciar') return { estado: Object.assign(this.init(), { idx: s.idx }), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Verdadero o falso: ronda rápida de afirmaciones
+  vf: {
+    nombre: 'Verdadero o falso',
+    descripcion: 'Ronda rápida de afirmaciones: el concursante dice verdadero o falso y se pasa sola a la siguiente. Ideal contra el cronómetro.',
+    como: 'Verdadero o falso / Ronda rápida',
+    campos: [
+      { k: 'afirmacion', label: 'Afirmación', tipo: 'texto' },
+      { k: 'correcta', label: 'Es…', tipo: 'select', opciones: [['v', 'Verdadera'], ['f', 'Falsa']], def: 'v' },
+      { k: 'explicacion', label: 'Explicación (opcional, sale al responder)', tipo: 'texto' }
+    ],
+    ayudaContenido: 'Una fila por afirmación. Usa el cronómetro común para hacerla contrarreloj.',
+    reglas: [
+      { k: 'puntos', label: 'Puntos por acierto (al jugador con turno)', tipo: 'numero', def: 10 },
+      { k: 'avanzar', label: 'Pasar sola a la siguiente al responder', tipo: 'bool', def: true },
+      { k: 'textoV', label: 'Texto de «verdadero»', tipo: 'texto', def: 'VERDADERO' },
+      { k: 'textoF', label: 'Texto de «falso»', tipo: 'texto', def: 'FALSO' },
+      { k: 'textoFin', label: 'Rótulo al acabar', tipo: 'texto', def: '¡Ronda terminada!' }
+    ],
+    eventos: { acierto: 'Acierto', fallo: 'Fallo', pasa: 'Pasa', cambio: 'Siguiente afirmación', fin: 'Ronda terminada' },
+    sonidos: { acierto: 'synth:ding', fallo: 'synth:error', pasa: 'synth:whoosh', cambio: 'ninguno', fin: 'synth:fanfarria' },
+    init(c) { const n = (c.items || []).length; return { idx: 0, res: Array(n).fill(0), ultima: null, fin: n === 0 }; },
+    siguiente(res, desde) { const n = res.length; for (let k = 1; k <= n; k++) { const i = (desde + k) % n; if (res[i] === 0) return i; } return -1; },
+    acciones(st, c, r) {
+      const n = (c.items || []).length, pend = !st.fin && st.res[st.idx] === 0;
+      return [
+        { id: 'anterior', label: '◀', activo: st.idx > 0 },
+        { id: 'verdadero', label: '✓ ' + (r.textoV || 'VERDADERO'), estilo: 'rosa', activo: pend },
+        { id: 'falso', label: '✗ ' + (r.textoF || 'FALSO'), estilo: 'rosa', activo: pend },
+        { id: 'pasar', label: 'Pasa', activo: pend && st.res.filter(x => x === 0).length > 1 },
+        { id: 'siguiente', label: '▶', activo: st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], r = ctx.reglas;
+      if (s.res.length !== items.length) { const n = items.length; s.res = Array(n).fill(0).map((_, i) => s.res[i] || 0); if (s.idx >= n) s.idx = 0; }
+      const pend = !s.fin && items[s.idx] && s.res[s.idx] === 0;
+      const avanza = () => { const k = this.siguiente(s.res, s.idx); if (k < 0) { s.fin = true; ev.push({ tipo: 'fin' }); } else if (r.avanzar !== false) { s.idx = k; ev.push({ tipo: 'cambio', idx: k }); } };
+      if ((a === 'verdadero' || a === 'falso') && pend) {
+        const resp = a === 'verdadero' ? 'v' : 'f', ok = resp === (items[s.idx].correcta === 'f' ? 'f' : 'v');
+        s.res[s.idx] = ok ? 1 : 2; s.ultima = { i: s.idx, resp, ok }; ev.push({ tipo: ok ? 'acierto' : 'fallo', i: s.idx });
+        if (ok && Number(r.puntos)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntos) });
+        avanza();
+      }
+      else if (a === 'pasar' && pend) { const k = this.siguiente(s.res, s.idx); if (k >= 0) { s.ultima = null; ev.push({ tipo: 'pasa', i: s.idx }); s.idx = k; ev.push({ tipo: 'cambio', idx: k }); } }
+      else if ((a === 'siguiente' || a === 'anterior' || a === 'ir') && items.length) {
+        const i = a === 'ir' ? Number(args.i) : s.idx + (a === 'siguiente' ? 1 : -1);
+        if (Number.isInteger(i) && i >= 0 && i < items.length) { s.idx = i; s.ultima = null; if (a === 'ir') { s.res[i] = 0; s.fin = false; } ev.push({ tipo: 'cambio', idx: i }); }
+      }
+      else if (a === 'reiniciar') return { estado: this.init(ctx.contenido), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Parejas: cartas boca abajo; se levantan de dos en dos buscando pareja
+  parejas: {
+    nombre: 'Parejas (memoria)',
+    descripcion: 'Cartas boca abajo que se levantan de dos en dos para encontrar las parejas: iguales o relacionadas (país y capital, autor y obra…).',
+    como: 'Memory / Juego de parejas',
+    campos: [
+      { k: 'a', label: 'Carta A', tipo: 'texto' },
+      { k: 'b', label: 'Carta B (vacía: igual que la A)', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen de la carta A (opcional)', tipo: 'imagen' }
+    ],
+    ayudaContenido: 'Una fila por pareja (hasta 12). Cada fila da dos cartas: la A y la B.',
+    reglas: [
+      { k: 'puntos', label: 'Puntos por pareja (al jugador con turno)', tipo: 'numero', def: 10 },
+      { k: 'pasarTurno', label: 'Pasar el turno al fallar', tipo: 'bool', def: false },
+      { k: 'textoFin', label: 'Rótulo al completar', tipo: 'texto', def: '¡Todas las parejas!' }
+    ],
+    eventos: { voltea: 'Se levanta una carta', pareja: 'Pareja encontrada', noPareja: 'No es pareja', tapa: 'Se tapan las cartas', fin: 'Todas encontradas' },
+    sonidos: { voltea: 'synth:tic', pareja: 'synth:ding', noPareja: 'synth:error', tapa: 'synth:whoosh', fin: 'synth:fanfarria' },
+    n(c) { return Math.min(12, (c.items || []).length); },
+    init(c, r) { const n = this.n(c || {}); return { orden: barajar(2 * n, (r && r.semilla) || 2026), abiertas: [], hechas: [], intentos: 0, fin: n === 0, semilla: (r && r.semilla) || 2026 }; },
+    acciones(st) {
+      return [
+        { id: 'tapar', label: 'Tapar las dos cartas', estilo: 'rosa', activo: st.abiertas.length === 2 },
+        { id: 'barajar', label: 'Barajar de nuevo', activo: true }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], n = this.n(ctx.contenido), r = ctx.reglas;
+      if (s.orden.length !== 2 * n) return { estado: this.init(ctx.contenido, r), eventos: ev };
+      if (a === 'voltear' && !s.fin) {
+        const p = Number(args.i); if (!Number.isInteger(p) || p < 0 || p >= s.orden.length) return { estado: s, eventos: ev };
+        const item = k => Math.floor(s.orden[k] / 2);
+        if (s.hechas.includes(item(p))) return { estado: s, eventos: ev };
+        if (s.abiertas.length === 2) { s.abiertas = []; ev.push({ tipo: 'tapa' }); } // la tercera carta tapa las dos anteriores
+        if (s.abiertas.includes(p)) return { estado: s, eventos: ev };
+        s.abiertas.push(p); ev.push({ tipo: 'voltea', p });
+        if (s.abiertas.length === 2) {
+          s.intentos++; const [p1, p2] = s.abiertas;
+          if (item(p1) === item(p2)) {
+            s.hechas.push(item(p1)); s.abiertas = []; ev.push({ tipo: 'pareja', i: item(p1), p: [p1, p2] });
+            if (Number(r.puntos)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntos) });
+            if (s.hechas.length === n) { s.fin = true; ev.push({ tipo: 'fin' }); }
+          } else { ev.push({ tipo: 'noPareja', p: [p1, p2] }); if (r.pasarTurno) ev.push({ tipo: '_siguienteTurno' }); }
+        }
+      }
+      else if (a === 'tapar' && s.abiertas.length) { s.abiertas = []; ev.push({ tipo: 'tapa' }); }
+      else if (a === 'barajar' || a === 'reiniciar') { const sem = (Number(s.semilla) || 2026) + 7919; return { estado: Object.assign(this.init(ctx.contenido, { semilla: sem })), eventos: [{ tipo: 'tapa' }] }; }
+      return { estado: s, eventos: ev };
+    }
   }
 };
 
@@ -496,12 +715,29 @@ const EJEMPLOS = {
     { pregunta: '¿En qué ciudad se celebraron los Juegos de Invierno de 2026?', a: 'Milán y Cortina', b: 'Oslo', c: 'Sapporo', d: 'Vancouver', correcta: 'a', imagen: '' },
     { pregunta: '¿Cuántos países organizaron el Mundial de fútbol de 2026?', a: 'Uno', b: 'Dos', c: 'Tres', d: 'Cuatro', correcta: 'c', imagen: '' }] },
   respuestas: { items: [{ pregunta: 'Dinos un plato típico de la cocina española', respuestas: 'Paella 32\nTortilla de patatas 27\nGazpacho 14\nCocido 9\nJamón 7\nCroquetas 5' }, { pregunta: 'Algo que se lleva a la playa', respuestas: 'Toalla 35\nCrema solar 22\nSombrilla 16\nBocadillo 10\nGafas de sol 8\nUn libro 4' }] },
-  rosco: { items: [{"letra": "A", "tipo": "empieza", "definicion": "Sección del programa en la que se ordenan fotos de 2026: … o después", "respuesta": "Antes"}, {"letra": "B", "tipo": "empieza", "definicion": "Deporte de pista con portería y siete jugadores por equipo", "respuesta": "Balonmano"}, {"letra": "C", "tipo": "empieza", "definicion": "Ciudad del Vallès donde juega el CH Cerdanyola", "respuesta": "Cerdanyola"}, {"letra": "D", "tipo": "empieza", "definicion": "Programa de televisión que estás viendo, primera palabra", "respuesta": "Descubriendo"}, {"letra": "E", "tipo": "empieza", "definicion": "Lugar elevado de un teatro o un plató donde actúan los artistas", "respuesta": "Escenario"}, {"letra": "F", "tipo": "empieza", "definicion": "Instrumento de la cobla de sonido agudo, pequeño y de madera", "respuesta": "Flabiol"}, {"letra": "G", "tipo": "empieza", "definicion": "Empresa del móvil Pixel", "respuesta": "Google"}] },
+  rosco: { items: [{"letra": "A", "tipo": "empieza", "definicion": "Sección del programa en la que se ordenan fotos de 2026: … o después", "respuesta": "Antes"}, {"letra": "B", "tipo": "empieza", "definicion": "Deporte de pista con portería y siete jugadores por equipo", "respuesta": "Balonmano"}, {"letra": "C", "tipo": "empieza", "definicion": "Ciudad del Vallès donde juega el CH Cerdanyola", "respuesta": "Cerdanyola"}, {"letra": "D", "tipo": "empieza", "definicion": "Programa de televisión que estás viendo, primera palabra", "respuesta": "Descubriendo"}, {"letra": "E", "tipo": "empieza", "definicion": "Lugar elevado de un teatro o un plató donde actúan los artistas", "respuesta": "Escenario"}, {"letra": "F", "tipo": "empieza", "definicion": "Instrumento de la cobla de sonido agudo, pequeño y de madera", "respuesta": "Flabiol"}, {"letra": "G", "tipo": "empieza", "definicion": "Empresa del móvil Pixel", "respuesta": "Google"}, {"letra": "H", "tipo": "empieza", "definicion": "Agua en estado sólido", "respuesta": "Hielo"}, {"letra": "I", "tipo": "empieza", "definicion": "Porción de tierra rodeada de agua por todas partes", "respuesta": "Isla"}, {"letra": "J", "tipo": "empieza", "definicion": "Mamífero africano de cuello muy largo", "respuesta": "Jirafa"}, {"letra": "K", "tipo": "empieza", "definicion": "Arte marcial japonés cuyo nombre significa «mano vacía»", "respuesta": "Kárate"}, {"letra": "L", "tipo": "empieza", "definicion": "Satélite natural de la Tierra", "respuesta": "Luna"}, {"letra": "M", "tipo": "empieza", "definicion": "Aparato que recoge la voz del locutor en la radio", "respuesta": "Micrófono"}, {"letra": "N", "tipo": "empieza", "definicion": "Fiesta que se celebra el 25 de diciembre", "respuesta": "Navidad"}, {"letra": "Ñ", "tipo": "contiene", "definicion": "Estación del año que empieza en septiembre", "respuesta": "Otoño"}, {"letra": "O", "tipo": "empieza", "definicion": "Mamífero grande y peludo que hiberna en invierno", "respuesta": "Oso"}, {"letra": "P", "tipo": "empieza", "definicion": "Lugar donde se graba un programa de televisión", "respuesta": "Plató"}, {"letra": "Q", "tipo": "empieza", "definicion": "Alimento que se elabora cuajando la leche", "respuesta": "Queso"}, {"letra": "R", "tipo": "empieza", "definicion": "Medio de comunicación que se escucha pero no se ve", "respuesta": "Radio"}, {"letra": "S", "tipo": "empieza", "definicion": "Estrella alrededor de la cual gira la Tierra", "respuesta": "Sol"}, {"letra": "T", "tipo": "empieza", "definicion": "Medio de comunicación con imagen y sonido", "respuesta": "Televisión"}, {"letra": "U", "tipo": "empieza", "definicion": "Animal fantástico con forma de caballo y un cuerno en la frente", "respuesta": "Unicornio"}, {"letra": "V", "tipo": "empieza", "definicion": "Estación más calurosa del año", "respuesta": "Verano"}, {"letra": "W", "tipo": "empieza", "definicion": "Conexión a internet sin cables", "respuesta": "Wifi"}, {"letra": "X", "tipo": "contiene", "definicion": "Vehículo de alquiler con conductor que se para con la mano", "respuesta": "Taxi"}, {"letra": "Y", "tipo": "empieza", "definicion": "Parte amarilla del huevo", "respuesta": "Yema"}, {"letra": "Z", "tipo": "empieza", "definicion": "Calzado que cubre el pie", "respuesta": "Zapato"}] },
   tablero: { items: [['Música', 'Autor de «La Bachata» (2022)', 'Manuel Turizo'], ['Música', 'Festival que se celebra en el Parc del Fòrum', 'Primavera Sound'], ['Música', 'Instrumento de la cobla con lengüeta doble', 'La tenora'],
     ['Deporte', 'Club de balonmano de Cerdanyola', 'CH Cerdanyola'], ['Deporte', 'Sede de la final del Mundial 2026', 'Nueva York / Nueva Jersey'], ['Deporte', 'Ciudad de los JJOO de invierno 2026', 'Milán-Cortina'],
     ['Tele', 'Programa que estás viendo', 'Descubriendo Leyendas'], ['Tele', 'Sección de ordenar fotos', 'Antes o después'], ['Tele', 'Plataforma de vídeo de Google', 'YouTube']]
     .map(([c, p, r], i) => ({ categoria: c, valor: (i % 3 + 1) * 100, pregunta: p, respuesta: r, imagen: '' })) },
   masomenos: { items: [['Altura de la Sagrada Família', 172.5, 'm'], ['Altura del Tibidabo', 512, 'm'], ['Altura de la Torre Glòries', 144, 'm'], ['Altura del Montseny (Turó de l’Home)', 1706, 'm'], ['Altura de la Pica d’Estats', 3143, 'm']].map(([t, v, u]) => ({ texto: t, valor: v, unidad: u, imagen: '' })) },
+  pistas: { items: [
+    { respuesta: 'La Luna', categoria: 'Lugar', pista1: 'Hay huellas humanas desde 1969', pista2: 'No tiene atmósfera que se pueda respirar', pista3: 'Provoca las mareas', pista4: 'Cambia de forma cada pocos días', pista5: 'Sale de noche en el cielo', imagen: '' },
+    { respuesta: 'El balonmano', categoria: 'Deporte', pista1: 'Se juega en pista cubierta', pista2: 'Cada equipo tiene siete jugadores en pista', pista3: 'Hay un área de seis metros', pista4: 'El balón se lleva con la mano botando', pista5: 'El CH Cerdanyola juega a esto', imagen: '' },
+    { respuesta: 'El micrófono', categoria: 'Objeto', pista1: 'Convierte el sonido en una señal eléctrica', pista2: 'Puede ser dinámico o de condensador', pista3: 'A veces lleva una espuma o un filtro delante', pista4: 'Se usa en conciertos y en radio', pista5: 'El locutor habla delante de él', imagen: '' }] },
+  cifra: { items: [
+    { texto: 'Altura de la Torre Eiffel', valor: 330, unidad: 'm', pista: 'París', imagen: '' },
+    { texto: 'Año de la inauguración de los Juegos Olímpicos de Barcelona', valor: 1992, unidad: '', pista: 'Cobi', imagen: '' },
+    { texto: 'Kilómetros de la línea de costa de Cataluña (aprox.)', valor: 580, unidad: 'km', pista: 'Del Port de la Selva al delta', imagen: '' }] },
+  vf: { items: [
+    { afirmacion: 'El Everest es la montaña más alta del mundo sobre el nivel del mar', correcta: 'v', explicacion: 'Mide 8.849 m' },
+    { afirmacion: 'Un partido de balonmano dura 90 minutos', correcta: 'f', explicacion: 'Son dos partes de 30 minutos' },
+    { afirmacion: 'La Ñ es una letra del abecedario español', correcta: 'v', explicacion: 'Va entre la N y la O' },
+    { afirmacion: 'La Luna tiene luz propia', correcta: 'f', explicacion: 'Refleja la luz del Sol' },
+    { afirmacion: 'El agua hierve a 100 °C a nivel del mar', correcta: 'v', explicacion: '' }] },
+  parejas: { items: [
+    { a: 'Francia', b: 'París', imagen: '' }, { a: 'Italia', b: 'Roma', imagen: '' }, { a: 'Portugal', b: 'Lisboa', imagen: '' },
+    { a: 'Alemania', b: 'Berlín', imagen: '' }, { a: 'Grecia', b: 'Atenas', imagen: '' }, { a: 'Irlanda', b: 'Dublín', imagen: '' }] },
   revelado: { items: [{ imagen: '', respuesta: 'La Sagrada Família', pista: 'Monumento' }, { imagen: '', respuesta: 'El Camp Nou', pista: 'Estadio' }] },
   letras: { items: [{ frase: 'Descubriendo leyendas', pista: 'El programa', categoria: 'Televisión' }, { frase: 'Antes o después', pista: 'Una sección', categoria: 'Concursos' }] }
 };
