@@ -1,0 +1,4 @@
+Tipografías incluidas dentro de index.html (no hace falta instalarlas):
+- Pacifico  — © The Pacifico Project Authors — SIL Open Font License 1.1
+- Fraunces  — © The Fraunces Project Authors — SIL Open Font License 1.1
+Uso libre, también comercial y en emisión. https://openfontlicense.org

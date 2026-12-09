@@ -1,0 +1,29 @@
+¿EN QUÉ ORDEN PASÓ? 2026 — el concurso de las fotos (versión 1.1, con programa)
+==============================================================================
+
+CÓMO SE ABRE
+  Windows: doble clic en «EnQueOrdenPaso.exe». Se abre una ventana negra (el programa; déjala abierta)
+           y el navegador con el menú. Si Windows avisa («Windows protegió su PC»): Más información → Ejecutar de todas formas.
+  Mac:     doble clic en «en-que-orden-paso-arm64» (Mac con chip M) o «-x64» (Intel).
+           La primera vez: clic derecho → Abrir. En Mac con chip M, si no abre, en Terminal:
+           codesign --sign - en-que-orden-paso-arm64
+
+QUÉ CAMBIA RESPECTO A LA VERSIÓN DE UN SOLO ARCHIVO
+  · Ya no hace falta copiar la carpeta a C:\Concurso2026 ni conectar el control con la API de vMix.
+  · En vMix: entrada Web Browser con la dirección que sale en el menú (http://IP:8780/?modo=pantalla).
+    También sirve en OBS (fuente Navegador). Puedes abrir varias pantallas a la vez.
+  · El control manda cada cambio al momento a todas las pantallas; arriba indica cuántas hay conectadas.
+  · El control puede estar en otro PC de la misma red: http://IP:8780/?modo=control
+  · PREPARAR guarda config.js directamente (y deja una copia de la versión anterior en config.anterior.js).
+    Las pantallas abiertas se recargan solas con las fotos nuevas.
+
+DÓNDE SE GUARDA
+  En la carpeta «Concurso», junto al programa. Si Windows no deja escribir ahí (Escritorio o Documentos con
+  protección de carpetas), se guarda en %LOCALAPPDATA%\EnQueOrdenPaso\Concurso; la ventana negra lo indica.
+
+SI NO ARRANCA
+  Abre «Abrir concurso (diagnostico).bat»: la ventana no se cierra y enseña el error.
+  El error también queda en «Concurso-error.txt». Si el puerto 8780 está ocupado, prueba solo el siguiente.
+
+SIN PROGRAMA
+  index.html sigue funcionando abierto como archivo, igual que antes (con BrowserNavigate a vMix).
