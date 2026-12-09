@@ -1,5 +1,16 @@
 # Novedades
 
+## 3.2 (diciembre 2026) — marcos de cámara
+Inspirado en cómo lo resuelven vMix (capas con posición, recorte y borde), OBS (máscaras de imagen para dar forma a la cámara) y StreamYard o Riverside (formas de cámara, etiquetas de nombre y disposiciones):
+- **Formas (máscaras)**: redondeada, rectangular, pastilla, círculo, hexágono, rombo e inclinada.
+- **Marcos**: neón que brilla, sólido, doble, esquinas de visor o sin marco, con el grosor que quieras y el color del jugador.
+- **Nombre del jugador**: barra dentro, etiqueta flotante, pestaña debajo o **podio con marcador** (nombre y puntos en su color).
+- **Resalte al pulsar o con el turno**: brilla con el piloto EN DIRECTO, también puede agrandarse, y las demás cámaras pueden atenuarse.
+- **Colocar las cámaras** de una vez: en fila abajo o arriba, en columna a un lado, a los dos lados, en cuadrícula o como **podios de concurso**.
+- **Encajar en vMix**: calcula Zoom, Pan X y Pan Y de cada cámara y los envía a la entrada de cámara de cada jugador, para ponerlas como overlay encima de PlatóLive y que caigan dentro de su marco. También se pueden copiar los valores.
+- **Máscara PNG para OBS**: descarga la máscara de la forma elegida para el filtro «Máscara de imagen» de OBS.
+- «Este estilo a todas las cámaras» copia forma, marco, nombre y resalte al resto.
+
 ## 3.1 (diciembre 2026)
 - **Cuatro concursos nuevos** (13 en total), con su grafismo, controles, atajos y formato en la galería:
   - **¿Quién soy? (pistas)**: hasta cinco pistas de la más difícil a la más fácil; cada pista más resta puntos. Atajos: Espacio otra pista, Intro acierto, F fallo.

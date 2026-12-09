@@ -958,6 +958,15 @@
   // Las cámaras valen en todas las ediciones; el resto de piezas propias son Pro
   const piezasDef = () => { const L = (CTX && ((CTX.plantilla || {}).escena || {}).piezas) || []; return CTX && CTX.licencia && CTX.licencia.piezas ? L : L.filter(p => p.tipo === 'camara'); };
   let camStreams = [], camTimers = [];
+  // Estilo de una cámara: forma (máscara, como las de OBS o StreamYard), marco, grosor, placa del nombre y cómo se resalta al pulsar
+  const FORMAS = { rect: 'inset(0)', redondeada: 'inset(0 round 26px)', pastilla: 'inset(0 round 999px)', circulo: 'circle(closest-side)', hexagono: 'polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)', rombo: 'polygon(50% 0,100% 50%,50% 100%,0 50%)', inclinada: 'polygon(7% 0,100% 0,93% 100%,0 100%)' };
+  function estiloCam(pz) {
+    const forma = FORMAS[pz.forma] ? pz.forma : 'redondeada', marco = pz.marco === false ? 'ninguno' : pz.marco === true || !pz.marco ? 'neon' : pz.marco;
+    const placa = pz.placa === false ? 'ninguna' : pz.placa === true || !pz.placa ? 'barra' : pz.placa, g = marco === 'ninguno' || marco === 'esquinas' ? 0 : Math.max(1, Number(pz.grosor) || 6);
+    const w = Number(pz.ancho) || 480, h = Number(pz.alto) || Math.round(w * 9 / 16);
+    const clipv = forma === 'redondeada' ? `inset(0 round ${Math.max(4, 26 - g)}px)` : FORMAS[forma];
+    return { forma, marco: marco === 'esquinas' && !['rect', 'redondeada'].includes(forma) ? 'solido' : marco, placa, resalte: pz.resalte || 'piloto', g, w, h, clip: FORMAS[forma], clipv };
+  }
   function pararCamaras() { camStreams.forEach(s => s.getTracks().forEach(t => t.stop())); camStreams = []; camTimers.forEach(clearInterval); camTimers = []; }
   // Fuente de una cámara: «hueco» (transparente: la imagen la pone vMix u OBS debajo), «dispositivo» (webcam o capturadora de este ordenador) o «url» (vídeo, MJPEG o foto que se refresca)
   async function iniciarCamara(pz, caja) {
@@ -994,8 +1003,10 @@
       else if (pz.tipo === 'qr') { const url = pz.texto || (CTX.enlaces || {}).votar || ''; el.innerHTML = `<img src="/api/qr?texto=${encodeURIComponent(url)}" style="width:${Number(pz.ancho) || 220}px;background:#fff;padding:10px;border-radius:14px">${pz.pie ? `<div class="pz-pie">${esc(textoPieza(pz.pie))}</div>` : ''}`; }
       else if (pz.tipo === 'chat') el.innerHTML = '<div class="pz-chat"></div>';
       else if (pz.tipo === 'camara') {
-        const w = Number(pz.ancho) || 480, h = Number(pz.alto) || Math.round(w * 9 / 16);
-        el.innerHTML = `<div class="cam f-${esc(pz.forma || 'redondeada')}${pz.marco === false ? ' sinmarco' : ''}${pz.espejo ? ' espejo' : ''}" style="width:${w}px;height:${h}px"><div class="cam-v"></div>${pz.placa === false ? '' : '<div class="cam-p"><b></b><span></span></div>'}<i class="cam-on">${esc(TX('EN DIRECTO'))}</i></div>`;
+        const E = estiloCam(pz);
+        el.innerHTML = `<div class="cam f-${E.forma} m-${E.marco} t-${E.placa} r-${E.resalte}${pz.espejo ? ' espejo' : ''}${(pz.fuente || 'hueco') === 'hueco' ? ' hueco' : ''}" style="width:${E.w}px;height:${E.h}px;--g:${E.g}px;--clip:${E.clip};--clipv:${E.clipv}">
+          <div class="cam-fr"><div class="cam-sh"></div></div><div class="cam-v"></div>${E.marco === 'esquinas' ? '<i class="cq a"></i><i class="cq b"></i><i class="cq c"></i><i class="cq d"></i>' : ''}
+          ${E.placa === 'ninguna' ? '' : `<div class="cam-p"><b></b>${E.placa === 'podio' ? '<span class="pts"></span>' : '<span></span>'}</div>`}${E.resalte === 'ninguno' ? '' : `<i class="cam-on">${esc(TX('EN DIRECTO'))}</i>`}</div>`;
         iniciarCamara(pz, el.querySelector('.cam-v'));
       }
       else el.innerHTML = '<span class="pz-t"></span>';
@@ -1013,8 +1024,9 @@
         const js = CTX.episodio.jugadores || [], j = pz.jugador === 'turno' ? st.marcador.turno : pz.jugador === '' || pz.jugador === undefined ? -1 : Number(pz.jugador), jg = js[j];
         const cam = el.querySelector('.cam'); if (!cam) return;
         if (jg) cam.style.setProperty('--cc', jg.color || CTX.tema.colores.neon); else cam.style.removeProperty('--cc');
-        const pl = cam.querySelector('.cam-p'); if (pl) { pl.querySelector('b').textContent = jg ? jg.nombre || '' : (pz.nombre || ''); pl.querySelector('span').textContent = jg && st.marcador.visible !== false && (st.marcador.puntos || []).length ? st.marcador.puntos[j] : ''; pl.style.display = jg || pz.nombre ? '' : 'none'; }
+        const pl = cam.querySelector('.cam-p'); if (pl) { pl.querySelector('b').textContent = jg ? jg.nombre || '' : (pz.nombre || ''); pl.querySelector('span').textContent = jg && (st.marcador.visible !== false || cam.classList.contains('t-podio')) && (st.marcador.puntos || []).length ? st.marcador.puntos[j] : ''; pl.style.display = jg || pz.nombre ? '' : 'none'; }
         cam.classList.toggle('activa', !!jg && (st.pulsador.ganador === j || (pz.jugador !== 'turno' && st.marcador.turno === j && js.length > 1)));
+        cam.classList.toggle('apagada', !!jg && pz.soloTurno === true && st.marcador.turno !== j && st.pulsador.ganador !== j);
         return;
       }
       const t = el.querySelector('.pz-t'); if (t) { const txt = pz.tipo === 'reloj' ? new Date().toTimeString().slice(0, pz.segundos ? 8 : 5) : textoPieza(pz.texto, st); if (t.dataset.t !== txt) { t.dataset.t = txt; t.textContent = txt; } }

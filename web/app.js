@@ -515,6 +515,7 @@
         <div class="tarj" style="margin:0"><h2 style="margin-top:0">Piezas</h2><div id="edLista"></div>
           <div class="botonera" style="margin-top:8px" title="Piezas propias (Pro)"><button class="peq" data-npz="texto">＋ Texto</button><button class="peq" data-npz="imagen">＋ Imagen o logo</button><button class="peq" data-npz="qr">＋ QR</button><button class="peq" data-npz="reloj">＋ Reloj</button><button class="peq" data-npz="chat">＋ Chat</button></div>
           <div class="botonera" style="margin-top:6px"><button class="peq oro" data-npz="camara">＋ Cámara</button><button class="peq oro" id="edCamJ" title="Una ventana de cámara por jugador, con su nombre, su color y el piloto rojo cuando pulsa">＋ Cámaras de los jugadores</button></div>
+          <div class="fila" style="margin-top:6px"><select id="edCamDisp" class="crece" title="Recoloca todas las cámaras de una vez"><option value="">Colocar las cámaras…</option><option value="abajo">En fila abajo</option><option value="arriba">En fila arriba</option><option value="izquierda">En columna a la izquierda</option><option value="derecha">En columna a la derecha</option><option value="lados">A los dos lados</option><option value="cuadricula">En cuadrícula (pantalla completa)</option><option value="podios">Podios de concurso</option></select><button class="peq" id="edCamVmix" title="Pone Zoom y Pan en las entradas de cámara de vMix de cada jugador para que encajen en su marco">Encajar en vMix</button></div>
           ${INFO.licencia && !INFO.licencia.pro ? '<p class="ayuda" style="color:var(--pgm)">Las piezas propias son de PlatóLive Pro: en la edición Gratis solo salen las cámaras.</p>' : ''}
           <div id="edProp" style="margin-top:12px"></div></div></div>`;
     $('#edVol').onclick = () => ir('plantillas');
@@ -532,6 +533,14 @@
     const NOMPZ = { texto: 'Texto', imagen: 'Imagen', qr: 'QR para votar', reloj: 'Reloj', chat: 'Chat en pantalla', camara: 'Cámara' };
     const nJug = () => { const ep = P.episodios.find(e => e.plantillaId === pl.id); return Math.max(1, Math.min(8, ((ep && ep.jugadores) || []).length || 3)); };
     const nuevaCam = (j, x, y, w) => ({ id: 'c' + Math.random().toString(36).slice(2, 8), tipo: 'camara', nombre: j === '' ? 'Cámara' : 'Cámara ' + (Number(j) + 1), fuente: 'hueco', jugador: String(j), x, y, ancho: w, alto: Math.round(w * 9 / 16), forma: 'redondeada', marco: true, placa: true, tam: 30, visible: true });
+    $('#edCamDisp').onchange = e => { if (e.target.value) colocarCamaras(e.target.value); e.target.value = ''; };
+    $('#edCamVmix').onclick = async () => {
+      const ep = P.episodios.find(e => e.plantillaId === pl.id), js = (ep && ep.jugadores) || [], cams = PZ().filter(x => x.tipo === 'camara');
+      const L = cams.map(c => ({ c, j: js[Number(c.jugador)] })).filter(x => x.j && x.j.camara);
+      if (!L.length) return toast('Ninguna cámara tiene jugador con entrada de vMix. Ponla en Contenido → Jugadores («Cámara en vMix»).', true);
+      let ok = 0; for (const { c, j } of L) { const G = camGeo(c); for (const [f, v] of [['SetZoom', G.zoom], ['SetPanX', G.panX], ['SetPanY', G.panY]]) { const r = await api('/api/vmix/funcion', { method: 'POST', body: { funcion: f, input: j.camara, valor: String(v) } }).catch(e => ({ error: e.message })); if (r && r.error) return toast('vMix: ' + r.error, true); } ok++; }
+      toast(`${ok} cámaras encajadas en vMix. Ponlas como overlay encima de la salida de PlatóLive.`);
+    };
     $('#edCamJ').onclick = () => {
       const n = nJug(), w = Math.min(440, Math.floor((1920 - 160 - (n - 1) * 30) / n)), x0 = (1920 - (n * w + (n - 1) * 30)) / 2, y = 1080 - Math.round(w * 9 / 16) - 40;
       for (let j = 0; j < n; j++) PZ().push(nuevaCam(j, Math.round(x0 + j * (w + 30)), y, w));
@@ -545,6 +554,33 @@
         texto: t === 'texto' ? '{episodio}' : '', ancho: t === 'imagen' ? 360 : t === 'qr' ? 220 : t === 'chat' ? 480 : '', pie: t === 'qr' ? 'Vota: {web}' : '' };
       PZ().push(pz); UI.edSel = sel = 'pz:' + id; cambiado(true); pinta();
     });
+    const CAM_FORMAS = [['redondeada', 'Redondeada'], ['rect', 'Rectangular'], ['pastilla', 'Pastilla'], ['circulo', 'Círculo'], ['hexagono', 'Hexágono'], ['rombo', 'Rombo'], ['inclinada', 'Inclinada']];
+    const CAM_MARCOS = [['neon', 'Neón (brilla)'], ['solido', 'Sólido'], ['doble', 'Doble'], ['esquinas', 'Esquinas de visor'], ['ninguno', 'Sin marco']];
+    const CAM_PLACAS = [['barra', 'Barra abajo, dentro'], ['etiqueta', 'Etiqueta flotante'], ['pestana', 'Pestaña debajo'], ['podio', 'Podio con marcador'], ['ninguna', 'Sin nombre']];
+    const camMarco = pz => pz.marco === false ? 'ninguno' : pz.marco === true || !pz.marco ? 'neon' : pz.marco, camPlaca = pz => pz.placa === false ? 'ninguna' : pz.placa === true || !pz.placa ? 'barra' : pz.placa;
+    const camGrosor = pz => ['ninguno', 'esquinas'].includes(camMarco(pz)) ? 0 : Math.max(1, Number(pz.grosor) || 6);
+    // Dónde queda el hueco de imagen en la salida (con el desplazamiento y el tamaño del editor) y sus valores de Posición en vMix (Zoom 1 = 100 %, Pan 0 = centro)
+    function camGeo(pz) {
+      const a = ((pl.escena.ajustes || {})[dis] || {})['pz:' + pz.id] || { dx: 0, dy: 0, s: 1 }, s = Number(a.s) || 1, w = Number(pz.ancho) || 480, h = Number(pz.alto) || Math.round(w * 9 / 16), g = camGrosor(pz);
+      const cx = (Number(pz.x) || 0) + w / 2 + (Number(a.dx) || 0), cy = (Number(pz.y) || 0) + h / 2 + (Number(a.dy) || 0), iw = (w - 2 * g) * s, ih = (h - 2 * g) * s;
+      return { x: Math.round(cx - iw / 2), y: Math.round(cy - ih / 2), w: Math.round(iw), h: Math.round(ih), zoom: +(iw / 1920).toFixed(3), panX: +((cx - 960) / 960).toFixed(3), panY: +((540 - cy) / 540).toFixed(3), cropY: ih / iw < 9 / 16 - .01 };
+    }
+    // Disposiciones de cámaras (como las de StreamYard o Riverside): las recoloca todas de una vez
+    function colocarCamaras(tipo) {
+      const cams = PZ().filter(x => x.tipo === 'camara').sort((a, b) => (a.jugador === '' || a.jugador === 'turno' ? 99 : Number(a.jugador)) - (b.jugador === '' || b.jugador === 'turno' ? 99 : Number(b.jugador)));
+      const n = cams.length; if (!n) return toast('No hay cámaras: añade alguna primero', true);
+      const M = 40, gap = 28, fuera = c => ['pestana', 'podio'].includes(camPlaca(c)) ? 64 : 0, ratio = 9 / 16, pon = (c, x, y, w) => Object.assign(c, { x: Math.round(x), y: Math.round(y), ancho: Math.round(w), alto: Math.round(w * ratio) });
+      const fila = (y0, abajo) => { const w = Math.min(460, (1920 - 2 * M - (n - 1) * gap) / n), x0 = (1920 - (n * w + (n - 1) * gap)) / 2; cams.forEach((c, k) => pon(c, x0 + k * (w + gap), abajo ? 1080 - M - w * ratio - fuera(c) : y0, w)); };
+      const columna = (lado, lista) => { const m = lista.length; if (!m) return; const hh = Math.min(300, (1080 - 2 * M - (m - 1) * gap - m * fuera(lista[0])) / m), w = hh / ratio, y0 = (1080 - (m * (hh + fuera(lista[0])) + (m - 1) * gap)) / 2; lista.forEach((c, k) => pon(c, lado === 'izq' ? M : 1920 - M - w, y0 + k * (hh + fuera(c) + gap), w)); };
+      if (tipo === 'abajo') fila(0, true); else if (tipo === 'arriba') fila(M, false);
+      else if (tipo === 'izquierda') columna('izq', cams); else if (tipo === 'derecha') columna('der', cams);
+      else if (tipo === 'lados') { columna('izq', cams.filter((_, k) => k % 2 === 0)); columna('der', cams.filter((_, k) => k % 2 === 1)); }
+      else if (tipo === 'cuadricula') { const cols = Math.ceil(Math.sqrt(n)), filas = Math.ceil(n / cols), w = Math.min((1920 - 2 * M - (cols - 1) * gap) / cols, ((1080 - 2 * M - (filas - 1) * gap) / filas - fuera(cams[0])) / ratio), x0 = (1920 - (cols * w + (cols - 1) * gap)) / 2, y0 = (1080 - (filas * (w * ratio + fuera(cams[0])) + (filas - 1) * gap)) / 2;
+        cams.forEach((c, k) => pon(c, x0 + (k % cols) * (w + gap), y0 + Math.floor(k / cols) * (w * ratio + fuera(c) + gap), w)); }
+      else if (tipo === 'podios') { cams.forEach(c => Object.assign(c, { placa: 'podio', forma: 'redondeada', marco: 'neon', resalte: 'crecer' })); fila(0, true); }
+      ['completo', 'dividido'].forEach(d => { const A = (pl.escena.ajustes || {})[d]; if (A) cams.forEach(c => delete A['pz:' + c.id]); });
+      cambiado(true); pinta(); toast(`${n} cámaras colocadas`);
+    }
     function propsPieza(pz) {
       const imgs = P.recursos.filter(r => r.tipo === 'imagen');
       return `<label class="c">Nombre<input data-pp="nombre" value="${esc(pz.nombre || '')}"></label>
@@ -557,8 +593,14 @@
           ${pz.fuente === 'url' ? `<label class="c">Dirección<input data-pp="url" value="${esc(pz.url || '')}" placeholder="http://… (.mp4, .webm, MJPEG o .jpg)"></label><label class="c">Refrescar la foto cada (s, 0 = vídeo o MJPEG)<input type="number" data-pp="refresco" value="${esc(pz.refresco || 0)}" style="width:90px"></label>` : ''}
           ${(pz.fuente || 'hueco') === 'hueco' ? `<p class="ayuda" style="margin:2px 0 6px">Usa la salida <code>/salida/capa</code> encima de la cámara en vMix u OBS y coloca la cámara en este hueco: X ${Math.round(pz.x || 0)}, Y ${Math.round(pz.y || 0)}, ${Math.round(pz.ancho || 480)}×${Math.round(pz.alto || 270)} px (${(100 * (pz.x || 0) / 1920).toFixed(1)} %, ${(100 * (pz.y || 0) / 1080).toFixed(1)} % · ${(100 * (pz.ancho || 480) / 1920).toFixed(1)} % de ancho). Si has movido la pieza en el editor, suma su desplazamiento.</p>` : ''}
           <label class="c">Jugador<select data-pp="jugador"><option value="" ${!pz.jugador && pz.jugador !== 0 ? 'selected' : ''}>Ninguno (solo el nombre de la pieza)</option><option value="turno" ${pz.jugador === 'turno' ? 'selected' : ''}>El que tiene el turno</option>${Array.from({ length: 8 }, (_, j) => `<option value="${j}" ${String(pz.jugador) === String(j) ? 'selected' : ''}>Jugador ${j + 1}</option>`).join('')}</select></label>
-          <div class="fila"><label class="c">Alto (px)<input type="number" data-pp="alto" value="${esc(pz.alto || '')}" style="width:90px"></label><label class="c">Forma<select data-pp="forma">${[['redondeada', 'Redondeada'], ['rect', 'Rectangular'], ['circulo', 'Círculo']].map(([v, t]) => `<option value="${v}" ${(pz.forma || 'redondeada') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-          <label class="ch"><input type="checkbox" data-pp="marco" ${pz.marco !== false ? 'checked' : ''}> Marco con el color del jugador</label><label class="ch"><input type="checkbox" data-pp="placa" ${pz.placa !== false ? 'checked' : ''}> Placa con nombre y puntos</label>` : ''}
+          <div class="fila"><label class="c">Alto (px)<input type="number" data-pp="alto" value="${esc(pz.alto || '')}" style="width:90px"></label><label class="c">Forma<select data-pp="forma">${CAM_FORMAS.map(([v, t]) => `<option value="${v}" ${(pz.forma || 'redondeada') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+          <div class="fila"><label class="c">Marco<select data-pp="marco">${CAM_MARCOS.map(([v, t]) => `<option value="${v}" ${camMarco(pz) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="c">Grosor (px)<input type="number" min="1" max="30" data-pp="grosor" value="${esc(pz.grosor || 6)}" style="width:70px"></label></div>
+          <div class="fila"><label class="c">Nombre<select data-pp="placa">${CAM_PLACAS.map(([v, t]) => `<option value="${v}" ${camPlaca(pz) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="c">Letra (px)<input type="number" data-pp="tam" value="${esc(pz.tam || 30)}" style="width:70px"></label></div>
+          <div class="fila"><label class="c">Al pulsar o tener el turno<select data-pp="resalte">${[['piloto', 'Brilla y piloto EN DIRECTO'], ['crecer', 'Brilla, piloto y se agranda'], ['ninguno', 'Nada']].map(([v, t]) => `<option value="${v}" ${(pz.resalte || 'piloto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+          <label class="ch"><input type="checkbox" data-pp="soloTurno" ${pz.soloTurno ? 'checked' : ''}> Atenuar cuando no es su turno</label>
+          ${(pz.fuente || 'hueco') === 'hueco' && !['rect', 'redondeada', 'pastilla'].includes(pz.forma || 'redondeada') ? '<p class="ayuda" style="color:var(--amb)">vMix y OBS ponen la cámara rectangular: para esta forma, en OBS añade a la cámara el filtro «Máscara de imagen» con la máscara de abajo.</p>' : ''}
+          <div class="tarj" style="padding:8px 10px;margin:8px 0"><b style="font-size:12px">vMix · posición de la cámara</b><div class="ayuda" id="edVmx" style="margin:4px 0 6px"></div>
+            <div class="botonera"><button class="peq" id="edVmxC">Copiar valores</button><button class="peq" id="edMask" title="PNG para el filtro «Máscara de imagen» de OBS">Máscara PNG para OBS</button><button class="peq" id="edCamTodas">Este estilo a todas las cámaras</button></div></div>` : ''}
         <div class="fila">${pz.tipo !== 'imagen' && pz.tipo !== 'camara' ? `<label class="c">Letra (px)<input type="number" data-pp="tam" value="${esc(pz.tam || 48)}" style="width:80px"></label><label class="c">Color<input type="color" data-pp="color" value="${esc(pz.color || '#ffffff')}"></label>` : ''}
           ${['imagen', 'qr', 'chat', 'camara'].includes(pz.tipo) ? `<label class="c">Ancho (px)<input type="number" data-pp="ancho" value="${esc(pz.ancho || '')}" style="width:90px"></label>` : ''}</div>
         ${pz.tipo === 'texto' || pz.tipo === 'reloj' ? `<label class="ch"><input type="checkbox" data-pp="conFondo" ${pz.fondo ? 'checked' : ''}> Con placa oscura detrás</label>` : ''}
@@ -590,8 +632,23 @@
       if (pzSel) {
         $$('[data-pp]', $('#edProp')).forEach(i => i.onchange = () => {
           const k = i.dataset.pp; if (k === 'conFondo') pzSel.fondo = i.checked ? 'rgba(0,0,0,.45)' : ''; else if (i.type === 'checkbox') pzSel[k] = i.checked; else if (i.type === 'number') pzSel[k] = i.value === '' ? '' : Number(i.value); else pzSel[k] = i.value;
-          cambiado(true); if (k === 'nombre' || k === 'fuente') pinta();
+          cambiado(true); if (k === 'nombre' || k === 'fuente' || pzSel.tipo === 'camara') pinta();
         });
+        if (pzSel.tipo === 'camara') {
+          const G = camGeo(pzSel);
+          $('#edVmx').innerHTML = `Imagen en X ${G.x}, Y ${G.y}, ${G.w}×${G.h} px. En vMix (Posición de la entrada de la cámara): <b>Zoom ${G.zoom}</b> · <b>Pan X ${G.panX}</b> · <b>Pan Y ${G.panY}</b>${G.cropY ? ' · recorta arriba y abajo (Crop Y) porque el hueco es más bajo que 16:9' : ''}.`;
+          $('#edVmxC').onclick = () => { navigator.clipboard.writeText(`${pzSel.nombre}: Zoom ${G.zoom} · Pan X ${G.panX} · Pan Y ${G.panY} · ${G.x},${G.y} ${G.w}x${G.h}`).then(() => toast('Copiado')); };
+          $('#edCamTodas').onclick = () => { const k = ['forma', 'marco', 'grosor', 'placa', 'tam', 'resalte', 'soloTurno']; let n = 0; PZ().filter(x => x.tipo === 'camara' && x !== pzSel).forEach(x => { k.forEach(c => { x[c] = pzSel[c]; }); n++; }); cambiado(true); toast(n ? `Estilo copiado a ${n} cámaras` : 'No hay más cámaras'); };
+          $('#edMask').onclick = () => {
+            const c = document.createElement('canvas'), w = c.width = Math.max(16, G.w), h = c.height = Math.max(16, G.h), x = c.getContext('2d'), f = pzSel.forma || 'redondeada';
+            x.fillStyle = '#fff'; x.beginPath();
+            const P = pts => { pts.forEach(([a, b], i) => i ? x.lineTo(a * w, b * h) : x.moveTo(a * w, b * h)); x.closePath(); };
+            if (f === 'circulo') x.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, 7); else if (f === 'hexagono') P([[.25, 0], [.75, 0], [1, .5], [.75, 1], [.25, 1], [0, .5]]); else if (f === 'rombo') P([[.5, 0], [1, .5], [.5, 1], [0, .5]]); else if (f === 'inclinada') P([[.07, 0], [1, 0], [.93, 1], [0, 1]]);
+            else { const r = f === 'pastilla' ? Math.min(w, h) / 2 : f === 'rect' ? 0 : Math.max(4, 26 - camGrosor(pzSel)); x.roundRect(0, 0, w, h, r); }
+            x.fill(); const a = document.createElement('a'); a.download = `mascara-${(pzSel.nombre || 'camara').replace(/[^\w-]+/g, '-')}.png`; a.href = c.toDataURL('image/png'); a.click();
+            toast('En OBS: clic derecho en la cámara → Filtros → ＋ «Máscara de imagen/mezcla» → Máscara alfa y elige este PNG');
+          };
+        }
         if ($('#edCamD')) $('#edCamD').onclick = async () => {
           try { const st = await navigator.mediaDevices.getUserMedia({ video: true }); st.getTracks().forEach(t => t.stop()); const L = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
             $('#edCamL').innerHTML = L.map(d => `<option value="${esc(d.label)}">`).join(''); toast(L.length ? 'Cámaras: ' + L.map(d => d.label).join(' · ') : 'Este navegador no ve ninguna cámara'); }

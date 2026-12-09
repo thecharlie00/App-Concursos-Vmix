@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const PRODUCTO = 'PlatóLive';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');

@@ -469,20 +469,47 @@ body.transp, body.huecos { background: transparent; }
 .pj-c.mal .pj-f { border-color: var(--fallo); animation: pjM .5s; } @keyframes pjM { 25% { transform: rotateY(180deg) translateX(-8px); } 75% { transform: rotateY(180deg) translateX(8px); } }
 .pj-info { position: absolute; text-align: center; font: 700 30px var(--f-texto); color: var(--texto); }
 
-/* ---------- 3.1: cámaras ---------- */
+/* ---------- 3.1: cámaras (máscara + marco + placa, como las ventanas de cámara de OBS, StreamYard o vMix) ---------- */
 .pz-camara { font-size: 30px; }
-.cam { position: relative; overflow: hidden; background: #000; border: 6px solid var(--cc, var(--neon)); box-shadow: 0 12px 40px rgba(0,0,0,.55); transition: box-shadow .35s, border-color .35s, transform .35s; }
-.cam.f-redondeada { border-radius: 26px; } .cam.f-rect { border-radius: 0; } .cam.f-circulo { border-radius: 50%; }
-.cam.sinmarco { border-width: 0; }
-.cam-v { position: absolute; inset: 0; } .cam-v video, .cam-v img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam { position: relative; transition: transform .45s cubic-bezier(.3,1.4,.5,1), opacity .4s, filter .4s; }
+.cam-fr { position: absolute; inset: 0; transition: filter .35s; }
+.cam-sh { position: absolute; inset: 0; clip-path: var(--clip); background: var(--cc, var(--neon)); }
+.cam-v { position: absolute; inset: var(--g); clip-path: var(--clipv); background: #000; overflow: hidden; }
+.cam-v video, .cam-v img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cam.espejo .cam-v video { transform: scaleX(-1); }
-.cam-v.hueco { background: transparent; } .cam:has(.cam-v.hueco) { background: transparent; }
+.cam-v.hueco { background: transparent; }
+.cam.m-ninguno .cam-sh, .cam.m-esquinas .cam-sh { display: none; }
+.cam.m-neon .cam-fr { filter: drop-shadow(0 0 10px var(--cc, var(--neon))) drop-shadow(0 10px 24px rgba(0,0,0,.55)); }
+.cam.m-solido .cam-fr, .cam.m-doble .cam-fr { filter: drop-shadow(0 10px 24px rgba(0,0,0,.55)); }
+.cam.m-doble .cam-sh::after { content: ''; position: absolute; inset: calc(var(--g) * .34); clip-path: var(--clip); background: var(--placa); }
+.cam.m-doble .cam-sh::before { content: ''; position: absolute; inset: calc(var(--g) * .62); clip-path: var(--clip); background: #fff; z-index: 1; }
+.cq { position: absolute; width: 22%; height: 26%; max-width: 70px; max-height: 70px; border: 0 solid var(--cc, var(--neon)); filter: drop-shadow(0 0 6px var(--cc, var(--neon))); }
+.cq.a { left: -10px; top: -10px; border-width: 6px 0 0 6px; } .cq.b { right: -10px; top: -10px; border-width: 6px 6px 0 0; } .cq.c { left: -10px; bottom: -10px; border-width: 0 0 6px 6px; } .cq.d { right: -10px; bottom: -10px; border-width: 0 6px 6px 0; }
 .cam-aviso { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; font: 600 22px var(--f-texto); color: #fff; background: #111; }
-.cam-p { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 18px; background: var(--cc, var(--neon)); color: #fff; font: 800 1em var(--f-texto); text-shadow: 0 1px 3px rgba(0,0,0,.4); }
-.cam.f-circulo .cam-p { left: 12%; right: 12%; bottom: 6%; border-radius: 30px; justify-content: center; }
-.cam-p b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cam-p span { font-variant-numeric: tabular-nums; }
-.cam-on { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 6px; background: #e01e46; color: #fff; font: 800 normal 16px var(--f-texto); letter-spacing: 1px; opacity: 0; transition: opacity .3s; }
-.cam.activa { box-shadow: 0 0 0 4px #fff, 0 0 46px var(--cc, var(--oro)); transform: scale(1.03); } .cam.activa .cam-on { opacity: 1; }
+/* placa del nombre: barra (dentro, abajo), etiqueta (pastilla), pestaña (fuera, debajo) y podio (fuera, con marcador) */
+.cam-p { position: absolute; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #fff; font: 800 1em var(--f-texto); text-shadow: 0 1px 3px rgba(0,0,0,.4); white-space: nowrap; }
+.cam-p b { overflow: hidden; text-overflow: ellipsis; } .cam-p span { font-variant-numeric: tabular-nums; }
+.cam.t-barra .cam-p { left: var(--g); right: var(--g); bottom: var(--g); padding: 8px 18px; background: var(--cc, var(--neon)); }
+.cam.t-barra.f-redondeada .cam-p { border-radius: 0 0 calc(26px - var(--g)) calc(26px - var(--g)); }
+.cam.t-barra:is(.f-circulo, .f-hexagono, .f-rombo, .f-pastilla) .cam-p { left: 18%; right: 18%; bottom: 8%; border-radius: 30px; justify-content: center; }
+.cam.t-etiqueta .cam-p { left: calc(var(--g) + 14px); bottom: calc(var(--g) + 14px); max-width: 80%; padding: 6px 16px; border-radius: 999px; background: rgba(0,0,0,.62); border: 2px solid var(--cc, var(--neon)); backdrop-filter: blur(4px); }
+.cam.t-pestana .cam-p { top: 100%; left: 50%; transform: translate(-50%, -4px); max-width: 90%; padding: 6px 26px 8px; border-radius: 0 0 16px 16px; background: var(--cc, var(--neon)); }
+.cam.t-podio .cam-p { top: calc(100% + 8px); left: 0; right: 0; padding: 0 0 0 20px; height: 1.9em; border-radius: 14px; overflow: hidden; background: var(--placa); border: 3px solid var(--cc, var(--neon)); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+.cam.t-podio .cam-p .pts { align-self: stretch; display: grid; place-items: center; min-width: 2.6em; padding: 0 12px; background: var(--cc, var(--neon)); font: 900 1.15em var(--f-grande); color: #fff; }
+.cam.t-podio .cam-p .pts:empty { display: none; }
+/* resalte de quien pulsa o tiene el turno */
+.cam-on { position: absolute; z-index: 3; top: calc(var(--g) + 10px); left: calc(var(--g) + 10px); padding: 4px 10px; border-radius: 6px; background: #e01e46; color: #fff; font: 800 normal 16px var(--f-texto); letter-spacing: 1px; opacity: 0; transition: opacity .3s; }
+.cam.f-circulo .cam-on, .cam.f-hexagono .cam-on, .cam.f-rombo .cam-on { left: 50%; transform: translateX(-50%); top: 12%; }
+.cam.activa .cam-on { opacity: 1; }
+.cam.activa .cam-fr { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 26px var(--cc, var(--oro))) drop-shadow(0 0 40px var(--cc, var(--oro))); }
+.cam.r-crecer.activa { transform: scale(1.12); z-index: 5; }
+.cam.apagada { opacity: .35; filter: grayscale(.8); }
 .cam-aviso.hueco-m { background: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 18px, rgba(0,0,0,.25) 18px 36px); display: flex; flex-direction: column; gap: 8px; align-content: center; justify-content: center; }
 .cam-aviso.hueco-m small { font-size: 16px; opacity: .8; }
 .pi-l { transition: margin-right .6s cubic-bezier(.3,1.2,.5,1); } .pi.res .pi-l { margin-right: 560px; } .pi.div.res .pi-l { margin-right: 410px; }
+/* hueco: la imagen la pone vMix u OBS debajo y es rectangular, así que el marco es un aro con el centro vacío */
+.cam.hueco .cam-sh { clip-path: none; background: transparent; border: var(--g) solid var(--cc, var(--neon)); }
+.cam.hueco.f-redondeada .cam-sh { border-radius: 26px; } .cam.hueco.f-pastilla .cam-sh { border-radius: 999px; } .cam.hueco.f-circulo .cam-sh { border-radius: 50%; }
+.cam.hueco .cam-v { clip-path: none; }
+.cam.hueco.m-doble .cam-sh::before, .cam.hueco.m-doble .cam-sh::after { display: none; }
+.cam.hueco.m-doble .cam-sh { border-style: double; border-width: calc(var(--g) * 1.4); }
