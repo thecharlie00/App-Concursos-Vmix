@@ -1,4 +1,4 @@
-ESTUDIO DE CONCURSOS · versión 2.0 · Guía rápida
+ESTUDIO DE CONCURSOS · versión 2.1 · Guía rápida
 ===================================================
 
 QUÉ ES
@@ -106,11 +106,19 @@ cada uno pueden seguir solo los N mejores. También: apuestas, comodines
 
 STREAM DECK / COMPANION
 Lo mejor: el módulo propio de Companion, el archivo
-«estudio-concursos-2.0.0.tgz» que va junto al programa. En Companion:
+«estudio-concursos-2.1.0.tgz» que va junto al programa. En Companion:
 Modules → Import module package. Trae botones hechos (pulsadores con el
 color de quien pulsa, marcador, cronómetro, escaleta, votación…).
 Sin módulo: en «Salidas y vMix» tienes una dirección para cada botón
 (módulo «Generic HTTP», acción GET).
+
+LA INTERFAZ
+· Ctrl+K: buscar y ejecutar cualquier acción.
+· Ctrl+L: bloquear los controles del directo (evita clics por error).
+· Directo → «Vista»: elige paneles y columnas (Todo, Realización,
+  Solo concurso, Tablet). El engranaje de arriba: aspecto claro u
+  oscuro, botones grandes para pantalla táctil, tamaño de la interfaz.
+  Todo se guarda en cada equipo.
 
 IDIOMA
 Abajo a la izquierda: Español / English. Cambia la aplicación, la
@@ -136,7 +144,7 @@ En «Salidas y vMix» puedes poner un PIN: las tablets y otros
 ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
 
 El manual completo con capturas está en «Manual Estudio de Concursos
-2.0.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
+2.1.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
 
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está

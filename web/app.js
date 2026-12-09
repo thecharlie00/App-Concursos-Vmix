@@ -12,6 +12,37 @@
   let P = null, MODS = {}, INFO = {}, PAGINA = '', LIVE = { ctx: null, estado: null, acciones: [] }, CONEX = { salidas: [], controles: 0 };
   const UI = { plantilla: null, episodio: null, demo: null };
 
+  /* ---------------- iconos (trazo, sin emojis) ---------------- */
+  const ICONOS = {
+    casa: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>', galeria: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+    capas: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', lista: '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    paleta: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a3 3 0 0 0 3-3"/>',
+    carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', salida: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".6"/>', directo: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+    candado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', abierto: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    plegar: '<path d="m6 9 6 6 6-6"/>', ocultar: '<path d="M18 6 6 18M6 6l12 12"/>', vista: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', papelera: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', movil: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>', teclado: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+    estrella: '<path d="m12 3 2.7 5.6 6.2.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.2-.9z"/>', ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', mas: '<path d="M12 5v14M5 12h14"/>', copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    musica: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', clapper: '<path d="M4 9h16v11H4z"/><path d="m4 9 2.5-5 13 2.5L20 9"/>', aviso: '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
+    reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', espadas: '<path d="m14.5 17.5 6-6V5h-6.5l-6 6"/><path d="m13 19 6-6M9.5 6.5 4 12l3 3M6 21l3-3M3 18l3 3"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+  };
+  const I = (n, extra) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${extra ? ' ' + extra : ''}>${ICONOS[n] || ''}</svg>`;
+  /* ---------------- preferencias de este equipo (cada operador la suya) ---------------- */
+  const PREF_DEF = { tema: 'oscuro', densidad: 'normal', escala: 1, navMini: false, teclasEnBotones: true, directo: { ocultos: [], plegados: [], columnas: 2 } };
+  let PREFS = (() => { try { const p = JSON.parse(localStorage.getItem('estudio_prefs') || '{}'); return Object.assign({}, PREF_DEF, p, { directo: Object.assign({}, PREF_DEF.directo, p.directo || {}) }); } catch (e) { return clone(PREF_DEF); } })();
+  function guardarPrefs() { try { localStorage.setItem('estudio_prefs', JSON.stringify(PREFS)); } catch (e) { } aplicarPrefs(); }
+  function aplicarPrefs() {
+    const r = document.documentElement;
+    if (PREFS.tema && PREFS.tema !== 'oscuro') r.dataset.tema = PREFS.tema; else delete r.dataset.tema;
+    if (PREFS.densidad && PREFS.densidad !== 'normal') r.dataset.densidad = PREFS.densidad; else delete r.dataset.densidad;
+    r.style.zoom = PREFS.escala && PREFS.escala !== 1 ? PREFS.escala : '';
+    document.body.classList.toggle('nav-mini', !!PREFS.navMini);
+    document.body.classList.toggle('sin-teclas', !PREFS.teclasEnBotones);
+  }
+
   /* ---------------- utilidades ---------------- */
   function toast(t, err) { const d = document.createElement('div'); d.textContent = t; if (err) d.className = 'err'; $('#toast').appendChild(d); setTimeout(() => d.remove(), err ? 6000 : 2600); }
   async function api(u, o = {}) {
@@ -26,11 +57,12 @@
 
   /* ---------------- guardado automático ---------------- */
   let tGuardar = null, guardando = false, otraVez = false;
-  function cambiado(inmediato) { $('#guardado').textContent = '● Guardando…'; $('#guardado').className = 'pend'; clearTimeout(tGuardar); tGuardar = setTimeout(guardar, inmediato ? 0 : 700); }
+  const ponChip = (id, clase, texto) => { const c = $(id); if (!c) return; c.className = 'chip ' + clase; $('span', c).textContent = texto; };
+  function cambiado(inmediato) { ponChip('#guardado', 'pend', 'Guardando…'); clearTimeout(tGuardar); tGuardar = setTimeout(guardar, inmediato ? 0 : 700); }
   async function guardar() {
     if (guardando) { otraVez = true; return; } guardando = true;
-    try { const r = await api('/api/proyecto', { method: 'PUT', body: P }); P.cambiado = r.cambiado; $('#guardado').textContent = '✓ Guardado'; $('#guardado').className = ''; }
-    catch (e) { $('#guardado').textContent = '⚠ No se pudo guardar'; $('#guardado').className = 'mal'; toast('No se pudo guardar: ' + e.message, true); }
+    try { const r = await api('/api/proyecto', { method: 'PUT', body: P }); P.cambiado = r.cambiado; ponChip('#guardado', 'bien', 'Guardado'); }
+    catch (e) { ponChip('#guardado', 'mal', 'No se pudo guardar'); toast('No se pudo guardar: ' + e.message, true); }
     guardando = false; if (otraVez) { otraVez = false; guardar(); }
   }
   async function recargarProyecto() { P = await api('/api/proyecto'); $('#proyNombre').textContent = P.nombre; }
@@ -41,7 +73,7 @@
       const lista = recs(tipo);
       c.innerHTML = `<div class="soltar" id="mSoltar">Arrastra aquí ${tipo === 'audio' ? 'sonidos' : tipo === 'video' ? 'vídeos' : 'imágenes'} o <u>haz clic para elegir</u></div>
         <div class="grid">${tipo === 'imagen' || !tipo ? '' : ''}<div class="rec pick" data-id=""><div class="vis">∅</div><div class="inf">Ninguno</div></div>` +
-        lista.map(r => `<div class="rec pick" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('/recursos/${encodeURI(r.archivo)}')` : ''}">${r.tipo === 'imagen' ? '' : r.tipo === 'audio' ? '🔊' : r.tipo === 'video' ? '🎬' : '📄'}</div><div class="inf">${esc(r.nombre)}</div></div>`).join('') + '</div>';
+        lista.map(r => `<div class="rec pick" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('/recursos/${encodeURI(r.archivo)}')` : ''}">${r.tipo === 'imagen' ? '' : r.tipo === 'audio' ? I('musica') : r.tipo === 'video' ? I('clapper') : I('lista')}</div><div class="inf">${esc(r.nombre)}</div></div>`).join('') + '</div>';
       $$('.pick', c).forEach(el => el.onclick = () => { alElegir(el.dataset.id); cerrarModal(); });
       zonaSubida($('#mSoltar', c), tipo === 'audio' ? 'audio/*' : tipo === 'video' ? 'video/*' : 'image/*', subidos => { if (subidos.length === 1) { alElegir(subidos[0].id); cerrarModal(); } else pinta(c); });
     };
@@ -104,7 +136,7 @@
     if (!P && p !== 'inicio') { m.innerHTML = '<div class="aviso">Abre o crea un proyecto en Inicio.</div>'; return; }
     PAGINAS[p](m);
   }
-  $$('nav a').forEach(a => a.onclick = () => ir(a.dataset.p));
+  $$('nav a').forEach(a => { a.insertAdjacentHTML('afterbegin', I(a.dataset.i)); a.title = (a.textContent || '').trim() + ' · Alt+' + ($('.k', a) || {}).textContent; a.onclick = () => ir(a.dataset.p); });
   addEventListener('message', e => { if (!e.data) return; if (e.data.t === 'ajuste' && UI.alAjuste && (PAGINA === 'plantillas' || PAGINA === 'editor')) UI.alAjuste(e.data); if (UI.alMensajeEditor && PAGINA === 'editor') UI.alMensajeEditor(e.data); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in PAGINAS && h !== PAGINA) ir(h); });
 
@@ -120,7 +152,7 @@
         <div class="tarj"><h2 style="margin-top:0">Proyectos</h2><div id="proys" class="lista"></div>
           <div class="fila" style="margin-top:10px"><input id="nProyN" class="crece" placeholder="Nombre del proyecto nuevo"><button id="nProy">Crear</button></div><label class="ch" style="margin-top:6px"><input type="checkbox" id="nProyE"> Con un concurso de ejemplo de cada tipo</label>
           <label class="c" style="margin-top:12px">Nombre del proyecto abierto<input id="pNom"></label>
-          <div class="botonera"><a class="btn" id="pExp" href="/api/proyecto/exportar">⇩ Guardar proyecto entero (.estudio)</a><label class="btn" style="cursor:pointer">⇧ Abrir copia .estudio<input type="file" id="pImp" accept=".estudio,application/json" hidden></label><button id="pDel">🗑 Borrar proyecto</button></div>
+          <div class="botonera"><a class="btn" id="pExp" href="/api/proyecto/exportar">⇩ Guardar proyecto entero (.estudio)</a><label class="btn" style="cursor:pointer">⇧ Abrir copia .estudio<input type="file" id="pImp" accept=".estudio,application/json" hidden></label><button id="pDel">${I('papelera')} Borrar proyecto</button></div>
           <p class="ayuda">El archivo .estudio lleva todo (plantillas, episodios, tema y archivos): sirve como copia de seguridad o para llevar el programa a otro ordenador.</p></div>
         <div class="tarj"><h2 style="margin-top:0">Copias automáticas</h2><p class="ayuda">Se guarda una copia cada día, antes de importar y antes de restaurar. Restaurar vuelve a esa versión de plantillas, episodios y tema (los archivos de la biblioteca no se tocan).</p>
           <div id="copias" class="lista" style="max-height:220px;overflow:auto"></div><button class="peq" id="cNow" style="margin-top:8px">＋ Hacer copia ahora</button></div>
@@ -129,7 +161,7 @@
         <div class="tarj"><h2 style="margin-top:0">Importar «Antes o después»</h2><p class="ayuda">Selecciona a la vez el <code>config.js</code> y las fotos de la carpeta <code>fotos</code> de la app anterior (Concurso2026). Se crea una plantilla de paneles y un episodio con sus fotos, títulos y fechas.</p>
           <input type="file" id="impAod" accept=".js,.txt,image/*" multiple></div>
       </div></div>`;
-    $('#proys').innerHTML = lp.proyectos.map(x => `<div class="it ${x.id === lp.actual ? 'sel' : ''}" data-id="${x.id}">📁 <span class="crece" style="flex:1">${esc(x.nombre)}</span><small>${new Date(x.cambiado || x.creado).toLocaleDateString()}</small></div>`).join('') || '<p class="ayuda">No hay proyectos.</p>';
+    $('#proys').innerHTML = lp.proyectos.map(x => `<div class="it ${x.id === lp.actual ? 'sel' : ''}" data-id="${x.id}">${I('carpeta')} <span class="crece" style="flex:1">${esc(x.nombre)}</span><small>${new Date(x.cambiado || x.creado).toLocaleDateString()}</small></div>`).join('') || '<p class="ayuda">No hay proyectos.</p>';
     $$('#proys .it').forEach(el => el.onclick = async () => { if (el.dataset.id === lp.actual) return; await api('/api/proyectos/abrir', { method: 'POST', body: { id: el.dataset.id } }); await recargarProyecto(); ir('inicio'); });
     $('#nProy').onclick = async () => { const n = $('#nProyN').value.trim(); if (!n) return toast('Escribe un nombre', true); await api('/api/proyectos', { method: 'POST', body: { nombre: n, ejemplos: $('#nProyE').checked } }); await recargarProyecto(); ir('inicio'); };
     $('#pImp').onchange = async e => {
@@ -144,14 +176,14 @@
     };
     const pintaCopias = async () => {
       const { copias } = await api('/api/copias'), mot = { diaria: 'diaria', manual: 'manual', 'antes-de-importar': 'antes de importar', 'antes-de-restaurar': 'antes de restaurar' };
-      $('#copias').innerHTML = copias.map(c => `<div class="it" style="cursor:default">🕓 <span style="flex:1">${new Date(c.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} <small>· ${mot[c.motivo] || c.motivo}</small></span><button class="peq" data-rest="${esc(c.archivo)}">Restaurar</button></div>`).join('') || '<p class="ayuda">Sin copias todavía.</p>';
+      $('#copias').innerHTML = copias.map(c => `<div class="it" style="cursor:default">${I('reloj')} <span style="flex:1">${new Date(c.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} <small>· ${mot[c.motivo] || c.motivo}</small></span><button class="peq" data-rest="${esc(c.archivo)}">Restaurar</button></div>`).join('') || '<p class="ayuda">Sin copias todavía.</p>';
       $$('[data-rest]').forEach(b => b.onclick = async () => { if (!confirm('¿Volver a esta copia? Lo actual se guarda antes como otra copia.')) return; await guardarYa(); await api('/api/copias/restaurar', { method: 'POST', body: { archivo: b.dataset.rest } }); await recargarProyecto(); toast('Copia restaurada'); ir('inicio'); });
     };
     pintaCopias(); $('#cNow').onclick = async () => { await guardarYa(); await api('/api/copias', { method: 'POST' }); toast('Copia hecha'); pintaCopias(); };
     $('#pNom').value = P.nombre; $('#pNom').oninput = e => { P.nombre = e.target.value; $('#proyNombre').textContent = P.nombre; cambiado(); };
     const pintaEps = () => {
       $('#nPl').innerHTML = P.plantillas.map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc((MODS[p.modulo] || {}).nombre || p.modulo)})</option>`).join('') || '<option value="">Crea antes una plantilla →</option>';
-      $('#eps').innerHTML = P.episodios.map(e => { const pl = P.plantillas.find(x => x.id === e.plantillaId); return `<div class="it" data-id="${e.id}">🎬 <span style="flex:1"><b>${esc(e.nombre)}</b><br><small>${esc(pl ? pl.nombre : 'sin plantilla')} · ${(e.contenido.items || []).length} elementos</small></span>${INFO.directo === e.id ? '<span class="tag vivo">EN DIRECTO</span>' : ''}<button class="peq" data-a="ed">Contenido</button><button class="peq" data-a="dup">Duplicar</button><button class="peq rosa" data-a="vivo">Al directo</button><button class="peq" data-a="del">🗑</button></div>`; }).join('') || '<p class="ayuda">Aún no hay episodios.</p>';
+      $('#eps').innerHTML = P.episodios.map(e => { const pl = P.plantillas.find(x => x.id === e.plantillaId); return `<div class="it" data-id="${e.id}">${I('clapper')} <span style="flex:1"><b>${esc(e.nombre)}</b><br><small>${esc(pl ? pl.nombre : 'sin plantilla')} · ${(e.contenido.items || []).length} elementos</small></span>${INFO.directo === e.id ? '<span class="tag vivo">EN DIRECTO</span>' : ''}<button class="peq" data-a="ed">Contenido</button><button class="peq" data-a="dup">Duplicar</button><button class="peq rosa" data-a="vivo">Al directo</button><button class="peq" data-a="del">${I('papelera')}</button></div>`; }).join('') || '<p class="ayuda">Aún no hay episodios.</p>';
       $$('#eps .it').forEach(el => el.onclick = async ev => {
         const id = el.dataset.id, a = ev.target.dataset.a, e = P.episodios.find(x => x.id === id);
         if (a === 'dup') { const c = clone(e); c.id = uid('ep'); c.nombre += ' (copia)'; P.episodios.push(c); cambiado(); pintaEps(); }
@@ -222,7 +254,7 @@
     m.innerHTML = `<h1>Plantillas</h1><p class="sub">Cómo es y cómo suena cada concurso. Los cambios se ven al momento en la prueba de la derecha.</p>
       <div class="cols"><div class="tarj lista" id="lpl"></div>
       <div class="col2"><div>
-        <div class="tarj"><div class="fila"><label class="c crece">Nombre de la plantilla<input id="plN"></label><button id="plDup">Duplicar</button><button id="plExp">⇪ Exportar</button><button id="plDel">🗑 Borrar</button></div>
+        <div class="tarj"><div class="fila"><label class="c crece">Nombre de la plantilla<input id="plN"></label><button id="plDup">Duplicar</button><button id="plExp">⇪ Exportar</button><button id="plDel">${I('papelera')} Borrar</button></div>
           <p class="ayuda"><b>${esc(d.nombre)}</b>: ${esc(d.como || d.descripcion)}</p></div>
         <div class="tarj"><h2 style="margin-top:0">Escena</h2><div id="fEsc"></div>
           <h3>Pantalla dividida (ventanas)</h3><p class="ayuda">Sin foto la ventana queda transparente para poner debajo la cámara en vMix (huecos de 430×620 px en X 50 y X 1440, Y 250).</p><div id="fVen"></div></div>
@@ -230,11 +262,11 @@
       </div><div>
         <div class="tarj" style="position:sticky;top:0;z-index:2"><div id="prev"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la vista de arriba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
-          <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : '✥ Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button><button id="ajEd" class="rosa">🖼️ Editor visual</button></div></div>
+          <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : I('vista') + ' Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button><button id="ajEd" class="rosa">${I('galeria')} Editor visual</button></div></div>
         <div class="tarj"><h2 style="margin-top:0">Sonidos por momento</h2><table class="t" id="tSon"></table></div>
         <div class="tarj"><h2 style="margin-top:0">Acciones en vMix</h2><p class="ayuda">Cuando pase algo en el concurso, el programa puede mandar una orden a vMix (por ejemplo, un <i>Stinger</i> al ordenar o subir una cámara al acertar). No se envían en modo ensayo.</p><table class="t" id="tVmix"></table><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
       </div></div></div>`;
-    $('#lpl').innerHTML = P.plantillas.map(p => `<div class="it ${p.id === pl.id ? 'sel' : ''}" data-id="${p.id}">🧩 <span style="flex:1">${esc(p.nombre)}<br><small>${esc((MODS[p.modulo] || {}).nombre || p.modulo)}</small></span></div>`).join('');
+    $('#lpl').innerHTML = P.plantillas.map(p => `<div class="it ${p.id === pl.id ? 'sel' : ''}" data-id="${p.id}">${I('capas')} <span style="flex:1">${esc(p.nombre)}<br><small>${esc((MODS[p.modulo] || {}).nombre || p.modulo)}</small></span></div>`).join('');
     $$('#lpl .it').forEach(el => el.onclick = () => { UI.plantilla = el.dataset.id; ir('plantillas'); });
     let tPrev = null; const cambio = () => { cambiado(); clearTimeout(tPrev); };
     $('#plN').value = pl.nombre; $('#plN').oninput = e => { pl.nombre = e.target.value; cambio(); };
@@ -244,7 +276,7 @@
       modal('Exportar «' + pl.nombre + '»', `<p class="ayuda">Crea un archivo <b>.concurso</b> con la plantilla y todas las imágenes, vídeos, sonidos y fuentes que usa. Se importa en otro ordenador desde Inicio.</p>
         <label class="ch"><input type="checkbox" id="xEp" ${neps ? 'checked' : 'disabled'}> Incluir sus episodios (${neps})</label><label class="ch"><input type="checkbox" id="xTe"> Incluir el tema (colores, fuentes, fondo)</label>
         <label class="c" style="margin-top:8px">Descripción (para la galería)<input id="xDe" placeholder="Para qué sirve, cómo se juega…"></label>
-        <div class="fila" style="margin-top:8px"><a class="btn rosa" id="xGo">⇩ Descargar archivo</a><button id="xGal">🖼️ Guardar en mi galería</button></div><p class="ayuda">«Mi galería» está en todos tus proyectos de este ordenador (carpeta Proyectos/_galeria).</p>`, c => {
+        <div class="fila" style="margin-top:8px"><a class="btn rosa" id="xGo">⇩ Descargar archivo</a><button id="xGal">${I('galeria')} Guardar en mi galería</button></div><p class="ayuda">«Mi galería» está en todos tus proyectos de este ordenador (carpeta Proyectos/_galeria).</p>`, c => {
         $('#xGal', c).onclick = async () => { await api('/api/galeria/guardar', { method: 'POST', body: { plantilla: pl.id, episodios: $('#xEp', c).checked, tema: $('#xTe', c).checked, descripcion: $('#xDe', c).value } }); cerrarModal(); toast('Guardada en tu galería'); };
         const url = () => `/api/exportar?plantilla=${encodeURIComponent(pl.id)}&episodios=${$('#xEp', c).checked ? 1 : 0}&tema=${$('#xTe', c).checked ? 1 : 0}`;
         const a = $('#xGo', c); a.href = url(); a.setAttribute('download', (pl.nombre || 'plantilla') + '.concurso'); $$('input', c).forEach(i => i.onchange = () => a.href = url()); a.onclick = () => setTimeout(cerrarModal, 300);
@@ -279,7 +311,7 @@
       const t = $('#tVmix'); t.innerHTML = pl.vmix.length ? '<tr><th>Cuando</th><th>Función vMix</th><th>Input</th><th>Valor</th><th>Retardo ms</th><th></th></tr>' : '<tr><td class="ayuda">Ninguna acción.</td></tr>';
       pl.vmix.forEach((r, i) => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td><select>${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></td><td><input type="text" list="fnVmix" placeholder="Stinger1"></td><td><input type="text" placeholder="nº, nombre o {camara}" title="{camara} = la cámara del jugador que pulsa o tiene el turno (se pone en Contenido → Jugadores)"></td><td><input type="text"></td><td><input type="number" style="width:80px"></td><td><button class="peq">🗑</button></td>`;
+        tr.innerHTML = `<td><select>${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></td><td><input type="text" list="fnVmix" placeholder="Stinger1"></td><td><input type="text" placeholder="nº, nombre o {camara}" title="{camara} = la cámara del jugador que pulsa o tiene el turno (se pone en Contenido → Jugadores)"></td><td><input type="text"></td><td><input type="number" style="width:80px"></td><td><button class="peq">${I('papelera')}</button></td>`;
         const [s, fn, inp, val, ret] = $$('select,input', tr); s.value = r.evento; fn.value = r.funcion || ''; inp.value = r.input || ''; val.value = r.valor || ''; ret.value = r.retardo || 0;
         s.onchange = () => { r.evento = s.value; cambio(); }; fn.oninput = () => { r.funcion = fn.value.trim(); cambio(); }; inp.oninput = () => { r.input = inp.value; cambio(); }; val.oninput = () => { r.valor = val.value; cambio(); }; ret.oninput = () => { r.retardo = Number(ret.value) || 0; cambio(); };
         tr.querySelector('button').onclick = () => { pl.vmix.splice(i, 1); cambio(); pintaVmix(); }; t.appendChild(tr);
@@ -310,14 +342,14 @@
       <div class="cols"><div class="tarj lista" id="leps"></div><div>
         <div class="tarj"><div class="fila"><label class="c crece">Nombre del episodio<input id="eN"></label><label class="c">Plantilla<select id="ePl"></select></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">${esc(d.nombre)}</h2><p class="ayuda">${esc(d.ayudaContenido || '')}</p><table class="t" id="tIt"></table>
-          <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button><button id="iPeg">📋 Pegar desde hoja de cálculo</button><button id="iCsv">⇩ CSV</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
+          <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button><button id="iPeg">${I('copiar')} Pegar desde hoja de cálculo</button><button id="iCsv">⇩ CSV</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
         <div class="tarj"><h2 style="margin-top:0">Hoja enlazada <span class="ayuda" style="font-weight:400;font-size:13px">(opcional)</span></h2><p class="ayuda">Lleva el contenido en Google Sheets (o en un CSV) y el programa lo trae solo. En Google Sheets: Compartir → «Cualquier persona con el enlace» y pega aquí el enlace de la pestaña. La primera fila, con los títulos de las columnas: <b>${d.campos.map(c => esc(c.label)).join(' · ')}</b>. Las imágenes, por nombre de archivo de la biblioteca. Lo de la hoja sustituye a las filas de aquí.</p>
           <div class="fila"><label class="c crece">Enlace de la hoja o ruta de un CSV<input id="fuU" placeholder="https://docs.google.com/spreadsheets/d/…"></label><label class="c">Actualizar<select id="fuC"><option value="0">Solo a mano</option><option value="30">Cada 30 s</option><option value="60">Cada minuto</option><option value="300">Cada 5 minutos</option></select></label><button id="fuA">⟳ Actualizar ahora</button></div><div id="fuE" class="ayuda" style="margin-top:6px"></div></div>
         <div class="col2"><div class="tarj"><h2 style="margin-top:0">Rótulos (pantalla dividida)</h2><div id="fRot"></div></div>
           <div class="tarj"><h2 style="margin-top:0">Jugadores y tiempo</h2><div id="fJug"></div><button class="peq" id="jAdd">＋ Jugador</button><label class="c" style="margin-top:12px">Segundos del cronómetro<input type="number" id="cS" min="5" max="3600"></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">Prueba</h2><div id="prev"></div></div>
       </div></div>`;
-    $('#leps').innerHTML = P.episodios.map(e => `<div class="it ${e.id === ep.id ? 'sel' : ''}" data-id="${e.id}">🎬 <span style="flex:1">${esc(e.nombre)}</span>${INFO.directo === e.id ? '<span class="tag vivo">VIVO</span>' : ''}</div>`).join('');
+    $('#leps').innerHTML = P.episodios.map(e => `<div class="it ${e.id === ep.id ? 'sel' : ''}" data-id="${e.id}">${I('clapper')} <span style="flex:1">${esc(e.nombre)}</span>${INFO.directo === e.id ? '<span class="tag vivo">VIVO</span>' : ''}</div>`).join('');
     $$('#leps .it').forEach(el => el.onclick = () => { UI.episodio = el.dataset.id; ir('contenido'); });
     $('#eN').value = ep.nombre; $('#eN').oninput = e => { ep.nombre = e.target.value; cambiado(); };
     ep.fuente = ep.fuente || { url: '', cada: 0 };
@@ -354,7 +386,7 @@
           tr.appendChild(td);
         });
         const acc = document.createElement('td'); acc.style.whiteSpace = 'nowrap';
-        acc.innerHTML = `<button class="peq" data-a="up" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-a="down" ${i < items.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-a="del">🗑</button>`;
+        acc.innerHTML = `<button class="peq" data-a="up" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-a="down" ${i < items.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-a="del">${I('papelera')}</button>`;
         acc.onclick = e => { const a = e.target.dataset.a; if (!a) return; if (a === 'del') items.splice(i, 1); else { const j = a === 'up' ? i - 1 : i + 1;[items[i], items[j]] = [items[j], items[i]]; } cambio(); pintaItems(); };
         tr.appendChild(acc); t.appendChild(tr);
       });
@@ -376,7 +408,7 @@
     });
     const pintaJug = () => {
       const f = $('#fJug'); f.innerHTML = ep.jugadores.length ? '' : '<p class="ayuda">Sin marcador.</p>';
-      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}"><input style="width:110px" placeholder="Cámara vMix" title="Número o nombre de la entrada de vMix con la cámara de este jugador (para {camara} en las acciones de vMix)" value="${esc(j.camara || '')}"><button class="peq">🗑</button>`; const [c, n, cam] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; cam.oninput = () => { j.camara = cam.value.trim(); cambio(); }; r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
+      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}"><input style="width:110px" placeholder="Cámara vMix" title="Número o nombre de la entrada de vMix con la cámara de este jugador (para {camara} en las acciones de vMix)" value="${esc(j.camara || '')}"><button class="peq">${I('papelera')}</button>`; const [c, n, cam] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; cam.oninput = () => { j.camara = cam.value.trim(); cambio(); }; r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
     };
     pintaJug(); $('#jAdd').onclick = () => { ep.jugadores.push({ nombre: 'Jugador ' + (ep.jugadores.length + 1), color: ['#ff3d63', '#3d6bff', '#2f9e5f', '#f5b82e'][ep.jugadores.length % 4] }); cambio(); pintaJug(); };
     $('#cS').value = ep.crono.segundos || 30; $('#cS').oninput = e => { ep.crono.segundos = Number(e.target.value) || 30; cambio(); };
@@ -486,7 +518,7 @@
     setTimeout(() => UI.demo && UI.demo.enviar({ t: 'accion', a: { m: 'diseno', v: dis } }), 400);
     function pinta() {
       $('#edLista').innerHTML = Object.keys(NOM).map(k => `<div class="it fila ${k === sel ? 'sel' : ''}" data-k="${k}" style="padding:8px 10px;border-radius:10px;cursor:pointer;${k === sel ? 'background:rgba(245,184,46,.15);outline:1px solid var(--oro)' : ''}">
-        <span class="crece"><b>${esc(NOM[k])}</b>${piezas[k] ? '' : ' <span class="ayuda">(no está en este concurso)</span>'}</span>${VIS[k] ? `<label class="fila" style="gap:4px" title="Visible al empezar"><input type="checkbox" data-vis="${k}" ${pl.escena[VIS[k]] !== false ? 'checked' : ''}> 👁</label>` : ''}</div>`).join('');
+        <span class="crece"><b>${esc(NOM[k])}</b>${piezas[k] ? '' : ' <span class="ayuda">(no está en este concurso)</span>'}</span>${VIS[k] ? `<label class="fila" style="gap:4px" title="Visible al empezar"><input type="checkbox" data-vis="${k}" ${pl.escena[VIS[k]] !== false ? 'checked' : ''}> ${I('ojo')}</label>` : ''}</div>`).join('');
       $$('#edLista [data-k]').forEach(el => el.onclick = e => { if (e.target.closest('label')) return; UI.edSel = sel = el.dataset.k; manda({ t: 'selec', k: sel }); pinta(); });
       $$('[data-vis]').forEach(x => x.onchange = () => { pl.escena[VIS[x.dataset.vis]] = x.checked; cambiado(); });
       const a = aj(sel), c = (piezas[sel] || {}).caja;
@@ -529,7 +561,7 @@
       <div style="height:64px;border-radius:10px;background:linear-gradient(160deg,${esc(c.fondoArriba || '#111')},${esc(c.fondoAbajo || '#333')});position:relative;overflow:hidden;border:1px solid var(--borde)"><span style="position:absolute;left:12px;bottom:10px;font:800 15px Inter;color:${esc(c.texto || '#fff')};text-shadow:0 0 10px ${esc(c.neon || '#f36')}">${esc((MODS[x.modulo] || {}).nombre || x.modulo)}</span><span style="position:absolute;right:10px;top:10px;display:flex;gap:4px">${['neon', 'oro', 'acierto', 'fallo'].map(k => c[k] ? `<i style="width:12px;height:12px;border-radius:50%;background:${esc(c[k])}"></i>` : '').join('')}</span></div>
       <b style="font-size:16px">${esc(x.nombre)}${x.origen === 'propia' ? ' <span class="tag">tuya</span>' : ''}${x.idioma && !UI.galIdioma ? ` <span class="tag">${esc(x.idioma.toUpperCase())}</span>` : ''}</b><span class="ayuda" style="flex:1">${esc(x.descripcion || '')}</span>
       <span class="ayuda notr">${esc(x.tema || '')}${x.items ? ' · ' + x.items + ' ' + (x.items === 1 ? 'elemento' : 'elementos') : ''}${x.jugadores ? ' · ' + x.jugadores + ' ' + (x.jugadores === 1 ? 'jugador' : 'jugadores') : ''}</span>
-      <div class="fila"><button class="peq" data-gv="${esc(x.archivo)}">▶ Ver</button><button class="peq rosa" data-gu="${esc(x.archivo)}">＋ Usar</button>${x.origen === 'propia' ? `<button class="peq" data-gb="${esc(x.archivo)}">🗑</button>` : ''}</div></div>`; };
+      <div class="fila"><button class="peq" data-gv="${esc(x.archivo)}">▶ Ver</button><button class="peq rosa" data-gu="${esc(x.archivo)}">＋ Usar</button>${x.origen === 'propia' ? `<button class="peq" data-gb="${esc(x.archivo)}">${I('papelera')}</button>` : ''}</div></div>`; };
     $('#galG').innerHTML = lista.map(tarjeta).join('') + `<div class="tarj" style="margin:0;border-style:dashed"><b>Tu galería</b><p class="ayuda">Guarda cualquier plantilla tuya desde Plantillas → «⇪ Exportar» → «Guardar en mi galería» y aparecerá aquí en todos tus proyectos. También puedes copiar archivos .concurso a la carpeta:</p><code style="font-size:12px;word-break:break-all">${esc(r.carpeta)}</code></div>`;
     const busca = a => r.plantillas.find(x => x.archivo === a);
     $$('[data-gv]').forEach(b => b.onclick = () => { const x = busca(b.dataset.gv);
@@ -553,8 +585,8 @@
       const q = $('#bBus').value.toLowerCase(), tp = $('#bTipo').value;
       const l = P.recursos.filter(r => (!tp || r.tipo === tp) && r.nombre.toLowerCase().includes(q));
       $('#bGrid').innerHTML = l.map(r => { const u = '/recursos/' + encodeURI(r.archivo); const n = (usos[r.id] || []).length;
-        return `<div class="rec" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('${u}')` : ''}">${r.tipo === 'video' ? `<video src="${u}" muted preload="metadata"></video>` : r.tipo === 'audio' ? '🔊' : r.tipo === 'fuente' ? '<span style="font-size:22px">Aa</span>' : r.tipo === 'imagen' ? '' : '📄'}</div>
-        <div class="inf"><input value="${esc(r.nombre)}"><div class="fila" style="margin-top:5px;gap:4px"><small class="crece">${r.tipo} · ${r.tam < 1048576 ? Math.max(1, Math.round(r.tam / 1024)) + ' KB' : (r.tam / 1048576).toFixed(1) + ' MB'}${n ? ` · en uso (${n})` : ''}</small>${r.tipo === 'audio' ? '<button class="peq" data-a="play">▶</button>' : ''}<button class="peq" data-a="del">🗑</button></div></div></div>`; }).join('') || '<p class="ayuda">No hay archivos.</p>';
+        return `<div class="rec" data-id="${r.id}"><div class="vis" style="${r.tipo === 'imagen' ? `background-image:url('${u}')` : ''}">${r.tipo === 'video' ? `<video src="${u}" muted preload="metadata"></video>` : r.tipo === 'audio' ? I('musica') : r.tipo === 'fuente' ? '<span style="font-size:22px">Aa</span>' : r.tipo === 'imagen' ? '' : I('lista')}</div>
+        <div class="inf"><input value="${esc(r.nombre)}"><div class="fila" style="margin-top:5px;gap:4px"><small class="crece">${r.tipo} · ${r.tam < 1048576 ? Math.max(1, Math.round(r.tam / 1024)) + ' KB' : (r.tam / 1048576).toFixed(1) + ' MB'}${n ? ` · en uso (${n})` : ''}</small>${r.tipo === 'audio' ? '<button class="peq" data-a="play">▶</button>' : ''}<button class="peq" data-a="del">${I('papelera')}</button></div></div></div>`; }).join('') || '<p class="ayuda">No hay archivos.</p>';
       $$('#bGrid .rec').forEach(el => {
         const id = el.dataset.id, r = P.recursos.find(x => x.id === id);
         el.querySelector('input').onchange = async e => { r.nombre = e.target.value; await api('/api/recursos/' + id, { method: 'PATCH', body: { nombre: r.nombre } }); };
@@ -624,7 +656,7 @@
     const pintaAtajos = () => {
       const mp = P.ajustes.midi || [], ruta = u => u.split('/atajo/')[1].replace(/[?&]pin=[^&]*/, '');
       $('#atajos').innerHTML = '<table class="t">' + lista.map(([g, l, u]) => { if (g) return `<tr><th colspan="4">${esc(g)}</th></tr>`; const m = mp.find(x => x.atajo === ruta(u)), apr = MIDI.aprendiendo && MIDI.aprendiendo.atajo === ruta(u);
-        return `<tr><td>${esc(l)}</td><td><span class="url" style="display:block;font-size:11px">${esc(u)}</span></td><td><button class="peq" data-c="${esc(u)}">Copiar</button></td><td style="white-space:nowrap"><button class="peq ${apr ? 'oro' : m ? 'on' : ''}" data-midi="${esc(ruta(u))}" data-n="${esc(l)}" title="Asignar a un botón del mando MIDI">${apr ? 'Pulsa en el mando…' : m ? '🎹 ' + esc(m.clave) : '🎹 Asignar'}</button>${m ? `<button class="peq" data-quitar="${esc(ruta(u))}">✕</button>` : ''}</td></tr>`; }).join('') + '</table>';
+        return `<tr><td>${esc(l)}</td><td><span class="url" style="display:block;font-size:11px">${esc(u)}</span></td><td><button class="peq" data-c="${esc(u)}">Copiar</button></td><td style="white-space:nowrap"><button class="peq ${apr ? 'oro' : m ? 'on' : ''}" data-midi="${esc(ruta(u))}" data-n="${esc(l)}" title="Asignar a un botón del mando MIDI">${apr ? 'Pulsa en el mando…' : m ? I('teclado') + ' ' + esc(m.clave) : I('teclado') + ' Asignar'}</button>${m ? `<button class="peq" data-quitar="${esc(ruta(u))}">✕</button>` : ''}</td></tr>`; }).join('') + '</table>';
       $$('#atajos [data-c]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.c).then(() => toast('Copiado')));
       $$('#atajos [data-midi]').forEach(b => b.onclick = async () => { if (!MIDI.acc && !(await iniciarMidi(true))) return; MIDI.aprendiendo = MIDI.aprendiendo && MIDI.aprendiendo.atajo === b.dataset.midi ? null : { atajo: b.dataset.midi, nombre: b.dataset.n }; pintaAtajos(); });
       $$('#atajos [data-quitar]').forEach(b => b.onclick = () => { P.ajustes.midi = (P.ajustes.midi || []).filter(x => x.atajo !== b.dataset.quitar); cambiado(); pintaAtajos(); });
@@ -684,6 +716,7 @@
 
   /* ================= AYUDA ================= */
   const ATAJOS = {
+    interfaz: [['Ctrl + K', 'Buscar y ejecutar cualquier acción'], ['Ctrl + L', 'Bloquear / desbloquear los controles del directo'], ['Alt + 1 … 9', 'Ir a cada página'], ['Esc', 'Cerrar la ventana abierta']],
     comunes: [['Ctrl + Z', 'Deshacer la última acción'], ['Av Pág / Re Pág', 'Siguiente / anterior concurso de la escaleta'], ['?', 'Ver los atajos']],
     paneles: [['A … H', 'Iluminar la casilla con esa letra'], ['Intro', 'Revelar la casilla iluminada'], ['Retroceso', 'Tapar la casilla iluminada']],
     letras: [['A … Z, Ñ', 'Pedir esa letra']],
@@ -693,7 +726,7 @@
     respuestas: [['1 … 8', 'Destapar esa respuesta'], ['X', 'Fallo (sale la X grande)'], ['Intro', 'Mostrar la pregunta']],
     rosco: [['Intro', 'Acierto'], ['F o Supr', 'Fallo'], ['P', 'Pasapalabra'], ['Espacio', 'Empezar o seguir el tiempo']]
   };
-  const tablaAtajos = mods => '<table class="t">' + mods.flatMap(k => (ATAJOS[k] || []).map(([t, d]) => `<tr><td style="width:160px"><kbd>${esc(t)}</kbd></td><td>${esc(d)}</td><td class="ayuda">${k === 'comunes' ? 'Siempre' : esc((MODS[k] || {}).nombre || '')}</td></tr>`)).join('') + '</table>';
+  const tablaAtajos = mods => '<table class="t">' + mods.flatMap(k => (ATAJOS[k] || []).map(([t, d]) => `<tr><td style="width:160px"><kbd>${esc(t)}</kbd></td><td>${esc(d)}</td><td class="ayuda">${k === 'comunes' || k === 'interfaz' ? 'Siempre' : esc((MODS[k] || {}).nombre || '')}</td></tr>`)).join('') + '</table>';
   PAGINAS.ayuda = m => {
     m.innerHTML = `<h1>Ayuda</h1><p class="sub">Estudio de Concursos ${esc(INFO.version || '')}. Guía rápida; el manual completo en PDF va junto al programa.</p>
       <div class="col2"><div>
@@ -722,11 +755,8 @@
         <div class="tarj"><h2 style="margin-top:0">Los concursos</h2>${Object.values(MODS).map(d => `<h3>${esc(d.nombre)} <small class="ayuda">· ${esc(d.como || '')}</small></h3><p class="ayuda" style="margin:0 0 6px">${esc(d.descripcion)}</p>`).join('')}</div>
       </div></div>`;
   };
-  addEventListener('keydown', ev => {
-    if (ev.key !== '?' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    const mod = LIVE.ctx && LIVE.ctx.plantilla ? LIVE.ctx.plantilla.modulo : null;
-    modal('Atajos de teclado', tablaAtajos(['comunes'].concat(mod && ATAJOS[mod] ? [mod] : Object.keys(ATAJOS).slice(1))));
-  });
+  function verAtajos() { const mod = LIVE.ctx && LIVE.ctx.plantilla ? LIVE.ctx.plantilla.modulo : null; modal('Atajos de teclado', tablaAtajos(['interfaz', 'comunes'].concat(mod && ATAJOS[mod] ? [mod] : Object.keys(ATAJOS).filter(k => k !== 'comunes' && k !== 'interfaz')))); }
+  addEventListener('keydown', ev => { if (ev.key !== '?' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; verAtajos(); });
 
   /* ================= DIRECTO ================= */
   async function cargarDirecto(id) {
@@ -736,12 +766,16 @@
   const enviarVivo = a => { if (!LIVE_CON.enviar({ t: 'accion', a })) toast('Sin conexión con el programa', true); };
 
   /* botones del módulo (sirve para directo y para la prueba) */
+  // Teclas de cada acción, para enseñarlas en el propio botón (como en los mezcladores)
+  const TECLAS_MOD = { masomenos: { mas: '↑', menos: '↓', revelar: 'Intro', siguiente: '→' }, revelado: { descubrir: 'Espacio', resolver: 'Intro', siguiente: '→', anterior: '←' },
+    respuestas: { fallo: 'X', mostrarPregunta: 'Intro' }, rosco: { acierto: 'Intro', fallo: 'F', pasa: 'P', empezar: 'Espacio' } };
   function controlesModulo(cont, st, enviar, compacto) {
     const ctx = st.ctx, e = st.estado;
     if (!ctx || !ctx.plantilla || !e) { cont.innerHTML = '<p class="ayuda">Sin partida.</p>'; return; }
     const mod = ctx.plantilla.modulo, d = ctx.modulo, items = ctx.episodio.contenido.items || [], m = e.mod;
     const accion = (a, args) => enviar({ m: 'mod', a, args: args || {} });
-    let html = `<div class="botonera" style="margin-bottom:10px">${(st.acciones || []).map(b => `<button class="${b.estilo || ''}" data-acc="${b.id}" ${b.activo === false ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}<button data-acc="reiniciar">↺ Reiniciar</button></div>`;
+    const kb = compacto ? {} : (TECLAS_MOD[mod] || {});
+    let html = `<div class="botonera" style="margin-bottom:10px">${(st.acciones || []).map(b => `<button class="${b.estilo || ''}" data-acc="${b.id}" ${b.activo === false ? 'disabled' : ''}>${esc(b.label)}${kb[b.id] ? ` <span class="kb">${esc(kb[b.id])}</span>` : ''}</button>`).join('')}<button data-acc="reiniciar">↺ Reiniciar</button></div>`;
     if (mod === 'paneles') {
       const BP = []; (m.perm || items.map((_, i) => i)).forEach((ci, bp) => BP[ci] = bp);
       const orden = items.map((_, i) => i).sort((a, b) => BP[a] - BP[b]);
@@ -796,39 +830,62 @@
     $$('[data-dev]', cont).forEach(b => b.onclick = () => accion('devolver', { i: Number(b.dataset.dev) }));
   }
 
+  // Paneles del directo: cada operador elige cuáles ve, en qué columna y cuáles plegados (se guarda en este equipo)
+  const PANELES = [
+    { k: 'mod', t: 'Concurso', col: 0, html: '<div class="tarj"><h2 id="dModT">Concurso</h2><div id="dMod"></div></div>' },
+    { k: 'pul', t: 'Pulsadores', col: 0, html: '<div class="tarj" id="dPul"></div>' },
+    { k: 'vot', t: 'Votación del público', col: 0, html: '<div class="tarj" id="dVot"></div>' },
+    { k: 'esc', t: 'Escaleta del programa', col: 0, html: '<div class="tarj" id="dEscEd"></div>' },
+    { k: 'mon', t: 'Salida', col: 1, html: '<div class="tarj"><h2>Salida</h2><div class="monitor"><span class="rot">SALIDA</span><div class="prev"><iframe src="/salida/principal?preview=1&mute=1"></iframe></div></div><p class="ayuda" style="margin:6px 0 0">Copia de la salida (sin sonido). Lo que se ve aquí es lo que sale en vMix.</p></div>' },
+    { k: 'com', t: 'Escena, marcador y cronómetro', col: 1, html: '<div class="tarj" id="dCom"></div>' },
+    { k: 'chk', t: 'Comprobaciones', col: 1, html: '<div class="tarj"><h2>Comprobaciones</h2><ul class="check ayuda" id="dChk"></ul></div>' }
+  ];
   PAGINAS.directo = m => {
-    m.innerHTML = `<div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid"><div>
-        <div class="tarj"><div id="dMod"></div></div>
-        <div class="tarj" id="dPul"></div>
-        <div class="tarj" id="dVot"></div>
-        <div class="tarj" id="dEscEd"></div>
-      </div><div>
-        <div class="tarj" style="padding:10px"><div class="prev"><iframe src="/salida/principal?preview=1&mute=1"></iframe></div><p class="ayuda" style="margin:6px 0 0">Copia de la salida (sin sonido). Lo que se ve aquí es lo que sale en vMix.</p></div>
-        <div class="tarj" id="dCom"></div>
-        <div class="tarj"><h2 style="margin-top:0">Comprobaciones</h2><ul class="check ayuda" id="dChk"></ul></div>
-      </div></div>`;
-    pintaDirecto();
+    const D = PREFS.directo, vis = PANELES.filter(x => !D.ocultos.includes(x.k)), una = Number(D.columnas) === 1;
+    const caja = x => `<section class="panel ${D.plegados.includes(x.k) ? 'plegado' : ''}" data-panel="${x.k}"><div class="pctl"><button class="pbtn pl" data-pl="${x.k}" title="Plegar / desplegar">${I('plegar')}</button><button class="pbtn" data-oc="${x.k}" title="Ocultar este panel (se recupera en «Vista»)">${I('ocultar')}</button></div>${x.html}</section>`;
+    const col = c => vis.filter(x => una || (D.intercambiar ? 1 - x.col : x.col) === c).map(caja).join('');
+    m.innerHTML = `<div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid ${una ? 'una' : ''}"><div>${col(0)}</div>${una ? '' : `<div>${col(1)}</div>`}</div>`;
+    $$('[data-pl]', m).forEach(b => b.onclick = () => { const k = b.dataset.pl, i = D.plegados.indexOf(k); if (i >= 0) D.plegados.splice(i, 1); else D.plegados.push(k); guardarPrefs(); b.closest('.panel').classList.toggle('plegado'); });
+    $$('[data-oc]', m).forEach(b => b.onclick = () => { D.ocultos.push(b.dataset.oc); guardarPrefs(); ir('directo'); toast('Panel oculto: recupéralo en «Vista»'); });
+    pintaDirecto(); pintaBarra();
   };
+  function vistaDirecto() {
+    const D = PREFS.directo;
+    modal('Vista del directo', `<p class="ayuda">Elige qué paneles ves y cómo se reparten. Se guarda en este equipo: el realizador, el de grafismo y la tablet pueden tener cada uno su vista.</p>
+      <div class="vista-lista">${PANELES.map(x => `<label><input type="checkbox" data-vp="${x.k}" ${D.ocultos.includes(x.k) ? '' : 'checked'}> <span class="crece">${esc(x.t)}</span><span class="ayuda">${x.col ? 'derecha' : 'izquierda'}</span></label>`).join('')}</div>
+      <div class="fila" style="margin-top:12px"><span>Columnas</span><div class="seg"><button data-co="2" class="${Number(D.columnas) !== 1 ? 'on' : ''}">Dos</button><button data-co="1" class="${Number(D.columnas) === 1 ? 'on' : ''}">Una</button></div>
+      <label class="ch" style="margin:0 0 0 12px"><input type="checkbox" id="vInt" ${D.intercambiar ? 'checked' : ''}> Salida a la izquierda</label></div>
+      <div class="fila" style="margin-top:12px"><span class="ayuda crece">Vistas rápidas:</span><button data-pre="todo">Todo</button><button data-pre="realiza">Realización</button><button data-pre="grafismo">Solo concurso</button><button data-pre="tablet">Tablet</button></div>`, c => {
+      const aplica = () => { guardarPrefs(); ir('directo'); };
+      $$('[data-vp]', c).forEach(x => x.onchange = () => { D.ocultos = $$('[data-vp]', c).filter(y => !y.checked).map(y => y.dataset.vp); aplica(); });
+      $$('[data-co]', c).forEach(b => b.onclick = () => { D.columnas = Number(b.dataset.co); $$('[data-co]', c).forEach(y => y.classList.toggle('on', y === b)); aplica(); });
+      $('#vInt', c).onchange = e => { D.intercambiar = e.target.checked; aplica(); };
+      const PRE = { todo: { ocultos: [], columnas: 2 }, realiza: { ocultos: ['esc', 'chk'], columnas: 2 }, grafismo: { ocultos: ['pul', 'vot', 'esc', 'chk'], columnas: 2 }, tablet: { ocultos: ['mon', 'esc', 'chk', 'vot'], columnas: 1 } };
+      $$('[data-pre]', c).forEach(b => b.onclick = () => { Object.assign(D, PRE[b.dataset.pre], { plegados: [] }); cerrarModal(); aplica(); });
+    });
+  }
   function pintaDirecto() {
     if (PAGINA !== 'directo' || !$('#vCab')) return;
     const { ctx, estado: e } = LIVE;
     const opts = (P ? P.episodios : []).map(x => `<option value="${x.id}" ${INFO.directo === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
     $('#vCab').className = 'vivo-cab' + (e && e.ensayo ? ' ensayo' : '');
-    $('#vCab').innerHTML = `${e ? '<i class="luz"></i>' : ''}<h1 style="margin:0">${e ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'Directo'}</h1><span class="crece" style="flex:1"></span><select id="dEp"><option value="">— Elegir episodio —</option>${opts}</select><button class="rosa" id="dCar">Cargar</button><button id="dUndo" ${e ? '' : 'disabled'} title="Ctrl+Z">↶ Deshacer</button>`;
+    $('#vCab').innerHTML = `${e ? '<i class="luz"></i>' : ''}<h1 style="margin:0">${e ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'Directo'}</h1><span class="crece" style="flex:1"></span><select id="dEp"><option value="">— Elegir episodio —</option>${opts}</select><button class="rosa" id="dCar">Cargar</button><button id="dUndo" ${e ? '' : 'disabled'} title="Ctrl+Z">${I('deshacer')} Deshacer <span class="kb">Ctrl Z</span></button><button id="dVista" title="Elegir paneles y columnas">${I('vista')} Vista</button>`;
+    $('#dVista').onclick = vistaDirecto;
     $('#dCar').onclick = async () => { const id = $('#dEp').value; if (!id) return; if (e && INFO.directo && INFO.directo !== id && !confirm('Hay otro episodio en directo. ¿Cambiar?')) return; await guardarYa(); await cargarDirecto(id); };
     $('#dUndo').onclick = () => enviarVivo({ m: 'deshacer' });
     pintaEscaleta();
-    if (!e || !ctx || !ctx.plantilla) { $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; $('#dCom').innerHTML = ''; pintaChecks(); return; }
-    controlesModulo($('#dMod'), LIVE, enviarVivo, false);
+    if (!e || !ctx || !ctx.plantilla) { if ($('#dMod')) $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; if ($('#dCom')) $('#dCom').innerHTML = ''; pintaChecks(); return; }
+    if ($('#dModT')) $('#dModT').textContent = (MODS[ctx.plantilla.modulo] || {}).nombre || 'Concurso';
+    if ($('#dMod')) controlesModulo($('#dMod'), LIVE, enviarVivo, false);
     pintaPulsadores(); pintaVotacion();
-    if (escribiendoEn($('#dCom'))) return;
+    if (!$('#dCom') || escribiendoEn($('#dCom'))) { pintaChecks(); return; }
     const js = ctx.episodio.jugadores || [], r = e.rotulos, coms = String((ctx.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
     $('#dCom').innerHTML = `<h2 style="margin-top:0">Escena</h2>
-      <div class="botonera"><button class="oro" id="cPres" title="Animación de entrada">✨ Presentar</button>${[['juego', 'Concurso'], ['portada', 'Solo letrero'], ['vacia', 'Vacía']].map(([k, l]) => `<button data-esc="${k}" class="${e.escena === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="botonera"><button class="oro" id="cPres" title="Animación de entrada">${I('estrella')} Presentar</button>${[['juego', 'Concurso'], ['portada', 'Solo letrero'], ['vacia', 'Vacía']].map(([k, l]) => `<button data-esc="${k}" class="${e.escena === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="botonera" style="margin-top:6px">${[['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida']].map(([k, l]) => `<button data-dis="${k}" class="${e.diseno === k ? 'on' : ''}">${l}</button>`).join('')}<button id="cGui" class="${e.guias ? 'on' : ''}">Guías</button><button id="cEns" class="${e.ensayo ? 'on' : ''}" title="En ensayo no se mandan órdenes a vMix">Ensayo</button></div>
       ${e.diseno === 'dividido' ? `<h2>Rótulos</h2>${['invitado', 'presentador'].map(k => `<div class="fila" style="margin-bottom:6px"><input class="crece" data-rn="${k}" value="${esc(r[k].nombre || '')}" placeholder="Nombre"><input class="crece" data-rd="${k}" value="${esc(r[k].detalle || '')}" placeholder="Detalle"><button class="peq ${r[k].visible !== false ? 'on' : ''}" data-rv="${k}">${r[k].visible !== false ? 'Visible' : 'Oculto'}</button></div>`).join('')}` : ''}
-      ${js.length ? `<h2>Marcador <button class="peq ${e.marcador.visible ? 'on' : ''}" id="cMar">${e.marcador.visible ? 'Visible' : 'Oculto'}</button> <button class="peq ${e.desempate && e.desempate.activo ? 'on oro' : ''}" id="cDes" title="Solo pueden pulsar los empatados en cabeza">${e.desempate && e.desempate.activo ? '✕ Terminar desempate' : '⚔ Desempate'}</button></h2><div class="marc">${js.map((j, i) => { const ap = (e.marcador.apuestas || [])[i], usados = (e.marcador.comodines || [])[i] || [];
-        return `<div class="j ${e.marcador.turno === i ? 'turno' : ''}" style="flex-wrap:wrap"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm">${esc(j.nombre)}${e.desempate && e.desempate.activo && e.desempate.jugadores.includes(i) ? ' ⚔' : ''}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? '★ Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><span class="pt">${e.marcador.puntos[i] || 0}</span><button class="peq" data-ed="${i}">✎</button>
+      ${js.length ? `<h2>Marcador <button class="peq ${e.marcador.visible ? 'on' : ''}" id="cMar">${e.marcador.visible ? 'Visible' : 'Oculto'}</button> <button class="peq ${e.desempate && e.desempate.activo ? 'on oro' : ''}" id="cDes" title="Solo pueden pulsar los empatados en cabeza">${e.desempate && e.desempate.activo ? '✕ Terminar desempate' : I('espadas') + ' Desempate'}</button></h2><div class="marc">${js.map((j, i) => { const ap = (e.marcador.apuestas || [])[i], usados = (e.marcador.comodines || [])[i] || [];
+        return `<div class="j ${e.marcador.turno === i ? 'turno' : ''}" style="flex-wrap:wrap"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm">${esc(j.nombre)}${e.desempate && e.desempate.activo && e.desempate.jugadores.includes(i) ? ' ' + I('espadas') : ''}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? I('estrella') + ' Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><span class="pt">${e.marcador.puntos[i] || 0}</span><button class="peq" data-ed="${i}">✎</button>
         <div class="fila" style="width:100%;gap:4px;margin:2px 0 4px 18px">${coms.map(c => `<button class="peq ${usados.includes(c) ? '' : 'oro'}" data-com="${i}" data-n="${esc(c)}" title="${usados.includes(c) ? 'Ya usado (clic para devolverlo)' : 'Usar comodín'}">${usados.includes(c) ? '<s>' + esc(c) + '</s>' : esc(c)}</button>`).join('')}
         ${ap !== null && ap !== undefined ? `<span class="tag" style="background:var(--oro);color:#2a1300">Apuesta ${ap}</span><button class="peq" data-apok="${i}">✓ Gana</button><button class="peq" data-apko="${i}">✗ Pierde</button><button class="peq" data-apx="${i}">quitar</button>` : `<input type="number" min="0" placeholder="Apuesta" data-apin="${i}" style="width:90px;padding:3px 6px"><button class="peq" data-apset="${i}">Apostar</button>`}</div></div>`; }).join('')}</div>` : ''}
       <h2>Cronómetro <button class="peq ${e.crono.visible ? 'on' : ''}" id="cCrV">${e.crono.visible ? 'Visible' : 'Oculto'}</button></h2>
@@ -870,11 +927,11 @@
     const nom = j => esc((js[j] || {}).nombre || '?');
     const est = Pu.armado ? '<span class="tag vivo">ARMADOS</span>' : Pu.ganador >= 0 ? `<span class="tag" style="background:var(--oro);color:#2a1300">Primero: ${nom(Pu.ganador)}</span>` : '<span class="tag">Desarmados</span>';
     c.innerHTML = `<h2 style="margin-top:0">Pulsadores ${est}</h2>
-      <div class="botonera"><button class="rosa" id="puA">⚡ Armar</button><button id="puD" ${Pu.armado ? '' : 'disabled'}>Desarmar</button><button id="puR" ${Pu.ganador >= 0 ? '' : 'disabled'} title="Tras un fallo: vuelve a armar sin quien ha fallado">✗ Fallo: rearmar sin ${Pu.ganador >= 0 ? nom(Pu.ganador) : '…'}</button><button id="puZ">↺ Todos otra vez</button></div>
+      <div class="botonera"><button class="rosa" id="puA">${I('rayo')} Armar</button><button id="puD" ${Pu.armado ? '' : 'disabled'}>Desarmar</button><button id="puR" ${Pu.ganador >= 0 ? '' : 'disabled'} title="Tras un fallo: vuelve a armar sin quien ha fallado">✗ Fallo: rearmar sin ${Pu.ganador >= 0 ? nom(Pu.ganador) : '…'}</button><button id="puZ">↺ Todos otra vez</button></div>
       ${Pu.excluidos && Pu.excluidos.length ? `<p class="ayuda">Fuera en esta pregunta: ${Pu.excluidos.map(nom).join(', ')}</p>` : ''}
       ${Pu.orden && Pu.orden.length ? `<ol style="margin:8px 0 0;padding-left:22px">${Pu.orden.map((o, k) => `<li><b>${nom(o.j)}</b> ${k === 0 ? '· primero' : o.tarde ? '· después de decidir' : `· +${(o.ms / 1000).toFixed(3)} s`}</li>`).join('')}</ol>` : ''}
-      <div class="fila" style="margin-top:10px;gap:6px">${js.map((j, i) => { const n = con.filter(x => x.j === i).length, t = teclas[i]; return `<span class="tag" style="${n ? 'background:#12301f;color:#bff5d6' : ''}" title="${n ? 'Móvil conectado' : 'Sin móvil'}">${n ? '📱' : '○'} ${esc(j.nombre)}${t ? ' · ' + esc(nombreTecla(t)) : ''}</span>`; }).join('')}</div>
-      <div class="botonera" style="margin-top:8px"><button class="peq" id="puEnl">📱 Enlaces para móviles</button><button class="peq" id="puTec">⌨ Teclas y mandos USB</button></div>`;
+      <div class="fila" style="margin-top:10px;gap:6px">${js.map((j, i) => { const n = con.filter(x => x.j === i).length, t = teclas[i]; return `<span class="tag" style="${n ? 'background:#12301f;color:#bff5d6' : ''}" title="${n ? 'Móvil conectado' : 'Sin móvil'}">${n ? I('movil') : '○'} ${esc(j.nombre)}${t ? ' · ' + esc(nombreTecla(t)) : ''}</span>`; }).join('')}</div>
+      <div class="botonera" style="margin-top:8px"><button class="peq" id="puEnl">${I('movil')} Enlaces para móviles</button><button class="peq" id="puTec">${I('teclado')} Teclas y mandos USB</button></div>`;
     $('#puA').onclick = () => enviarVivo({ m: 'pulsador', a: 'armar' }); $('#puD').onclick = () => enviarVivo({ m: 'pulsador', a: 'desarmar' });
     $('#puR').onclick = () => enviarVivo({ m: 'pulsador', a: 'rearmarSin' }); $('#puZ').onclick = () => enviarVivo({ m: 'pulsador', a: 'reiniciar' });
     $('#puEnl').onclick = enlacesPulsador; $('#puTec').onclick = teclasPulsador;
@@ -948,9 +1005,9 @@
   function pintaEscaleta() {
     const cab = $('#dEsc'), ed = $('#dEscEd'); if (!cab || !P) return;
     const es = escaleta(), pos = es.indexOf(INFO.directo), nom = id => (P.episodios.find(e => e.id === id) || {}).nombre || '?';
-    cab.innerHTML = es.length ? `<div class="tarj fila" style="padding:8px 12px;gap:6px"><b style="color:var(--oro)">ESCALETA</b><button class="peq" id="eAnt" ${pos <= 0 ? 'disabled' : ''}>◀ Anterior</button>
+    cab.innerHTML = es.length ? `<div class="tarj fila" style="padding:8px 12px;gap:6px"><b style="font-size:11px;letter-spacing:1.1px;color:var(--tx2)">ESCALETA</b><button class="peq" id="eAnt" ${pos <= 0 ? 'disabled' : ''}>◀ Anterior</button>
       <div class="fila crece" style="gap:4px;overflow:auto;flex-wrap:nowrap">${es.map((id, i) => `<span class="tag ${i === pos ? 'vivo' : ''}" style="padding:5px 10px;${i < pos ? 'opacity:.45' : ''}">${i + 1}. ${esc(nom(id))}</span>`).join('')}</div>
-      <button class="rosa" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Re Pág">${pos < 0 ? 'Empezar ▶' : 'Siguiente ▶'}</button></div>` : '';
+      <button class="rosa" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Av Pág">${pos < 0 ? 'Empezar ▶' : 'Siguiente ▶'} <span class="kb">Av Pág</span></button></div>` : '';
     if ($('#eAnt')) { $('#eAnt').onclick = () => pasoEscaleta('anterior'); $('#eSig').onclick = () => pasoEscaleta(pos < 0 ? 'primero' : 'siguiente'); }
     if (!ed || escribiendoEn(ed)) return;
     const fuera = P.episodios.filter(e => !es.includes(e.id));
@@ -979,7 +1036,7 @@
     ed.appendChild(div);
     $('#prA', div).onchange = e => { pr.activo = e.target.checked; if (pr.activo && !pr.jugadores.length) { const ep = P.episodios.find(x => x.id === es[0]); pr.jugadores = clone((ep && ep.jugadores) || []).slice(0, 8); if (!pr.jugadores.length) pr.jugadores = [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }]; } cambiado(); pintaEscaleta(); };
     if (!pr.activo) return;
-    const pintaJ = () => { $('#prJ', div).innerHTML = pr.jugadores.map((j, i) => `<div class="fila" style="margin-bottom:4px"><input type="color" value="${esc(j.color || '#ff3d63')}" data-pc="${i}"><input class="crece" value="${esc(j.nombre)}" data-pn="${i}"><input placeholder="Cámara vMix" style="width:120px" value="${esc(j.camara || '')}" data-pk="${i}"><button class="peq" data-px="${i}">🗑</button></div>`).join('');
+    const pintaJ = () => { $('#prJ', div).innerHTML = pr.jugadores.map((j, i) => `<div class="fila" style="margin-bottom:4px"><input type="color" value="${esc(j.color || '#ff3d63')}" data-pc="${i}"><input class="crece" value="${esc(j.nombre)}" data-pn="${i}"><input placeholder="Cámara vMix" style="width:120px" value="${esc(j.camara || '')}" data-pk="${i}"><button class="peq" data-px="${i}">${I('papelera')}</button></div>`).join('');
       $$('[data-pn]', div).forEach(x => x.oninput = () => { pr.jugadores[+x.dataset.pn].nombre = x.value; cambiado(); });
       $$('[data-pc]', div).forEach(x => x.oninput = () => { pr.jugadores[+x.dataset.pc].color = x.value; cambiado(); });
       $$('[data-pk]', div).forEach(x => x.oninput = () => { pr.jugadores[+x.dataset.pk].camara = x.value; cambiado(); });
@@ -998,6 +1055,7 @@
     el.innerHTML = items.map(([ok, t]) => `<li><span class="${ok ? 'bien' : 'mal'}">${ok ? '✓' : '✗'}</span> ${esc(t)}</li>`).join('');
   }
   addEventListener('keydown', ev => {
+    if (document.body.classList.contains('bloqueado')) return;
     if (PAGINA === 'directo' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && (ev.key === 'PageDown' || ev.key === 'PageUp')) { ev.preventDefault(); pasoEscaleta(ev.key === 'PageDown' ? (escaleta().indexOf(INFO.directo) < 0 ? 'primero' : 'siguiente') : 'anterior'); return; }
     if (PAGINA !== 'directo' || !LIVE.estado || !LIVE.ctx || !LIVE.ctx.plantilla) return;
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -1046,12 +1104,13 @@
 
   /* ---------------- conexión con el programa ---------------- */
   const LIVE_CON = EC.conectar({ rol: 'control' }, msg => {
+    if (msg.t === 'completo' || msg.t === 'estado' || msg.t === 'conexiones') setTimeout(pintaBarra, 0);
     if (msg.t === 'completo') { LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
     else if (msg.t === 'fuente') { const e = P && P.episodios.find(x => x.id === msg.episodio); if (e) { if (msg.items) e.contenido.items = msg.items; e.fuente = Object.assign(e.fuente || {}, msg.fuente); if (PAGINA === 'contenido' && UI.pintaFuente) UI.pintaFuente(e.id); } }
-  }, ok => { $('#conex').textContent = ok ? '● Conectado' : '● Sin conexión'; $('#conex').className = ok ? 'bien' : 'mal'; });
+  }, ok => { ponChip('#conex', ok ? 'bien' : 'mal', ok ? 'Conectado' : 'Sin conexión'); });
 
   function pedirPin() {
     return new Promise(ok => {
@@ -1063,9 +1122,107 @@
     });
   }
 
+  /* ---------------- barra de estado, bloqueo, preferencias y paleta de comandos ---------------- */
+  function pintaBarra() {
+    const e = LIVE.estado, hay = !!(e && LIVE.ctx && LIVE.ctx.episodio);
+    const t = $('#bTally'); t.className = 'tally' + (hay ? (e.ensayo ? ' ensayo' : ' aire') : '');
+    $('span', t).textContent = hay ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'SIN EMISIÓN';
+    $('#bEp').textContent = hay ? LIVE.ctx.episodio.nombre : '';
+    const ns = (CONEX.salidas || []).length; ponChip('#bSal', ns ? 'bien' : (hay ? 'mal' : ''), 'Salidas'); $('#bSal b').textContent = ns;
+    const nm = (CONEX.pulsadores || []).length; $('#bMov').style.display = nm ? '' : 'none'; if (nm) { ponChip('#bMov', 'bien', 'Móviles'); $('#bMov b').textContent = nm; }
+    const mon = $('.monitor'); if (mon) { mon.className = 'monitor' + (hay ? (e.ensayo ? ' ensayo' : ' aire') : ''); const r = $('.rot', mon); if (r) r.textContent = hay ? (e.ensayo ? 'ENSAYO' : 'PROGRAMA') : 'SALIDA'; }
+  }
+  function bloquear(v) {
+    document.body.classList.toggle('bloqueado', v); $('#bLock').innerHTML = I(v ? 'candado' : 'abierto') + `<span>${v ? 'Bloqueado' : 'Bloquear'}</span>`; $('#bLock').classList.toggle('pend', v);
+    toast(v ? 'Controles del directo bloqueados' : 'Controles desbloqueados');
+  }
+  function iniciarBarra() {
+    const reloj = () => { const d = new Date(); $('#bReloj').textContent = d.toLocaleTimeString('es-ES', { hour12: false }); };
+    reloj(); setInterval(reloj, 1000);
+    $('#bLock').innerHTML = I('abierto') + '<span>Bloquear</span>'; $('#bLock').onclick = () => bloquear(!document.body.classList.contains('bloqueado'));
+    $('#bUnlock').onclick = () => bloquear(false);
+    $('#bPref').innerHTML = I('ajustes'); $('#bPref').onclick = abrirPrefs;
+    $('#bBuscar').onclick = abrirPaleta;
+    $('#bMini').innerHTML = I('menu'); $('#bMini').onclick = () => { PREFS.navMini = !PREFS.navMini; guardarPrefs(); };
+    pintaBarra();
+  }
+  function abrirPrefs() {
+    const seg = (k, ops) => `<div class="seg" data-seg="${k}">${ops.map(([v, l]) => `<button data-v="${v}" class="${String(PREFS[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    modal('Preferencias de la interfaz', `<p class="ayuda">Se guardan en este equipo: cada operador puede tener las suyas (no cambian el proyecto ni lo que sale en vMix).</p>
+      <table class="t"><tr><td style="width:200px">Aspecto</td><td>${seg('tema', [['oscuro', 'Oscuro'], ['claro', 'Claro'], ['contraste', 'Alto contraste']])}</td></tr>
+      <tr><td>Densidad</td><td>${seg('densidad', [['compacta', 'Compacta'], ['normal', 'Normal'], ['tactil', 'Pantalla táctil']])}<div class="ayuda" style="margin-top:4px">Compacta: más cosas a la vista en un solo monitor. Táctil: botones grandes para tablet o pantalla táctil.</div></td></tr>
+      <tr><td>Tamaño de la interfaz</td><td class="fila"><input type="range" id="prEsc" min="0.8" max="1.4" step="0.05" value="${PREFS.escala || 1}" style="width:220px"><b id="prEscV">${Math.round((PREFS.escala || 1) * 100)} %</b><button class="peq" id="prEscR">100 %</button></td></tr>
+      <tr><td>Menú lateral</td><td>${seg('navMini', [[false, 'Con nombres'], [true, 'Solo iconos']])}</td></tr>
+      <tr><td>Teclas en los botones</td><td>${seg('teclasEnBotones', [[true, 'Mostrar'], [false, 'Ocultar']])}</td></tr></table>
+      <div class="fila" style="margin-top:12px"><span class="crece ayuda">Atajos: <kbd>Ctrl K</kbd> buscar acción · <kbd>Ctrl L</kbd> bloquear · <kbd>Alt 1…9</kbd> páginas · <kbd>?</kbd> atajos del concurso</span><button id="prRes">Volver a lo de fábrica</button></div>`, c => {
+      $$('[data-seg]', c).forEach(g => $$('button', g).forEach(b => b.onclick = () => { const k = g.dataset.seg, v = b.dataset.v; PREFS[k] = v === 'true' ? true : v === 'false' ? false : v; guardarPrefs(); $$('button', g).forEach(x => x.classList.toggle('on', x === b)); }));
+      $('#prEsc', c).oninput = e => { PREFS.escala = Number(e.target.value); $('#prEscV', c).textContent = Math.round(PREFS.escala * 100) + ' %'; guardarPrefs(); };
+      $('#prEscR', c).onclick = () => { PREFS.escala = 1; $('#prEsc', c).value = 1; $('#prEscV', c).textContent = '100 %'; guardarPrefs(); };
+      $('#prRes', c).onclick = () => { PREFS = clone(PREF_DEF); guardarPrefs(); cerrarModal(); if (PAGINA === 'directo') ir('directo'); abrirPrefs(); };
+    });
+  }
+  // Paleta de comandos: todo lo que se puede hacer, a dos teclas (Ctrl+K)
+  function comandos() {
+    const L = [], e = LIVE.estado, hay = !!(e && LIVE.ctx && LIVE.ctx.plantilla), v = a => () => enviarVivo(a);
+    $$('nav a').forEach(a => L.push({ g: 'Ir a', t: $('span', a).textContent, k: 'Alt ' + $('.k', a).textContent, f: () => ir(a.dataset.p) }));
+    if (hay) {
+      (LIVE.acciones || []).forEach(b => L.push({ g: 'Concurso', t: b.label, off: b.activo === false, f: v({ m: 'mod', a: b.id, args: {} }) }));
+      L.push({ g: 'Directo', t: 'Presentar (entrada)', f: v({ m: 'presentar' }) }, { g: 'Directo', t: 'Deshacer la última acción', k: 'Ctrl Z', f: v({ m: 'deshacer' }) },
+        { g: 'Directo', t: 'Escena: concurso', f: v({ m: 'escena', v: 'juego' }) }, { g: 'Directo', t: 'Escena: solo letrero', f: v({ m: 'escena', v: 'portada' }) }, { g: 'Directo', t: 'Escena: vacía', f: v({ m: 'escena', v: 'vacia' }) },
+        { g: 'Directo', t: 'Pantalla completa', f: v({ m: 'diseno', v: 'completo' }) }, { g: 'Directo', t: 'Pantalla dividida', f: v({ m: 'diseno', v: 'dividido' }) },
+        { g: 'Directo', t: e.marcador.visible ? 'Ocultar el marcador' : 'Mostrar el marcador', f: v({ m: 'marcador', v: !e.marcador.visible }) },
+        { g: 'Directo', t: e.crono.corriendo ? 'Pausar el cronómetro' : 'Iniciar el cronómetro', f: v({ m: 'crono', a: e.crono.corriendo ? 'pausar' : 'iniciar' }) },
+        { g: 'Directo', t: e.crono.visible ? 'Ocultar el cronómetro' : 'Mostrar el cronómetro', f: v({ m: 'crono', a: 'visible', v: !e.crono.visible }) },
+        { g: 'Directo', t: e.ensayo ? 'Salir del modo ensayo' : 'Pasar a modo ensayo', f: v({ m: 'ensayo', v: !e.ensayo }) },
+        { g: 'Directo', t: e.guias ? 'Quitar las guías' : 'Poner las guías', f: v({ m: 'guias', v: !e.guias }) },
+        { g: 'Pulsadores', t: 'Armar los pulsadores', f: v({ m: 'pulsador', a: 'armar' }) }, { g: 'Pulsadores', t: 'Desarmar los pulsadores', f: v({ m: 'pulsador', a: 'desarmar' }) },
+        { g: 'Pulsadores', t: 'Todos otra vez', f: v({ m: 'pulsador', a: 'reiniciar' }) });
+      (LIVE.ctx.episodio.jugadores || []).forEach((j, i) => L.push({ g: 'Marcador', t: 'Turno para ' + j.nombre, f: v({ m: 'turno', j: i }) }));
+    }
+    L.push({ g: 'Escaleta', t: 'Siguiente concurso', k: 'Av Pág', f: () => pasoEscaleta(escaleta().indexOf(INFO.directo) < 0 ? 'primero' : 'siguiente') }, { g: 'Escaleta', t: 'Concurso anterior', k: 'Re Pág', f: () => pasoEscaleta('anterior') });
+    (P ? P.episodios : []).forEach(x => L.push({ g: 'Cargar', t: x.nombre, f: async () => { if (hay && INFO.directo && INFO.directo !== x.id && !confirm('Hay otro episodio en directo. ¿Cambiar?')) return; await guardarYa(); await cargarDirecto(x.id); } }));
+    L.push({ g: 'Interfaz', t: document.body.classList.contains('bloqueado') ? 'Desbloquear los controles' : 'Bloquear los controles', k: 'Ctrl L', f: () => bloquear(!document.body.classList.contains('bloqueado')) },
+      { g: 'Interfaz', t: 'Aspecto oscuro', f: () => { PREFS.tema = 'oscuro'; guardarPrefs(); } }, { g: 'Interfaz', t: 'Aspecto claro', f: () => { PREFS.tema = 'claro'; guardarPrefs(); } }, { g: 'Interfaz', t: 'Alto contraste', f: () => { PREFS.tema = 'contraste'; guardarPrefs(); } },
+      { g: 'Interfaz', t: 'Densidad compacta', f: () => { PREFS.densidad = 'compacta'; guardarPrefs(); } }, { g: 'Interfaz', t: 'Densidad normal', f: () => { PREFS.densidad = 'normal'; guardarPrefs(); } }, { g: 'Interfaz', t: 'Botones para pantalla táctil', f: () => { PREFS.densidad = 'tactil'; guardarPrefs(); } },
+      { g: 'Interfaz', t: 'Preferencias…', f: abrirPrefs }, { g: 'Interfaz', t: 'Atajos de teclado', k: '?', f: () => verAtajos() });
+    return L;
+  }
+  let PAL = { lista: [], sel: 0 };
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function abrirPaleta() {
+    if (!$('#paleta').classList.contains('oculto')) return cerrarPaleta();
+    const todos = comandos(), inp = $('#palIn');
+    const pinta = () => {
+      const q = norm(inp.value).split(/\s+/).filter(Boolean), tr = x => window.T ? window.T(x) : x;
+      PAL.lista = todos.filter(c => { const h = norm(tr(c.g) + ' ' + tr(c.t) + ' ' + c.g + ' ' + c.t); return q.every(w => h.includes(w)); }).slice(0, 60); PAL.sel = Math.min(PAL.sel, Math.max(0, PAL.lista.length - 1));
+      $('#palL').innerHTML = PAL.lista.length ? PAL.lista.map((c, i) => `<li class="${i === PAL.sel ? 'sel' : ''}${c.off ? ' off' : ''}" data-i="${i}"><span class="g">${esc(c.g)}</span><span>${esc(c.t)}</span>${c.off ? '<small>ahora no disponible</small>' : c.k ? `<small><kbd>${esc(c.k)}</kbd></small>` : ''}</li>`).join('') : '<li class="ayuda">Nada coincide</li>';
+      $$('#palL li[data-i]').forEach(li => { li.onmousemove = () => { if (PAL.sel !== +li.dataset.i) { PAL.sel = +li.dataset.i; $$('#palL li').forEach(x => x.classList.toggle('sel', x === li)); } }; li.onclick = () => ejecutar(+li.dataset.i); });
+      const s = $('#palL li.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+    };
+    const ejecutar = i => { const c = PAL.lista[i]; if (!c || c.off) return; cerrarPaleta(); if (document.body.classList.contains('bloqueado') && c.g !== 'Interfaz' && c.g !== 'Ir a') return toast('Los controles están bloqueados (Ctrl+L para desbloquear)', true); c.f(); };
+    inp.value = ''; PAL.sel = 0; $('#paleta').classList.remove('oculto'); inp.focus(); pinta();
+    inp.oninput = () => { PAL.sel = 0; pinta(); };
+    inp.onkeydown = ev => {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); PAL.sel = Math.min(PAL.lista.length - 1, PAL.sel + 1); pinta(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); PAL.sel = Math.max(0, PAL.sel - 1); pinta(); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); ejecutar(PAL.sel); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cerrarPaleta(); }
+    };
+  }
+  function cerrarPaleta() { $('#paleta').classList.add('oculto'); }
+  $('#paleta').onclick = e => { if (e.target.id === 'paleta') cerrarPaleta(); };
+  addEventListener('keydown', ev => {
+    const k = ev.key.toLowerCase();
+    if ((ev.ctrlKey || ev.metaKey) && k === 'k') { ev.preventDefault(); abrirPaleta(); return; }
+    if ((ev.ctrlKey || ev.metaKey) && k === 'l') { ev.preventDefault(); bloquear(!document.body.classList.contains('bloqueado')); return; }
+    if (ev.altKey && /^[1-9]$/.test(ev.key) && !SOLO_DIRECTO) { const a = $$('nav a')[Number(ev.key) - 1]; if (a) { ev.preventDefault(); ir(a.dataset.p); } return; }
+    if (ev.key === 'Escape' && !$('#modal').classList.contains('oculto') && $('#mcerrar').style.display !== 'none') cerrarModal();
+  }, true);
+
   /* ---------------- arranque ---------------- */
   (async () => {
     if (SOLO_DIRECTO) document.body.classList.add('solo-directo');
+    aplicarPrefs(); iniciarBarra();
     $('#idioma').value = window.IDIOMA || 'es'; $('#idioma').onchange = async e => { await guardarYa().catch(() => { }); await api('/api/idioma', { method: 'POST', body: { idioma: e.target.value } }); location.reload(); };
     try {
       INFO = await api('/api/info');

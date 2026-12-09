@@ -20,7 +20,7 @@ const { Partida } = require('./motor');
 const { definiciones, MODULOS, SONIDOS_COMUNES, reglasCon, EJEMPLOS } = require('./modulos');
 const vmix = require('./vmix');
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770);
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
 const WEB = path.join(__dirname, '..', 'web');

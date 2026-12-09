@@ -1,5 +1,15 @@
 # Novedades
 
+## 2.1 (diciembre 2026) — Interfaz profesional
+- **Nuevo aspecto**: colores neutros (grafito) que no compiten con el grafismo; el color se reserva para el estado, como en un control de realización: rojo = en el aire, ámbar = ensayo o activo, verde = listo, azul = acción principal. Iconos de línea en lugar de emojis.
+- **Barra de estado** siempre visible: tally EN DIRECTO / ENSAYO / SIN EMISIÓN, episodio en el aire, salidas de vMix y móviles conectados, guardado y hora.
+- **Buscar acción** (Ctrl+K): cualquier acción del concurso, escena, marcador, cronómetro, pulsadores, episodios y páginas, a dos teclas.
+- **Directo a medida**: paneles que se pliegan u ocultan, una o dos columnas, salida a la izquierda o a la derecha y vistas rápidas (Todo, Realización, Solo concurso, Tablet). Se guarda en cada equipo.
+- **Preferencias por equipo**: aspecto oscuro, claro o alto contraste; densidad compacta, normal o táctil; tamaño de la interfaz del 80 al 140 %; menú solo con iconos.
+- **Bloquear** (Ctrl+L) los controles del directo para evitar clics accidentales (los pulsadores siguen funcionando).
+- Las teclas de cada acción se ven en el propio botón; Alt+1…9 para ir a cada página; Esc cierra ventanas.
+- Monitor de la salida con marco de tally (rojo en el aire, ámbar en ensayo).
+
 ## 2.0 (diciembre 2026)
 - **Inglés**: la aplicación, la salida, los móviles de concursantes y público y la vista de presentadores, en español o en inglés (selector abajo a la izquierda). El contenido de los concursos nunca se traduce. Las plantillas nuevas salen con los textos por defecto en el idioma elegido.
 - **Galería**: 10 formatos listos (quiz con pulsadores, escalera del millón, 100 personas dijeron, rueda de la suerte, panel de letras, tablero de categorías, rosco express, ¿más o menos?, ¿qué es esto? y antes o después), cada uno con su aspecto y un episodio de muestra en español y en inglés. «Ver» los prueba sin tocar nada y «Usar» los añade al proyecto. **Mi galería**: guarda tus plantillas desde Exportar y las tienes en todos tus proyectos.

@@ -1,6 +1,6 @@
 {
   "name": "estudio-de-concursos",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Programa local para crear y emitir concursos de TV con pulsadores, votación y galería de formatos, para vMix",
   "main": "server/index.js",
   "bin": "server/index.js",

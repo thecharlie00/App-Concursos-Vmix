@@ -4,28 +4,45 @@
 <meta charset="utf-8">
 <title>Estudio de Concursos</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* preferencias de la interfaz antes de pintar (sin parpadeo) */try { const p = JSON.parse(localStorage.getItem('estudio_prefs') || '{}'), r = document.documentElement; if (p.tema) r.dataset.tema = p.tema; if (p.densidad) r.dataset.densidad = p.densidad; if (p.escala && p.escala !== 1) r.style.zoom = p.escala; } catch (e) { }</script>
 <link rel="stylesheet" href="/web/comun.css">
 <link rel="stylesheet" href="/web/app.css">
 </head>
 <body>
+<header id="barra">
+  <div class="marca"><i>EC</i><span>Estudio de Concursos</span></div>
+  <div class="proy" id="proyNombre"></div>
+  <div class="centro"><span class="tally" id="bTally"><i class="p"></i><span>SIN EMISIÓN</span></span><span id="bEp"></span></div>
+  <div class="est">
+    <span class="chip" id="bSal" title="Salidas de vMix conectadas"><i class="d"></i><span>Salidas</span> <b>0</b></span>
+    <span class="chip" id="bMov" title="Móviles de pulsador conectados" style="display:none"><i class="d"></i><span>Móviles</span> <b>0</b></span>
+    <span class="chip" id="conex"><i class="d"></i><span>Sin conexión</span></span>
+    <span class="chip" id="guardado"><i class="d"></i><span>Guardado</span></span>
+    <button class="kbdbusca" id="bBuscar" title="Buscar una acción, una página o un episodio"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar acción</span><kbd>Ctrl K</kbd></button>
+    <button class="chip" id="bLock" title="Bloquear los controles del directo (evita clics accidentales) · Ctrl+L"></button>
+    <button class="chip" id="bPref" title="Preferencias de la interfaz"></button>
+    <span id="bReloj" title="Hora del ordenador">--:--:--</span>
+  </div>
+</header>
 <aside id="menu">
-  <div class="logo"><span class="script">Estudio</span><b>DE CONCURSOS</b></div>
-  <div id="proyNombre" class="proy"></div>
   <nav>
-    <a data-p="inicio">🏠 Inicio</a>
-    <a data-p="galeria">🖼️ Galería</a>
-    <a data-p="plantillas">🧩 Plantillas</a>
-    <a data-p="contenido">📝 Contenido</a>
-    <a data-p="tema">🎨 Tema</a>
-    <a data-p="biblioteca">🗂️ Biblioteca</a>
-    <a data-p="salidas">📡 Salidas y vMix</a>
-    <a data-p="ayuda">❓ Ayuda</a>
-    <a data-p="directo" class="dir">🔴 Directo</a>
+    <a data-p="inicio" data-i="casa"><span>Inicio</span><i class="k">1</i></a>
+    <a data-p="galeria" data-i="galeria"><span>Galería</span><i class="k">2</i></a>
+    <a data-p="plantillas" data-i="capas"><span>Plantillas</span><i class="k">3</i></a>
+    <a data-p="contenido" data-i="lista"><span>Contenido</span><i class="k">4</i></a>
+    <a data-p="tema" data-i="paleta"><span>Tema</span><i class="k">5</i></a>
+    <a data-p="biblioteca" data-i="carpeta"><span>Biblioteca</span><i class="k">6</i></a>
+    <a data-p="salidas" data-i="salida"><span>Salidas y vMix</span><i class="k">7</i></a>
+    <a data-p="ayuda" data-i="ayuda"><span>Ayuda</span><i class="k">8</i></a>
+    <div class="sep"></div>
+    <a data-p="directo" data-i="directo" class="dir"><span>Directo</span><i class="k">9</i></a>
   </nav>
-  <div class="pie"><span id="guardado">✓ Guardado</span><span id="conex" class="mal">● Sin conexión</span><small id="ver"></small><select id="idioma" class="notr" title="Idioma de la interfaz y de la salida" style="margin-top:6px;font-size:12px;padding:3px 6px"><option value="es">Español</option><option value="en">English</option></select></div>
+  <div class="pie"><small id="ver"></small><select id="idioma" class="notr" title="Idioma de la interfaz y de la salida"><option value="es">Español</option><option value="en">English</option></select><button class="peq" id="bMini" title="Plegar o desplegar el menú"></button></div>
 </aside>
 <main id="pagina"></main>
 <div id="modal" class="modal oculto"><div class="caja"><div class="mcab"><b id="mtit"></b><button class="x" id="mcerrar">✕</button></div><div id="mcuerpo"></div></div></div>
+<div id="paleta" class="oculto"><div class="caja"><input id="palIn" placeholder="Escribe una acción, una página o un episodio…" autocomplete="off"><ul id="palL"></ul><div class="pie2"><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span><span><kbd>Intro</kbd> ejecutar</span><span><kbd>Esc</kbd> cerrar</span></div></div></div>
+<div class="cinta-bloqueo"><span>Controles bloqueados</span><button class="peq" id="bUnlock">Desbloquear</button></div>
 <div id="toast"></div>
 <script src="/web/comun.js"></script>
 <script src="/web/i18n-en.js"></script><script src="/web/i18n.js"></script>
