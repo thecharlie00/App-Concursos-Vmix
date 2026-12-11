@@ -138,24 +138,27 @@
   const PAGINAS = {};
   function ir(p) {
     if (SOLO_DIRECTO) p = 'directo';
-    PAGINA = p; if (location.hash.slice(1) !== p) location.hash = p; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
+    // «Plantillas» y «Contenido» ahora son una sola página: «Concursos» (con dos pestañas)
+    if (p === 'contenido') { UI.tabC = 'contenido'; p = 'concursos'; }
+    else if (p === 'plantillas') { UI.tabC = 'ajustes'; const ep = P && P.episodios.find(e => e.id === UI.episodio); if (P && UI.plantilla && (!ep || ep.plantillaId !== UI.plantilla)) { const otro = P.episodios.find(e => e.plantillaId === UI.plantilla); if (otro) UI.episodio = otro.id; } p = 'concursos'; }
+    PAGINA = p; if (location.hash.slice(1) !== p) location.hash = p; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === p || (p === 'editor' && a.dataset.p === 'concursos')));
     if (UI.demo) { UI.demo.cerrar(); UI.demo = null; } UI.alAjuste = null; UI.alMensajeEditor = null; document.onkeydown = null;
     const m = $('#pagina'); m.innerHTML = ''; m.scrollTop = 0;
     if (!P && p !== 'inicio') { m.innerHTML = '<div class="aviso">Abre o crea un proyecto en Inicio.</div>'; return; }
     PAGINAS[p](m);
   }
   $$('nav a').forEach(a => { a.insertAdjacentHTML('afterbegin', I(a.dataset.i)); a.title = (a.textContent || '').trim() + ' · Alt+' + ($('.k', a) || {}).textContent; a.onclick = () => ir(a.dataset.p); });
-  addEventListener('message', e => { if (!e.data) return; if (e.data.t === 'ajuste' && UI.alAjuste && (PAGINA === 'plantillas' || PAGINA === 'editor')) UI.alAjuste(e.data); if (UI.alMensajeEditor && PAGINA === 'editor') UI.alMensajeEditor(e.data); });
+  addEventListener('message', e => { if (!e.data) return; if (e.data.t === 'ajuste' && UI.alAjuste && (PAGINA === 'concursos' || PAGINA === 'editor')) UI.alAjuste(e.data); if (UI.alMensajeEditor && PAGINA === 'editor') UI.alMensajeEditor(e.data); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in PAGINAS && h !== PAGINA) ir(h); });
 
   /* ================= INICIO ================= */
   PAGINAS.inicio = async m => {
     const lp = await api('/api/proyectos');
-    m.innerHTML = `<h1>Inicio</h1><p class="sub">Un <b>proyecto</b> es un programa o temporada. Dentro tienes <b>plantillas</b> (el tipo de concurso y su aspecto) y <b>episodios</b> (el contenido de cada emisión).</p>
+    m.innerHTML = `<h1>Inicio</h1><p class="sub">Un <b>proyecto</b> es una temporada. Dentro creas <b>concursos</b> (cada uno con sus preguntas, jugadores y aspecto) y los juntas en <b>programas</b> para el directo.</p>
       <div class="col2"><div>
-        <div class="tarj"><h2 style="margin-top:0">Episodios de «${esc(P ? P.nombre : '')}»</h2><div id="eps" class="lista"></div>
-          <div class="fila" style="margin-top:12px"><select id="nPl" class="crece"></select><button class="rosa" id="nEp">＋ Nuevo episodio</button></div></div>
-        <div class="tarj"><h2 style="margin-top:0">Nueva plantilla</h2><p class="ayuda">Elige el tipo de concurso. Luego podrás cambiar textos, reglas, sonidos y aspecto.</p><div id="tipos" class="grid"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Concursos de «${esc(P ? P.nombre : '')}»</h2><div id="eps" class="lista"></div>
+          <div class="fila" style="margin-top:12px"><select id="nPl" class="crece" hidden></select><button class="rosa" id="nEpT">＋ Nuevo concurso</button><button id="nProg">${I('lista')} Crear programa</button><span hidden id="nEp"></span></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Crear un concurso</h2><p class="ayuda">Elige el tipo de juego. Luego le pones preguntas, jugadores, reglas y aspecto.</p><div id="tipos" class="grid"></div></div>
       </div><div>
         <div class="tarj"><h2 style="margin-top:0">Proyectos</h2><div id="proys" class="lista"></div>
           <div class="fila" style="margin-top:10px"><input id="nProyN" class="crece" placeholder="Nombre del proyecto nuevo"><button id="nProy">Crear</button></div><label class="ch" style="margin-top:6px"><input type="checkbox" id="nProyE"> Con un concurso de ejemplo de cada tipo</label>
@@ -164,7 +167,7 @@
           <p class="ayuda">El archivo .estudio lleva todo (plantillas, episodios, tema y archivos): sirve como copia de seguridad o para llevar el programa a otro ordenador.</p></div>
         <div class="tarj"><h2 style="margin-top:0">Copias automáticas</h2><p class="ayuda">Se guarda una copia cada día, antes de importar y antes de restaurar. Restaurar vuelve a esa versión de plantillas, episodios y tema (los archivos de la biblioteca no se tocan).</p>
           <div id="copias" class="lista" style="max-height:220px;overflow:auto"></div><button class="peq" id="cNow" style="margin-top:8px">＋ Hacer copia ahora</button></div>
-        <div class="tarj"><h2 style="margin-top:0">Importar plantilla (.concurso)</h2><p class="ayuda">Un archivo exportado desde «Plantillas → Exportar» en este u otro ordenador. Trae sus archivos y, si los incluye, sus episodios.</p>
+        <div class="tarj"><h2 style="margin-top:0">Importar concurso (.concurso)</h2><p class="ayuda">Un archivo exportado desde «Concursos → Exportar» en este u otro ordenador. Trae sus archivos y, si los incluye, sus episodios.</p>
           <label class="ch"><input type="checkbox" id="impTema"> Aplicar también su tema a este proyecto (si lo trae)</label><input type="file" id="impCon" accept=".concurso,application/json"></div>
         <div class="tarj"><h2 style="margin-top:0">Importar «Antes o después»</h2><p class="ayuda">Selecciona a la vez el <code>config.js</code> y las fotos de la carpeta <code>fotos</code> de la app anterior (Concurso2026). Se crea una plantilla de paneles y un episodio con sus fotos, títulos y fechas.</p>
           <input type="file" id="impAod" accept=".js,.txt,image/*" multiple></div>
@@ -191,7 +194,7 @@
     $('#pNom').value = P.nombre; $('#pNom').oninput = e => { P.nombre = e.target.value; $('#proyNombre').textContent = P.nombre; cambiado(); };
     const pintaEps = () => {
       $('#nPl').innerHTML = P.plantillas.map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc((MODS[p.modulo] || {}).nombre || p.modulo)})</option>`).join('') || '<option value="">Crea antes una plantilla →</option>';
-      $('#eps').innerHTML = P.episodios.map(e => { const pl = P.plantillas.find(x => x.id === e.plantillaId); return `<div class="it" data-id="${e.id}">${I('clapper')} <span style="flex:1"><b>${esc(e.nombre)}</b><br><small>${esc(pl ? pl.nombre : 'sin plantilla')} · ${(e.contenido.items || []).length} elementos</small></span>${INFO.directo === e.id ? '<span class="tag vivo">EN DIRECTO</span>' : ''}<button class="peq" data-a="ed">Contenido</button><button class="peq" data-a="dup">Duplicar</button><button class="peq rosa" data-a="vivo">Al directo</button><button class="peq" data-a="del">${I('papelera')}</button></div>`; }).join('') || '<p class="ayuda">Aún no hay episodios.</p>';
+      $('#eps').innerHTML = P.episodios.map(e => { const pl = P.plantillas.find(x => x.id === e.plantillaId); return `<div class="it" data-id="${e.id}">${I('clapper')} <span style="flex:1"><b>${esc(e.nombre)}</b><br><small>${esc(pl ? pl.nombre : 'sin plantilla')} · ${(e.contenido.items || []).length} elementos</small></span>${INFO.directo === e.id ? '<span class="tag vivo">EN DIRECTO</span>' : ''}<button class="peq" data-a="ed">Editar</button><button class="peq" data-a="dup">Duplicar</button><button class="peq rosa" data-a="vivo">Al directo</button><button class="peq" data-a="del">${I('papelera')}</button></div>`; }).join('') || '<p class="ayuda">Aún no hay episodios.</p>';
       $$('#eps .it').forEach(el => el.onclick = async ev => {
         const id = el.dataset.id, a = ev.target.dataset.a, e = P.episodios.find(x => x.id === id);
         if (a === 'dup') { const c = clone(e); c.id = uid('ep'); c.nombre += ' (copia)'; P.episodios.push(c); cambiado(); pintaEps(); }
@@ -201,13 +204,15 @@
       });
     };
     pintaEps();
+    $('#nEpT').onclick = () => elegirTipo(k => nuevoConcurso(k));
+    $('#nProg').onclick = () => { const L = programas(), n = { id: uid('pr'), nombre: 'Programa ' + (L.length + 1), concursos: [], creado: Date.now() }; L.push(n); cambiado(); UI.programa = n.id; ir('programas'); };
     $('#nEp').onclick = () => { const pl = P.plantillas.find(x => x.id === $('#nPl').value); if (!pl) return toast('Primero crea una plantilla', true); const e = nuevoEpisodio(pl); P.episodios.push(e); cambiado(); UI.episodio = e.id; ir('contenido'); };
     $('#tipos').innerHTML = Object.entries(MODS).map(([k, d]) => `<div class="rec pick" data-k="${k}" style="padding:12px"><b style="font-size:15px">${esc(d.nombre)}</b><p class="ayuda" style="margin:6px 0 0">${esc(d.descripcion)}</p></div>`).join('');
-    $$('#tipos .pick').forEach(el => el.onclick = () => { const pl = nuevaPlantilla(el.dataset.k); P.plantillas.push(pl); cambiado(); UI.plantilla = pl.id; ir('plantillas'); });
+    $$('#tipos .pick').forEach(el => el.onclick = () => nuevoConcurso(el.dataset.k));
     $('#impCon').onchange = async e => {
       const f = e.target.files[0]; if (!f) return; toast('Importando ' + f.name + '…');
       try { await guardarYa(); const r = await fetch('/api/importar/concurso?tema=' + ($('#impTema').checked ? 1 : 0), { method: 'POST', body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
-        await recargarProyecto(); toast(`Plantilla importada con ${j.episodios} episodio(s) y ${j.recursos} archivo(s)`); UI.plantilla = j.plantilla; ir('plantillas'); }
+        await recargarProyecto(); toast(`Concurso importado con ${j.recursos} archivo(s)`); UI.plantilla = j.plantilla; const e1 = P.episodios.find(e => e.plantillaId === j.plantilla); if (e1) UI.episodio = e1.id; ir('plantillas'); }
       catch (err) { toast('No se pudo importar: ' + err.message, true); e.target.value = ''; }
     };
     $('#impAod').onchange = async e => {
@@ -216,7 +221,7 @@
       try {
         await guardarYa(); await subir(fs.filter(f => f !== cfg)); await guardarYa();
         const r = await fetch('/api/importar/antes-o-despues', { method: 'POST', body: cfg }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
-        await recargarProyecto(); toast(`Importado: ${j.fotos} fotos` + (j.sinImagen ? ` (${j.sinImagen} sin imagen: añádelas en Contenido)` : ''), !!j.sinImagen); UI.episodio = j.episodio; ir('contenido');
+        await recargarProyecto(); toast(`Importado: ${j.fotos} fotos` + (j.sinImagen ? ` (${j.sinImagen} sin imagen: añádelas en Concursos)` : ''), !!j.sinImagen); UI.episodio = j.episodio; ir('contenido');
       } catch (err) { toast('No se pudo importar: ' + err.message, true); }
     };
   };
@@ -345,7 +350,7 @@
         tr.innerHTML = `${dos ? campo('Mezclador', '<select data-f="mez"><option value="vmix">vMix</option><option value="obs">OBS</option></select>') : `<span class="tag">${obs ? 'OBS' : 'vMix'}</span>`}
           ${campo('Cuando', `<select data-f="ev">${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`, 'crece')}
           ${campo('Acción', obs ? `<select data-f="fn">${FN_OBS.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>` : '<input data-f="fn" type="text" list="fnVmix" placeholder="Stinger1">', 'crece')}
-          ${campo(obs ? 'Escena o fuente' : 'Entrada', `<input data-f="in" type="text" placeholder="${obs ? 'nombre o {camara}' : 'nº, nombre o {camara}'}" title="{camara} = ${obs ? 'la escena (al cambiar de escena) o la fuente de OBS' : 'la entrada de vMix'} del jugador que pulsa o tiene el turno (Contenido → Jugadores)">`, 'crece')}
+          ${campo(obs ? 'Escena o fuente' : 'Entrada', `<input data-f="in" type="text" placeholder="${obs ? 'nombre o {camara}' : 'nº, nombre o {camara}'}" title="{camara} = ${obs ? 'la escena (al cambiar de escena) o la fuente de OBS' : 'la entrada de vMix'} del jugador que pulsa o tiene el turno (Concursos → Preguntas y jugadores)">`, 'crece')}
           ${campo(obs ? 'En la escena' : 'Valor', `<input data-f="val" type="text" placeholder="${obs ? 'vacío: la actual' : ''}">`)}
           ${campo('Retardo ms', '<input data-f="ret" type="number" min="0" style="width:90px">')}
           <button class="peq" title="Quitar">${I('papelera')}</button>${apagada ? `<p class="ayuda" style="flex-basis:100%;margin:0">Es de ${obs ? 'OBS' : 'vMix'} y el proyecto usa ${({ vmix: 'vMix', obs: 'OBS', ninguno: 'otro mezclador' })[MZ]}: no se envía.</p>` : ''}`;
@@ -360,7 +365,7 @@
     if (!$('#fnVmix')) document.body.insertAdjacentHTML('beforeend', `<datalist id="fnVmix">${['Cut', 'Fade', 'Stinger1', 'Stinger2', 'Merge', 'OverlayInput1In', 'OverlayInput1Out', 'OverlayInput2In', 'OverlayInput2Out', 'PreviewInput', 'ActiveInput', 'Play', 'Pause', 'Restart', 'SetText', 'SetImage', 'StartRecording', 'StopRecording', 'ReplayMarkIn', 'ReplayMarkOut'].map(f => `<option value="${f}">`).join('')}</datalist>`);
     pintaVmix();
     const mezNuevo = () => usaVmix() ? 'vmix' : 'obs';
-    $('#vAdd').insertAdjacentHTML('afterend', ' <button id="vCam" class="peq" title="Cuando alguien pulsa primero, el mezclador pasa a su cámara (se pone en Contenido → Jugadores)">＋ Pasar a la cámara de quien pulsa</button>');
+    $('#vAdd').insertAdjacentHTML('afterend', ' <button id="vCam" class="peq" title="Cuando alguien pulsa primero, el mezclador pasa a su cámara (se pone en Concursos → Preguntas y jugadores)">＋ Pasar a la cámara de quien pulsa</button>');
     $('#vCam').onclick = () => { if (usaVmix()) pl.vmix.push({ evento: 'pulsado', funcion: 'Cut', input: '{camara}', valor: '', retardo: 0 }); if (usaObs()) pl.vmix.push({ mezclador: 'obs', evento: 'pulsado', funcion: 'escena', input: '{camara}', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     $('#vAdd').onclick = () => { const z = mezNuevo(); pl.vmix.push(z === 'obs' ? { mezclador: 'obs', evento: Object.keys(d.eventos)[0], funcion: 'escena', input: '', valor: '', retardo: 0 } : { evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     const ep = P.episodios.find(e => e.plantillaId === pl.id);
@@ -381,7 +386,7 @@
     const d = MODS[pl.modulo]; ep.contenido = ep.contenido || { items: [] }; ep.contenido.items = ep.contenido.items || []; ep.jugadores = ep.jugadores || []; ep.rotulos = ep.rotulos || { invitado: {}, presentador: {} }; ep.crono = ep.crono || { segundos: 30 };
     m.innerHTML = `<h1>Contenido</h1><p class="sub">Lo que sale en cada emisión.</p>
       <div class="cols"><div class="tarj lista" id="leps"></div><div>
-        <div class="tarj"><div class="fila"><label class="c crece">Nombre del episodio<input id="eN"></label><label class="c">Plantilla<select id="ePl"></select></label></div></div>
+        <div class="tarj"><div class="fila"><label class="c crece">Nombre del concurso<input id="eN"></label><label class="c">Plantilla<select id="ePl"></select></label></div></div>
         <div class="tarj"><h2 style="margin-top:0">${esc(d.nombre)}</h2><p class="ayuda">${esc(d.ayudaContenido || '')}</p><table class="t" id="tIt"></table>
           <div class="fila" style="margin-top:10px"><button class="rosa" id="iAdd">＋ Añadir fila</button><button id="iIA" title="Escribe filas nuevas con inteligencia artificial a partir de un tema o de un texto">${I('estrella')} Generar con IA</button>${pl.modulo === 'rosco' ? '<button id="iAbc" title="Añade una fila por cada letra que falte y ordena el rosco de la A a la Z">Completar el abecedario</button>' : ''}<button id="iPeg">${I('copiar')} Pegar desde hoja de cálculo</button><button id="iCsv">⇩ CSV</button>${d.campos.some(c => c.tipo === 'imagen') ? '<div class="soltar" id="iDrop" style="flex:1;margin:0;padding:10px">Suelta aquí varias imágenes y se crea una fila por cada una</div>' : ''}</div></div>
         <div class="tarj"><h2 style="margin-top:0">Hoja enlazada <span class="ayuda" style="font-weight:400;font-size:13px">(opcional)</span></h2><p class="ayuda">Lleva el contenido en Google Sheets (o en un CSV) y el programa lo trae solo. En Google Sheets: Compartir → «Cualquier persona con el enlace» y pega aquí el enlace de la pestaña. La primera fila, con los títulos de las columnas: <b>${d.campos.map(c => esc(c.label)).join(' · ')}</b>. Las imágenes, por nombre de archivo de la biblioteca. Lo de la hoja sustituye a las filas de aquí.</p>
@@ -507,6 +512,113 @@
     });
   }
 
+  /* ================= CONCURSOS (antes Plantillas + Contenido) =================
+     Un concurso = sus preguntas y jugadores (episodio) + sus ajustes y aspecto (plantilla). Se editan juntos. */
+  function nuevoConcurso(modulo, nombre) {
+    const d = MODS[modulo]; if (!d) return;
+    const pl = nuevaPlantilla(modulo); pl.nombre = nombre || d.nombre; P.plantillas.push(pl);
+    const e = nuevoEpisodio(pl); e.nombre = nombre || d.nombre; P.episodios.push(e);
+    cambiado(); UI.episodio = e.id; UI.plantilla = pl.id; UI.tabC = 'contenido'; ir('concursos'); return e;
+  }
+  function elegirTipo(alElegir) {
+    modal('Nuevo concurso', `<p class="ayuda">Elige el tipo de juego. Luego le pones las preguntas, los jugadores y el aspecto.</p><input id="tiBus" placeholder="Buscar tipo…" style="width:100%;margin-bottom:10px"><div class="grid tipos-n" id="tiL">${Object.entries(MODS).map(([k, d]) => `<div class="rec pick" data-k="${k}" data-t="${esc((d.nombre + ' ' + d.descripcion).toLowerCase())}" style="padding:12px"><b style="font-size:15px">${esc(d.nombre)}</b><p class="ayuda" style="margin:6px 0 0">${esc(d.descripcion)}</p></div>`).join('')}</div>`);
+    $('#tiBus').oninput = e => { const q = e.target.value.toLowerCase().trim(); $$('#tiL .pick').forEach(x => x.style.display = !q || x.dataset.t.includes(q) ? '' : 'none'); };
+    $$('#tiL .pick').forEach(el => el.onclick = () => { cerrarModal(); alElegir(el.dataset.k); }); setTimeout(() => $('#tiBus').focus(), 50);
+  }
+  PAGINAS.concursos = m => {
+    UI.tabC = UI.tabC || 'contenido';
+    // Plantillas sin ningún episodio (de antes o importadas solas): pasan a ser concursos vacíos, para que se vean y se puedan editar
+    const huerfanas = P.plantillas.filter(pl => MODS[pl.modulo] && !P.episodios.some(e => e.plantillaId === pl.id));
+    if (huerfanas.length) { huerfanas.forEach(pl => { const e = nuevoEpisodio(pl); e.nombre = pl.nombre; P.episodios.push(e); if (pl.id === UI.plantilla) UI.episodio = e.id; }); cambiado(); }
+    m.innerHTML = `<h1>Concursos</h1><p class="sub">Cada concurso con sus preguntas, jugadores, reglas y aspecto. Después, júntalos en un <a href="#programas">programa</a> para el directo.</p>
+      <div class="cc-lay"><div class="tarj lista cc-lista"><div class="fila" style="margin-bottom:8px"><input id="ccBus" class="crece" placeholder="Buscar concurso…"><button class="rosa peq" id="ccNuevo">${I('mas')} Nuevo</button></div><div id="ccL"></div></div>
+      <div class="cc-der" id="ccDer"></div></div>`;
+    const lista = () => {
+      const q = ($('#ccBus').value || '').toLowerCase().trim();
+      $('#ccL').innerHTML = P.episodios.filter(e => !q || e.nombre.toLowerCase().includes(q)).map(e => { const pl = P.plantillas.find(x => x.id === e.plantillaId), d = pl && MODS[pl.modulo];
+        return `<div class="it ${e.id === UI.episodio ? 'sel' : ''}" data-id="${e.id}">${I('capas')} <span style="flex:1;min-width:0">${esc(e.nombre)}<br><small>${esc(d ? d.nombre : 'Sin tipo')} · ${((e.contenido || {}).items || []).length} ${d && d.campos && d.campos[0] ? 'filas' : ''}</small></span>${INFO.directo === e.id ? '<span class="tag vivo">VIVO</span>' : ''}</div>`; }).join('') || '<p class="ayuda">No hay concursos. Pulsa «Nuevo».</p>';
+      $$('#ccL .it').forEach(el => el.onclick = () => { UI.episodio = el.dataset.id; ir('concursos'); });
+    };
+    $('#ccBus').oninput = lista; $('#ccNuevo').onclick = () => elegirTipo(k => nuevoConcurso(k));
+    if (!P.episodios.length) { lista(); $('#ccDer').innerHTML = '<div class="tarj"><h2 style="margin-top:0">Aún no hay concursos</h2><p class="ayuda">Crea el primero con «Nuevo» o coge uno hecho en la <a href="#galeria">Galería</a>.</p></div>'; return; }
+    if (!P.episodios.some(e => e.id === UI.episodio)) UI.episodio = P.episodios[0].id;
+    const ep = P.episodios.find(e => e.id === UI.episodio);
+    let pl = P.plantillas.find(x => x.id === ep.plantillaId);
+    if (!pl) { lista(); $('#ccDer').innerHTML = '<div class="aviso">Este concurso ha perdido su tipo de juego. Bórralo y créalo de nuevo.</div>'; return; }
+    UI.plantilla = pl.id; lista();
+    const comparten = P.episodios.filter(e => e.id !== ep.id && e.plantillaId === pl.id), d = MODS[pl.modulo];
+    const der = $('#ccDer');
+    der.innerHTML = `<div class="tarj cc-cab"><div class="fila"><div class="crece" style="min-width:0"><div class="ayuda" style="margin:0">${esc(d.nombre)}</div><h2 style="margin:2px 0 0" id="ccTit">${esc(ep.nombre)}</h2></div>
+        <button id="ccVivo" class="rosa">${I('directo')} Al directo</button><button id="ccProg">＋ A un programa</button><button id="ccDup" title="Hace una copia con todo: preguntas, jugadores, reglas y aspecto">Duplicar</button><button id="ccExp">⇪ Exportar</button><button id="ccDel">${I('papelera')}</button></div>
+        ${comparten.length ? `<div class="cc-aviso">Las reglas y el aspecto de este concurso también los usan: <b>${comparten.map(e => esc(e.nombre)).join(', ')}</b>. Si cambias algo en «Ajustes y aspecto», cambia en todos. <button class="peq" id="ccSep">Que este tenga los suyos</button></div>` : ''}
+        <div class="cc-tabs" role="tablist"><button data-tab="contenido" class="${UI.tabC === 'contenido' ? 'on' : ''}">Preguntas y jugadores</button><button data-tab="ajustes" class="${UI.tabC === 'ajustes' ? 'on' : ''}">Ajustes y aspecto</button></div></div>
+      <div id="ccCuerpo" class="embebido"></div>`;
+    $$('.cc-tabs button', der).forEach(b => b.onclick = () => { UI.tabC = b.dataset.tab; ir('concursos'); });
+    const cuerpo = $('#ccCuerpo');
+    (UI.tabC === 'ajustes' ? PAGINAS.plantillas : PAGINAS.contenido)(cuerpo);
+    // El nombre del concurso manda: si nadie más usa sus ajustes, la plantilla se llama igual
+    const eN = $('#eN', cuerpo); if (eN) eN.addEventListener('input', () => { $('#ccTit').textContent = ep.nombre; if (!comparten.length) pl.nombre = ep.nombre; });
+    $('#ccSep') && ($('#ccSep').onclick = () => { const c = clone(pl); c.id = uid('pl'); c.nombre = ep.nombre; P.plantillas.push(c); ep.plantillaId = c.id; cambiado(); toast('Ahora este concurso tiene sus propios ajustes'); ir('concursos'); });
+    $('#ccVivo').onclick = async () => { await guardarYa(); await cargarDirecto(ep.id); ir('directo'); };
+    $('#ccProg').onclick = () => anadirAPrograma(ep.id);
+    $('#ccDup').onclick = () => { const c2 = clone(pl); c2.id = uid('pl'); c2.nombre = ep.nombre + ' (copia)'; P.plantillas.push(c2); const e2 = clone(ep); e2.id = uid('ep'); e2.nombre = ep.nombre + ' (copia)'; e2.plantillaId = c2.id; P.episodios.push(e2); cambiado(); UI.episodio = e2.id; ir('concursos'); toast('Concurso duplicado'); };
+    $('#ccExp').onclick = () => { const b = $('#plExp'); if (b) return b.click(); UI.tabC = 'ajustes'; ir('concursos'); setTimeout(() => $('#plExp') && $('#plExp').click(), 50); };
+    $('#ccDel').onclick = () => {
+      if (INFO.directo === ep.id) return toast('No se puede borrar el concurso que está en directo', true);
+      if (!confirm(`¿Borrar el concurso «${ep.nombre}» con sus preguntas?`)) return;
+      P.episodios = P.episodios.filter(x => x.id !== ep.id);
+      if (!P.episodios.some(x => x.plantillaId === pl.id)) P.plantillas = P.plantillas.filter(x => x.id !== pl.id); // sus ajustes ya no los usa nadie
+      (P.programas || []).forEach(pr => pr.concursos = pr.concursos.filter(id => id !== ep.id));
+      cambiado(); ir('concursos');
+    };
+  };
+
+  /* ================= PROGRAMAS: «Crear programa» =================
+     Un programa es una lista de concursos en orden. «Cargar en el directo» la pone en la escaleta y carga el primero. */
+  const programas = () => (P.programas = Array.isArray(P.programas) ? P.programas : []);
+  function anadirAPrograma(epId) {
+    const L = programas();
+    modal('Añadir a un programa', `${L.length ? `<div class="lista">${L.map(pr => `<div class="it" data-id="${pr.id}">${I('lista')} <span style="flex:1">${esc(pr.nombre)}<br><small>${pr.concursos.length} concursos${pr.concursos.includes(epId) ? ' · ya está' : ''}</small></span></div>`).join('')}</div>` : '<p class="ayuda">Todavía no hay programas.</p>'}<div class="fila" style="margin-top:10px"><button class="rosa" id="apNuevo">${I('mas')} Crear programa con este concurso</button></div>`);
+    $$('#modal .it').forEach(el => el.onclick = () => { const pr = L.find(x => x.id === el.dataset.id); if (!pr.concursos.includes(epId)) pr.concursos.push(epId); cambiado(); cerrarModal(); toast(`Añadido a «${pr.nombre}»`); });
+    $('#apNuevo').onclick = () => { const pr = { id: uid('pr'), nombre: 'Programa ' + (L.length + 1), concursos: [epId], creado: Date.now() }; L.push(pr); cambiado(); cerrarModal(); UI.programa = pr.id; ir('programas'); };
+  }
+  PAGINAS.programas = m => {
+    const L = programas();
+    if (!L.length && (P.ajustes.escaleta || []).length) { L.push({ id: uid('pr'), nombre: 'Mi programa', concursos: escaleta().slice(), creado: Date.now() }); P.ajustes.programaActivo = L[0].id; cambiado(); } // la escaleta de antes pasa a ser el primer programa
+    if (!L.some(x => x.id === UI.programa)) UI.programa = (L.find(x => x.id === P.ajustes.programaActivo) || L[0] || {}).id;
+    const pr = L.find(x => x.id === UI.programa), activo = P.ajustes.programaActivo;
+    m.innerHTML = `<h1>Programas</h1><p class="sub">Elige qué concursos van en cada programa y en qué orden. Al cargarlo, pasan al directo uno detrás de otro con «Siguiente».</p>
+      <div class="cc-lay"><div class="tarj lista cc-lista"><button class="rosa" id="prNuevo" style="width:100%;margin-bottom:8px">${I('mas')} Crear programa</button><div id="prL">${L.map(x => `<div class="it ${x.id === UI.programa ? 'sel' : ''}" data-id="${x.id}">${I('lista')} <span style="flex:1;min-width:0">${esc(x.nombre)}<br><small>${x.concursos.length} concursos</small></span>${x.id === activo ? '<span class="tag vivo">EN DIRECTO</span>' : ''}</div>`).join('') || '<p class="ayuda">Aún no hay ningún programa.</p>'}</div></div>
+      <div class="cc-der" id="prDer"></div></div>`;
+    $('#prNuevo').onclick = () => { const n = { id: uid('pr'), nombre: 'Programa ' + (L.length + 1), concursos: [], creado: Date.now() }; L.push(n); cambiado(); UI.programa = n.id; ir('programas'); };
+    $$('#prL .it').forEach(el => el.onclick = () => { UI.programa = el.dataset.id; ir('programas'); });
+    if (!pr) { $('#prDer').innerHTML = `<div class="tarj"><h2 style="margin-top:0">Crea tu primer programa</h2><p class="ayuda">Un programa es la lista de concursos de una emisión, en orden. Por ejemplo: «Preguntas con opciones» → «Panel de letras» → «Ruleta».</p></div>`; return; }
+    pr.concursos = pr.concursos.filter(id => P.episodios.some(e => e.id === id));
+    const nom = id => { const e = P.episodios.find(x => x.id === id), pl = e && P.plantillas.find(x => x.id === e.plantillaId); return [e ? e.nombre : '?', pl && MODS[pl.modulo] ? MODS[pl.modulo].nombre : '']; };
+    const fuera = P.episodios.filter(e => !pr.concursos.includes(e.id));
+    $('#prDer').innerHTML = `<div class="tarj"><div class="fila"><label class="c crece">Nombre del programa<input id="prN" value="${esc(pr.nombre)}"></label><button id="prDel">${I('papelera')} Borrar programa</button></div>
+        ${pr.id === activo ? '<p class="ayuda" style="color:var(--pvw)">Es el programa que está cargado en el directo.</p>' : ''}</div>
+      <div class="tarj"><h2 style="margin-top:0">Concursos del programa <span class="tag">${pr.concursos.length}</span></h2>
+        <ol class="pr-lista">${pr.concursos.map((id, i) => { const [n, t] = nom(id); return `<li data-i="${i}"><b class="pr-num">${i + 1}</b><span class="crece" style="min-width:0">${esc(n)}<br><small class="ayuda">${esc(t)}</small></span>${INFO.directo === id ? '<span class="tag vivo">VIVO</span>' : ''}<button class="peq" data-a="ed" title="Editar sus preguntas">Editar</button><button class="peq" data-a="up" ${i ? '' : 'disabled'} title="Subir">▲</button><button class="peq" data-a="dn" ${i < pr.concursos.length - 1 ? '' : 'disabled'} title="Bajar">▼</button><button class="peq" data-a="x" title="Quitar del programa">✕</button></li>`; }).join('') || '<p class="ayuda">Añade concursos con los botones de abajo.</p>'}</ol>
+        <div class="fila" style="margin-top:10px"><select id="prAdd" class="crece"><option value="">＋ Añadir un concurso que ya tienes…</option>${fuera.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select><button id="prNuevoC">${I('mas')} Crear concurso nuevo</button></div></div>
+      <div class="tarj pr-carga"><div class="fila"><div class="crece"><h2 style="margin:0">Cargar en el directo</h2><p class="ayuda" style="margin:4px 0 0">Pone estos concursos en la escaleta del Directo, en este orden, y carga el primero.</p></div><button class="rosa grande" id="prCargar" ${pr.concursos.length ? '' : 'disabled'}>${I('directo')} Cargar en el directo</button></div></div>`;
+    $('#prN').oninput = e => { pr.nombre = e.target.value; cambiado(); $('#prL .it.sel span').firstChild.textContent = pr.nombre; };
+    $('#prDel').onclick = () => { if (!confirm(`¿Borrar el programa «${pr.nombre}»? Los concursos no se borran.`)) return; P.programas = L.filter(x => x.id !== pr.id); if (P.ajustes.programaActivo === pr.id) delete P.ajustes.programaActivo; cambiado(); ir('programas'); };
+    $$('.pr-lista li').forEach(li => li.onclick = e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const i = +li.dataset.i, c = pr.concursos;
+      if (b.dataset.a === 'up') [c[i - 1], c[i]] = [c[i], c[i - 1]]; else if (b.dataset.a === 'dn') [c[i + 1], c[i]] = [c[i], c[i + 1]]; else if (b.dataset.a === 'x') c.splice(i, 1); else if (b.dataset.a === 'ed') { UI.episodio = c[i]; UI.tabC = 'contenido'; return ir('concursos'); }
+      if (P.ajustes.programaActivo === pr.id) P.ajustes.escaleta = c.slice();
+      cambiado(); ir('programas');
+    });
+    $('#prAdd').onchange = e => { if (!e.target.value) return; pr.concursos.push(e.target.value); if (P.ajustes.programaActivo === pr.id) P.ajustes.escaleta = pr.concursos.slice(); cambiado(); ir('programas'); };
+    $('#prNuevoC').onclick = () => elegirTipo(k => { const e = nuevoConcurso(k); if (e) { pr.concursos.push(e.id); cambiado(); toast(`«${e.nombre}» creado y añadido al programa. Ponle las preguntas.`); } });
+    $('#prCargar').onclick = async () => {
+      P.ajustes.escaleta = pr.concursos.slice(); P.ajustes.programaActivo = pr.id; cambiado(); await guardarYa();
+      const r = await api('/atajo/escaleta/primero'); if (r.error) return toast(r.error, true);
+      INFO.directo = r.episodio; toast(`«${pr.nombre}» cargado en el directo`); ir('directo');
+    };
+  };
+
   /* ================= TEMA ================= */
   PAGINAS.tema = m => {
     const t = P.tema; t.colores = t.colores || {}; t.fuentes = t.fuentes || {}; t.fondo = t.fondo || {}; t.efectos = t.efectos || {};
@@ -578,7 +690,7 @@
     if ($('#edCamObs')) $('#edCamObs').onclick = async () => {
       const ep = P.episodios.find(e => e.plantillaId === pl.id), js = (ep && ep.jugadores) || [], cams = PZ().filter(x => x.tipo === 'camara');
       const L = cams.map(c => ({ c, j: js[Number(c.jugador)] })).filter(x => x.j && x.j.fuenteObs);
-      if (!L.length) return toast('Ninguna cámara tiene jugador con fuente de OBS. Ponla en Contenido → Jugadores («Fuente OBS»).', true);
+      if (!L.length) return toast('Ninguna cámara tiene jugador con fuente de OBS. Ponla en Concursos → Preguntas y jugadores («Fuente OBS»).', true);
       const o = await api('/api/obs'); if (!o.conectado) return toast('Conecta OBS en Salidas y mezclador → OBS Studio', true);
       const escena = o.escenas.length > 1 ? prompt('¿En qué escena de OBS están las cámaras?', o.escena) : o.escena; if (!escena) return;
       const x = await api('/api/obs', { method: 'POST', body: { accion: 'encajar', escena, items: L.map(({ c, j }) => { const G = camGeo(c); return { fuente: j.fuenteObs, x: G.x, y: G.y, w: G.w, h: G.h }; }) } });
@@ -588,7 +700,7 @@
     if ($('#edCamVmix')) $('#edCamVmix').onclick = async () => {
       const ep = P.episodios.find(e => e.plantillaId === pl.id), js = (ep && ep.jugadores) || [], cams = PZ().filter(x => x.tipo === 'camara');
       const L = cams.map(c => ({ c, j: js[Number(c.jugador)] })).filter(x => x.j && x.j.camara);
-      if (!L.length) return toast('Ninguna cámara tiene jugador con entrada de vMix. Ponla en Contenido → Jugadores («Cámara en vMix»).', true);
+      if (!L.length) return toast('Ninguna cámara tiene jugador con entrada de vMix. Ponla en Concursos → Preguntas y jugadores («Cámara en vMix»).', true);
       let ok = 0; for (const { c, j } of L) { const G = camGeo(c); for (const [f, v] of [['SetZoom', G.zoom], ['SetPanX', G.panX], ['SetPanY', G.panY]]) { const r = await api('/api/vmix/funcion', { method: 'POST', body: { funcion: f, input: j.camara, valor: String(v) } }).catch(e => ({ error: e.message })); if (r && r.error) return toast('vMix: ' + r.error, true); } ok++; }
       toast(`${ok} cámaras encajadas en vMix. Ponlas como overlay encima de la salida de PlatóLive.`);
     };
@@ -737,14 +849,14 @@
       <b style="font-size:16px">${esc(x.nombre)}${x.pack ? ` <span class="tag" style="background:var(--amb);color:#2a1300">${esc(x.pack)}</span>` : ''}${x.origen === 'propia' ? ' <span class="tag">tuya</span>' : ''}${x.idioma && !UI.galIdioma ? ` <span class="tag">${esc(x.idioma.toUpperCase())}</span>` : ''}</b><span class="ayuda" style="flex:1">${esc(x.descripcion || '')}</span>
       <span class="ayuda notr">${esc(x.tema || '')}${x.items ? ' · ' + x.items + ' ' + (x.items === 1 ? 'elemento' : 'elementos') : ''}${x.jugadores ? ' · ' + x.jugadores + ' ' + (x.jugadores === 1 ? 'jugador' : 'jugadores') : ''}</span>
       <div class="fila"><button class="peq" data-gv="${esc(x.archivo)}">▶ Ver</button><button class="peq rosa" data-gu="${esc(x.archivo)}">＋ Usar</button>${x.origen === 'propia' ? `<button class="peq" data-gb="${esc(x.archivo)}">${I('papelera')}</button>` : ''}</div></div>`; };
-    $('#galG').innerHTML = lista.map(tarjeta).join('') + `<div class="tarj" style="margin:0;border-style:dashed"><b>Tu galería</b><p class="ayuda">Guarda cualquier plantilla tuya desde Plantillas → «⇪ Exportar» → «Guardar en mi galería» y aparecerá aquí en todos tus proyectos. También puedes copiar archivos .concurso a la carpeta:</p><code style="font-size:12px;word-break:break-all">${esc(r.carpeta)}</code></div>`;
+    $('#galG').innerHTML = lista.map(tarjeta).join('') + `<div class="tarj" style="margin:0;border-style:dashed"><b>Tu galería</b><p class="ayuda">Guarda cualquier plantilla tuya desde Concursos → Ajustes y aspecto → «⇪ Exportar» → «Guardar en mi galería» y aparecerá aquí en todos tus proyectos. También puedes copiar archivos .concurso a la carpeta:</p><code style="font-size:12px;word-break:break-all">${esc(r.carpeta)}</code></div>`;
     const busca = a => r.plantillas.find(x => x.archivo === a);
     $$('[data-gv]').forEach(b => b.onclick = () => { const x = busca(b.dataset.gv);
       modal(x.nombre, `<p class="ayuda">${esc(x.descripcion || '')}</p><div id="galP"></div><div class="fila" style="margin-top:8px"><span class="crece"></span><button class="rosa" id="galU">＋ Usar en este proyecto</button></div>`, c => { vistaPrevia($('#galP', c), 'galeria:' + x.archivo, '', true); $('#galU', c).onclick = () => usar(x); }, true); });
     $$('[data-gu]').forEach(b => b.onclick = () => usar(busca(b.dataset.gu)));
     $$('[data-gb]').forEach(b => b.onclick = async () => { if (!confirm('¿Quitar esta plantilla de tu galería? Va a la papelera.')) return; await api('/api/galeria/borrar', { method: 'POST', body: { archivo: b.dataset.gb } }); ir('galeria'); });
     async function usar(x) {
-      modal('Usar «' + x.nombre + '»', `<p class="ayuda">Se añade a este proyecto una plantilla nueva con su episodio de muestra${x.items ? '' : ''}. Luego cambia el contenido en Contenido.</p><label class="ch"><input type="checkbox" id="guT"> Aplicar también su aspecto (${esc(x.tema || '')}) a todo el proyecto</label><button class="rosa" id="guOk" style="margin-top:8px">＋ Añadir</button>`, c => {
+      modal('Usar «' + x.nombre + '»', `<p class="ayuda">Se añade a este proyecto una plantilla nueva con su episodio de muestra${x.items ? '' : ''}. Luego cambia el contenido en Concursos.</p><label class="ch"><input type="checkbox" id="guT"> Aplicar también su aspecto (${esc(x.tema || '')}) a todo el proyecto</label><button class="rosa" id="guOk" style="margin-top:8px">＋ Añadir</button>`, c => {
         $('#guOk', c).onclick = async () => { await guardarYa(); const j = await api('/api/galeria/usar', { method: 'POST', body: { archivo: x.archivo, tema: $('#guT', c).checked } }); if (UI.demo) { UI.demo.cerrar(); UI.demo = null; } await recargarProyecto(); cerrarModal(); toast('Añadida: ' + x.nombre); UI.plantilla = j.plantilla; ir('plantillas'); };
       });
     }
@@ -1050,7 +1162,7 @@
     } else if (mod === 'cifra') {
       const it = items[m.idx] || {}, js = ctx.episodio.jugadores || [];
       html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">${m.idx + 1} de ${items.length} · cifra real (solo la ves tú): <b>${esc(String(it.valor ?? ''))} ${esc(it.unidad || '')}</b>${m.fase === 'revelado' ? ' · REVELADA' : ''}</div><b>${esc(it.texto || '')}</b></div>
-        ${js.length ? `<div class="items">${js.map((j, k) => `<div class="itc ${m.ganadores.includes(k) ? 'e2' : ''}"><div class="tt"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color || '#888')}"></i><span>${esc(j.nombre || '')}</span></div><div class="fila"><input class="crece" data-cifj="${k}" inputmode="decimal" placeholder="Su cifra" value="${m.apuestas[k] !== undefined ? esc(String(m.apuestas[k])) : ''}" ${m.fase !== 'apostando' ? 'disabled' : ''} style="min-width:0"><button class="peq oro" data-cifok="${k}" ${m.fase !== 'apostando' ? 'disabled' : ''}>Fijar</button></div></div>`).join('')}</div>` : '<p class="ayuda">Este episodio no tiene jugadores: añádelos en Contenido.</p>'}`;
+        ${js.length ? `<div class="items">${js.map((j, k) => `<div class="itc ${m.ganadores.includes(k) ? 'e2' : ''}"><div class="tt"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color || '#888')}"></i><span>${esc(j.nombre || '')}</span></div><div class="fila"><input class="crece" data-cifj="${k}" inputmode="decimal" placeholder="Su cifra" value="${m.apuestas[k] !== undefined ? esc(String(m.apuestas[k])) : ''}" ${m.fase !== 'apostando' ? 'disabled' : ''} style="min-width:0"><button class="peq oro" data-cifok="${k}" ${m.fase !== 'apostando' ? 'disabled' : ''}>Fijar</button></div></div>`).join('')}</div>` : '<p class="ayuda">Este episodio no tiene jugadores: añádelos en Concursos.</p>'}`;
       if (!compacto) html += '<p class="atajos">Escribe la cifra de cada uno y pulsa <kbd>Intro</kbd> o «Fijar»: sale en pantalla al momento. Luego «Revelar cifra».</p>';
     } else if (mod === 'vf') {
       const it = items[m.idx] || {}, ok = m.res.filter(x => x === 1).length, mal = m.res.filter(x => x === 2).length;
@@ -1220,7 +1332,7 @@
   function pintaPulsadores() {
     const c = $('#dPul'), { ctx, estado: e } = LIVE; if (!c || !e) return;
     const js = ctx.episodio.jugadores || [], Pu = e.pulsador || {}, con = CONEX.pulsadores || [], teclas = (P && P.ajustes.teclasPulsador) || {};
-    if (!js.length) { c.innerHTML = '<h2 style="margin-top:0">Pulsadores</h2><p class="ayuda">Añade jugadores en Contenido para usar pulsadores.</p>'; return; }
+    if (!js.length) { c.innerHTML = '<h2 style="margin-top:0">Pulsadores</h2><p class="ayuda">Añade jugadores en Concursos para usar pulsadores.</p>'; return; }
     const nom = j => esc((js[j] || {}).nombre || '?');
     const est = Pu.armado ? '<span class="tag vivo">ARMADOS</span>' : Pu.ganador >= 0 ? `<span class="tag" style="background:var(--oro);color:#2a1300">Primero: ${nom(Pu.ganador)}</span>` : '<span class="tag">Desarmados</span>';
     c.innerHTML = `<h2 style="margin-top:0">Pulsadores ${est}</h2>
@@ -1305,16 +1417,19 @@
     const cab = $('#dEsc'), ed = $('#dEscEd'); if (!cab || !P) return;
     const es = escaleta(), pos = es.indexOf(INFO.directo), nom = id => (P.episodios.find(e => e.id === id) || {}).nombre || '?';
     // Escaleta como en una galería de realización: lo hecho apagado, lo que está en el aire en rojo, lo siguiente en verde
-    cab.innerHTML = es.length ? `<div class="rundown"><button class="rd-paso" id="eAnt" ${pos <= 0 ? 'disabled' : ''} title="Concurso anterior">◀<span>Anterior</span></button>
+    const prA = (P.programas || []).find(x => x.id === P.ajustes.programaActivo);
+    cab.innerHTML = (es.length && prA ? `<div class="rd-prog">${I('lista')} <b>${esc(prA.nombre)}</b> <a href="#programas">Cambiar programa</a></div>` : '') + (es.length ? `<div class="rundown"><button class="rd-paso" id="eAnt" ${pos <= 0 ? 'disabled' : ''} title="Concurso anterior">◀<span>Anterior</span></button>
       <ol class="rd-pista">${es.map((id, i) => { const ep = P.episodios.find(e => e.id === id) || {}, pl = P.plantillas.find(x => x.id === ep.plantillaId), est = i < pos ? 'hecho' : i === pos ? 'aire' : i === pos + 1 || (pos < 0 && i === 0) ? 'sig' : '';
         return `<li class="rd-slot ${est}" title="${esc(nom(id))}"><i>${i + 1}</i><b>${esc(nom(id))}</b><small>${est === 'aire' ? 'En el aire' : est === 'sig' ? 'Siguiente' : est === 'hecho' ? 'Hecho' : esc(pl ? (MODS[pl.modulo] || {}).nombre || '' : '')}</small></li>`; }).join('')}</ol>
-      <button class="rd-sig" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Av Pág">${pos < 0 ? 'Empezar' : 'Siguiente'} ▶ <span class="kb">Av Pág</span></button></div>` : '';
+      <button class="rd-sig" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Av Pág">${pos < 0 ? 'Empezar' : 'Siguiente'} ▶ <span class="kb">Av Pág</span></button></div>` : '');
     if ($('#eAnt')) { $('#eAnt').onclick = () => pasoEscaleta('anterior'); $('#eSig').onclick = () => pasoEscaleta(pos < 0 ? 'primero' : 'siguiente'); const a = cab.querySelector('.rd-slot.aire, .rd-slot.sig'); if (a) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     if (!ed || escribiendoEn(ed)) return;
     const fuera = P.episodios.filter(e => !es.includes(e.id));
     ed.innerHTML = `<h2 style="margin-top:0">Escaleta del programa</h2><p class="ayuda">El orden de los concursos de la emisión. «Siguiente» carga el próximo (también desde el Stream Deck o el mando MIDI).</p>
       ${es.map((id, i) => `<div class="fila" style="margin-bottom:4px"><b style="width:22px">${i + 1}</b><span class="crece">${esc(nom(id))}${i === pos ? ' <span class="tag vivo">EN DIRECTO</span>' : ''}</span><button class="peq" data-eu="${i}" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-ed="${i}" ${i < es.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-ex="${i}">✕</button></div>`).join('') || '<p class="ayuda">Vacía.</p>'}
       ${fuera.length ? `<div class="fila" style="margin-top:8px"><select id="eAdd" class="crece">${fuera.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select><button class="peq" id="eAddB">＋ Añadir</button></div>` : ''}`;
+    const prS = (P.programas || []).find(x => x.id === P.ajustes.programaActivo); // lo que se cambie aquí, se guarda también en el programa cargado
+    if (prS) prS.concursos = es;
     $$('[data-eu]', ed).forEach(b => b.onclick = () => { const i = +b.dataset.eu;[es[i - 1], es[i]] = [es[i], es[i - 1]]; cambiado(); pintaEscaleta(); });
     $$('[data-ed]', ed).forEach(b => b.onclick = () => { const i = +b.dataset.ed;[es[i + 1], es[i]] = [es[i], es[i + 1]]; cambiado(); pintaEscaleta(); });
     $$('[data-ex]', ed).forEach(b => b.onclick = () => { es.splice(+b.dataset.ex, 1); cambiado(); pintaEscaleta(); });
@@ -1437,7 +1552,7 @@
     else if (msg.t === 'obsEstado') { OBS = msg.obs; if (PAGINA === 'directo') pintaObsDirecto(); }
     else if (msg.t === 'twitchEstado') { TWITCH = Object.assign({}, TWITCH, msg.twitch); if (PAGINA === 'directo') pintaPrediccion(); if (PAGINA === 'salidas') pintaTwitch(); }
     else if (msg.t === 'chatEstado') { CHAT.info = msg.chat; if (PAGINA === 'directo') pintaChat(); if (PAGINA === 'salidas' && UI.pintaChatAj) UI.pintaChatAj(); }
-    else if (msg.t === 'fuente') { const e = P && P.episodios.find(x => x.id === msg.episodio); if (e) { if (msg.items) e.contenido.items = msg.items; e.fuente = Object.assign(e.fuente || {}, msg.fuente); if (PAGINA === 'contenido' && UI.pintaFuente) UI.pintaFuente(e.id); } }
+    else if (msg.t === 'fuente') { const e = P && P.episodios.find(x => x.id === msg.episodio); if (e) { if (msg.items) e.contenido.items = msg.items; e.fuente = Object.assign(e.fuente || {}, msg.fuente); if (PAGINA === 'concursos' && UI.pintaFuente) UI.pintaFuente(e.id); } }
   }, ok => { ponChip('#conex', ok ? 'bien' : 'mal', ok ? 'Conectado' : 'Sin conexión'); });
 
   function pedirPin() {
@@ -1591,7 +1706,7 @@
     UI.pintaChatAj = pintaChatAj; pintaChatAj();
     pintaJuegoChat(); pintaTwitch(); pintaComunidad(); pintaObs();
     const ic = $('#iaCard'), ia = await api('/api/ia');
-    ic.innerHTML = `<h2 style="margin-top:0">Inteligencia artificial <span class="tag">Pro</span></h2><p class="ayuda">Para «Contenido → Generar con IA»: escribe preguntas, paneles o el rosco a partir de un tema o de un texto (un artículo, unos apuntes). Usa tu propia clave; el contenido se revisa antes de añadirlo.</p>
+    ic.innerHTML = `<h2 style="margin-top:0">Inteligencia artificial <span class="tag">Pro</span></h2><p class="ayuda">Para «Concursos → Preguntas y jugadores → Generar con IA»: escribe preguntas, paneles o el rosco a partir de un tema o de un texto (un artículo, unos apuntes). Usa tu propia clave; el contenido se revisa antes de añadirlo.</p>
       <div class="fila"><select id="iaPr">${Object.entries(ia.proveedores).map(([k, v]) => `<option value="${k}" ${ia.proveedor === k ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select><input id="iaMo" class="crece" placeholder="Modelo (vacío: ${esc(ia.proveedores[ia.proveedor].modelo)})" value="${esc(ia.modelo)}"></div>
       <div class="fila" style="margin-top:6px"><input id="iaCl" class="crece" type="password" placeholder="Clave de API" value="${esc(ia.clave)}"><button class="rosa" id="iaGu">Guardar</button></div>`;
     $('#iaGu', ic).onclick = async () => { const r = await api('/api/ia', { method: 'POST', body: { proveedor: $('#iaPr', ic).value, modelo: $('#iaMo', ic).value, clave: $('#iaCl', ic).value } }); if (r.error) return toast(r.error, true); toast('Guardado'); };
@@ -1817,7 +1932,7 @@
       ${js.length ? `<div class="botonera"><button class="${C.visible && C.modo !== 'programa' ? 'on oro' : 'oro'}" id="gClR">${I('estrella')} ${C.visible && C.modo !== 'programa' ? 'Quitar clasificación' : 'Clasificación de la ronda'}</button>${ctx.programa ? `<button class="${C.visible && C.modo === 'programa' ? 'on' : ''}" id="gClP">${C.visible && C.modo === 'programa' ? 'Quitar' : 'Del programa entero'}</button>` : ''}</div><p class="ayuda">Entra de último a primero, a pantalla completa. Si cambian los puntos con ella en pantalla, las filas se recolocan solas.</p>` : '<p class="ayuda">Este concurso no tiene jugadores.</p>'}
       <h2>Torneo</h2><div class="botonera">${ctx.programa && ctx.programa.tipo === 'eliminatorias' ? `<button class="${(e.torneo || {}).cuadro ? 'on oro' : ''}" id="gCu">🏆 ${(e.torneo || {}).cuadro ? 'Quitar cuadro' : 'Cuadro del torneo'}</button>` : ''}${js.length || ctx.programa ? `<button class="${(e.torneo || {}).podio ? 'on oro' : ''}" id="gPo">🥇 ${(e.torneo || {}).podio ? 'Quitar podio' : 'Podio'}</button>` : ''}</div>
       <p class="ayuda">${ctx.programa && ctx.programa.tipo === 'eliminatorias' ? 'El cuadro se actualiza solo al pasar de partido. El podio: campeón, finalista y un semifinalista.' : 'El podio enseña a los tres primeros (del programa entero si está activado).'}</p>
-      <h2>Piezas propias</h2>${pz.length ? `<div class="botonera">${pz.map(x => `<button data-pz="${esc(x.id)}" class="${piezaVisible(x) ? 'on' : ''}">${I(piezaVisible(x) ? 'ojo' : 'ocultar')} ${esc(x.nombre || x.tipo)}</button>`).join('')}</div>` : `<p class="ayuda">Textos, logos, QR, reloj o el chat en pantalla: añádelos en <a href="#editor">Plantillas → Editor visual</a>.</p>`}
+      <h2>Piezas propias</h2>${pz.length ? `<div class="botonera">${pz.map(x => `<button data-pz="${esc(x.id)}" class="${piezaVisible(x) ? 'on' : ''}">${I(piezaVisible(x) ? 'ojo' : 'ocultar')} ${esc(x.nombre || x.tipo)}</button>`).join('')}</div>` : `<p class="ayuda">Textos, logos, QR, reloj o el chat en pantalla: añádelos en <a href="#editor">Concursos → Ajustes y aspecto → Editor visual</a>.</p>`}
       ${ctx.licencia && !ctx.licencia.piezas && pz.some(x => x.tipo !== 'camara') ? '<p class="ayuda" style="color:var(--pgm)">Las piezas propias son de PlatóLive Pro: en la edición Gratis solo salen las cámaras.</p>' : ''}`;
     if ($('#gClR', c)) $('#gClR', c).onclick = () => enviarVivo({ m: 'clasificacion', v: !(C.visible && C.modo !== 'programa'), modo: 'ronda' });
     if ($('#gClP', c)) $('#gClP', c).onclick = () => enviarVivo({ m: 'clasificacion', v: !(C.visible && C.modo === 'programa'), modo: 'programa' });

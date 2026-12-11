@@ -64,7 +64,7 @@ PREPARAR UN CONCURSO
 7. Hoja enlazada (en Contenido): el contenido puede venir de Google
    Sheets o de un CSV y actualizarse solo.
 
-Para pasar una plantilla a otro ordenador: Plantillas → «Exportar»
+Para pasar una plantilla a otro ordenador: Concursos → «Exportar»
 crea un archivo .concurso con todo lo que usa (fotos, sonidos…).
 En el otro ordenador: Inicio → «Importar plantilla (.concurso)».
 
@@ -111,7 +111,7 @@ PULSADORES
 · «Armar» habilita los pulsadores; «Fallo: rearmar sin…» deja fuera al
   que ha fallado. Todo se deshace con Ctrl+Z.
 · Cortar a la cámara de quien pulsa: pon la «Cámara vMix» de cada jugador
-  en Contenido y en Plantillas → Acciones en vMix pulsa «Cortar a la
+  en Concursos → Ajustes y aspecto → Acciones en el mezclador pulsa «Cortar a la
   cámara de quien pulsa».
 · Ensayar sin vMix: Salidas y mezclador → «Usar el simulador».
 
@@ -196,7 +196,7 @@ NOVEDADES DE LA 3.1
   · Concursos nuevos: ¿Quién soy? (pistas), Acierta la cifra, Verdadero o falso
     y Parejas (memoria). Ya son 13.
   · Rosco con las 27 letras y botón «Completar el abecedario» en Contenido.
-  · Cámaras en cualquier concurso: Plantillas → Editor visual → «＋ Cámara» o
+  · Cámaras en cualquier concurso: Concursos → Ajustes y aspecto → Editor visual → «＋ Cámara» o
     «＋ Cámaras de los jugadores». Hueco transparente para vMix/OBS, cámara del
     ordenador o dirección de vídeo; con nombre, color, puntos y piloto al pulsar.
 
@@ -204,7 +204,7 @@ NOVEDADES DE LA 3.0
   · Chat de Twitch y YouTube: el público vota escribiendo A, B, C… (Salidas → Chat en directo).
   · Clasificación animada a pantalla completa (Directo → Clasificación y piezas).
   · Pantalla del recinto para el público del plató: http://IP:8770/recinto
-  · Generar contenido con IA (Contenido → Generar con IA), con tu clave.
+  · Generar contenido con IA (Concursos → Preguntas y jugadores → Generar con IA), con tu clave.
   · Piezas propias en el editor visual: textos, logos, QR, reloj y chat en pantalla.
   · OBS: Fuentes → Navegador con la dirección de la salida (1920×1080).
   · Packs de la galería: Navidad, Empresa, Infantil, Deportes, Bodas.

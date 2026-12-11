@@ -1,5 +1,11 @@
 # Novedades
 
+## 3.12.0 (diciembre 2026) — Concursos y Programas
+- **«Concursos» sustituye a «Plantillas» y «Contenido»:** cada concurso se edita en un solo sitio, con dos pestañas: **Preguntas y jugadores** y **Ajustes y aspecto** (reglas, aspecto, posición, sonidos y mezclador, con la prueba al lado). Arriba tiene «Al directo», «A un programa», «Duplicar», «Exportar» y «Borrar».
+- **Nuevo concurso:** eliges el tipo de juego (con buscador) y se crea entero, listo para poner preguntas. Si dos concursos compartían los mismos ajustes, se avisa y un botón hace que cada uno tenga los suyos.
+- **«Programas» (crear programa):** pon los concursos que quieras en el orden que quieras (añadir, crear uno nuevo, subir, bajar y quitar) y pulsa **Cargar en el directo**. Pasan a la escaleta del Directo y se carga el primero; con «Siguiente» va pasando al resto. Puedes tener varios programas guardados y el Directo indica cuál está cargado.
+- La escaleta que ya tenías se convierte en tu primer programa, «Mi programa». Los proyectos de antes se abren igual: nada se pierde.
+
 ## 3.11.0 (diciembre 2026) — editar más cosas de cada concurso
 - **Aspecto de este concurso (en todas las plantillas):** en Plantillas, cada concurso puede tener sus propios colores (neón, oro, placas, texto, tapado, acierto, fallo, fondo), sus letras y su fondo. Lo que dejes «Por defecto» sale del Tema del proyecto, y «Todo como el tema» lo deja como estaba. Se ve al momento en la prueba y en el directo.
 - **Panel de letras, editable entero** (Plantillas → Reglas):

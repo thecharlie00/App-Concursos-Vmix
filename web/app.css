@@ -350,3 +350,29 @@ a[data-p="salidas"] > .k { display: none; } /* el nombre largo no deja sitio al 
 .campo-color input[type=color] { width: 44px; height: 32px; padding: 2px; border-radius: 8px; flex: none; }
 .campo-color.defecto input[type=color] { opacity: .35; }
 .asp-col > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }
+
+/* ---- 3.12 · Concursos (antes Plantillas + Contenido) y Programas ---- */
+.cc-lay { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; align-items: start; }
+.cc-lay > * { min-width: 0; }
+.cc-lista { position: sticky; top: 0; max-height: calc(100dvh - 120px); overflow: auto; }
+.cc-cab h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-cab .fila { flex-wrap: wrap; gap: 8px; }
+.cc-tabs { display: flex; gap: 4px; margin: 14px 0 -14px; border-bottom: 1px solid var(--lin); }
+.cc-tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; font-weight: 700; opacity: .7; }
+.cc-tabs button.on { opacity: 1; border-bottom-color: var(--acc); color: var(--texto, inherit); }
+.cc-aviso { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--amb, #f5b82e) 50%, transparent); background: color-mix(in srgb, var(--amb, #f5b82e) 10%, transparent); font-size: 13px; }
+.cc-aviso button { margin-left: 8px; }
+/* Las páginas de antes, metidas dentro de «Concursos»: sin su título ni su lista */
+.embebido > h1, .embebido > .sub { display: none; }
+.embebido .cols { grid-template-columns: minmax(0, 1fr) !important; }
+.embebido .cols > .lista { display: none; }
+.embebido .tarj:has(#plN) { display: none; }
+.embebido label:has(#ePl) { display: none; }
+.pr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pr-lista li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--texto, #fff) 4%, transparent); border: 1px solid var(--lin); }
+.pr-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--acc); color: #fff; flex: none; }
+.pr-carga { border-color: color-mix(in srgb, var(--pgm) 45%, var(--lin)); }
+button.grande { padding: 12px 20px; font-size: 16px; }
+.tipos-n { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; max-height: 60vh; overflow: auto; }
+@media (max-width: 900px) { .cc-lay { grid-template-columns: minmax(0, 1fr); } .cc-lista { position: static; max-height: 240px; } }
+.rd-prog { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 6px 2px; opacity: .9; } .rd-prog a { margin-left: 6px; font-size: 12px; }
