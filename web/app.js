@@ -1241,10 +1241,12 @@
   function pintaEscaleta() {
     const cab = $('#dEsc'), ed = $('#dEscEd'); if (!cab || !P) return;
     const es = escaleta(), pos = es.indexOf(INFO.directo), nom = id => (P.episodios.find(e => e.id === id) || {}).nombre || '?';
-    cab.innerHTML = es.length ? `<div class="tarj fila" style="padding:8px 12px;gap:6px"><b style="font-size:11px;letter-spacing:1.1px;color:var(--tx2)">ESCALETA</b><button class="peq" id="eAnt" ${pos <= 0 ? 'disabled' : ''}>◀ Anterior</button>
-      <div class="fila crece" style="gap:4px;overflow:auto;flex-wrap:nowrap">${es.map((id, i) => `<span class="tag ${i === pos ? 'vivo' : ''}" style="padding:5px 10px;${i < pos ? 'opacity:.45' : ''}">${i + 1}. ${esc(nom(id))}</span>`).join('')}</div>
-      <button class="rosa" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Av Pág">${pos < 0 ? 'Empezar ▶' : 'Siguiente ▶'} <span class="kb">Av Pág</span></button></div>` : '';
-    if ($('#eAnt')) { $('#eAnt').onclick = () => pasoEscaleta('anterior'); $('#eSig').onclick = () => pasoEscaleta(pos < 0 ? 'primero' : 'siguiente'); }
+    // Escaleta como en una galería de realización: lo hecho apagado, lo que está en el aire en rojo, lo siguiente en verde
+    cab.innerHTML = es.length ? `<div class="rundown"><button class="rd-paso" id="eAnt" ${pos <= 0 ? 'disabled' : ''} title="Concurso anterior">◀<span>Anterior</span></button>
+      <ol class="rd-pista">${es.map((id, i) => { const ep = P.episodios.find(e => e.id === id) || {}, pl = P.plantillas.find(x => x.id === ep.plantillaId), est = i < pos ? 'hecho' : i === pos ? 'aire' : i === pos + 1 || (pos < 0 && i === 0) ? 'sig' : '';
+        return `<li class="rd-slot ${est}" title="${esc(nom(id))}"><i>${i + 1}</i><b>${esc(nom(id))}</b><small>${est === 'aire' ? 'En el aire' : est === 'sig' ? 'Siguiente' : est === 'hecho' ? 'Hecho' : esc(pl ? (MODS[pl.modulo] || {}).nombre || '' : '')}</small></li>`; }).join('')}</ol>
+      <button class="rd-sig" id="eSig" ${pos >= es.length - 1 ? 'disabled' : ''} title="Atajo: Av Pág">${pos < 0 ? 'Empezar' : 'Siguiente'} ▶ <span class="kb">Av Pág</span></button></div>` : '';
+    if ($('#eAnt')) { $('#eAnt').onclick = () => pasoEscaleta('anterior'); $('#eSig').onclick = () => pasoEscaleta(pos < 0 ? 'primero' : 'siguiente'); const a = cab.querySelector('.rd-slot.aire, .rd-slot.sig'); if (a) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     if (!ed || escribiendoEn(ed)) return;
     const fuera = P.episodios.filter(e => !es.includes(e.id));
     ed.innerHTML = `<h2 style="margin-top:0">Escaleta del programa</h2><p class="ayuda">El orden de los concursos de la emisión. «Siguiente» carga el próximo (también desde el Stream Deck o el mando MIDI).</p>

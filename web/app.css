@@ -201,3 +201,87 @@ body.sin-teclas button .kb{display:none}
 .lic{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:var(--pan2);border:1px solid var(--lin);margin-bottom:10px}
 .lic b{font-size:18px}.lic.pro{border-color:var(--amb)}
 .ia-prev{max-height:340px;overflow:auto;margin:10px 0}
+
+/* =====================================================================
+   3.6 · Interfaz de galería de realización
+   Principios: el color solo significa estado (rojo = en el aire, verde = siguiente/listo, ámbar = marcado/armado,
+   azul = acción principal). Lo desactivado nunca lleva color. Una acción principal por grupo. Títulos en minúscula,
+   sin mayúsculas espaciadas. La escaleta es la pieza protagonista; lo demás, callado.
+   ===================================================================== */
+:root{--r:10px;--r-s:7px;--ink:#0d0f13}
+html,body{font-feature-settings:"cv11","ss01","tnum" 0;-webkit-font-smoothing:antialiased}
+h1{font-size:22px;font-weight:700;letter-spacing:-.2px;margin:0 0 4px}
+.sub{color:var(--tx2);max-width:78ch;line-height:1.5}
+/* Títulos de sección: frase normal, legible, con jerarquía por peso y tamaño (no por mayúsculas) */
+h2{font-size:14.5px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--tx);margin:22px 0 10px}
+.tarj h2 .tag,.tarj h2 .peq{font-weight:600}
+.tarj{border-radius:var(--r);border-color:color-mix(in srgb,var(--lin) 85%,transparent)}
+.panel>.pcab{background:transparent}
+.ayuda{line-height:1.45}
+
+/* Botones: jerarquía clara y estados sin ambigüedad */
+button,.btn{border-radius:var(--r-s);font-weight:600;letter-spacing:.1px;transition:background .08s,border-color .08s,box-shadow .08s,transform .06s}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled,button.rosa:disabled,button.oro:disabled,button.on:disabled,.btn[disabled]{opacity:1;background:transparent;border-color:color-mix(in srgb,var(--lin) 70%,transparent);border-style:dashed;color:var(--tx3);box-shadow:none;filter:none;cursor:not-allowed}
+button:disabled .kb{opacity:.5}
+button.rosa{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2px 10px color-mix(in srgb,var(--acc) 30%,transparent)}
+button.oro{box-shadow:0 1px 0 rgba(255,255,255,.18) inset}
+button.peq{border-radius:6px}
+/* Las respuestas posibles: la correcta se marca con un borde verde y una marca, no con un relleno que parezca pulsado */
+.opcs button.ok{background:var(--pan2);border-color:color-mix(in srgb,var(--pvw) 70%,transparent);box-shadow:inset 3px 0 0 var(--pvw)}
+.opcs button.ok:disabled{border-style:solid;color:color-mix(in srgb,var(--pvw) 75%,var(--tx2))}
+
+/* ---------- Escaleta (pieza protagonista) ---------- */
+#dEsc{margin-bottom:12px}
+.rundown{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:10px;background:var(--pan);border:1px solid var(--lin);border-radius:var(--r);padding:10px}
+.rd-pista{list-style:none;margin:0;padding:2px 2px 6px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.rd-slot{flex:0 0 190px;scroll-snap-align:center;position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:9px;align-items:center;padding:10px 12px 9px;border-radius:8px;background:var(--pan2);border:1px solid var(--lin);overflow:hidden}
+.rd-slot i{grid-row:1 / 3;font:700 normal 20px/1 Inter;color:var(--tx3);font-variant-numeric:tabular-nums;min-width:22px;text-align:center}
+.rd-slot b{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-slot small{font-size:11.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-slot::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:transparent}
+.rd-slot.hecho{opacity:.5}.rd-slot.hecho i{color:var(--tx3)}
+.rd-slot.aire{background:color-mix(in srgb,var(--pgm) 14%,var(--pan2));border-color:var(--pgm)}.rd-slot.aire::before{background:var(--pgm)}
+.rd-slot.aire i,.rd-slot.aire small{color:#ff8a8d}.rd-slot.aire small{font-weight:700}
+.rd-slot.sig{border-color:color-mix(in srgb,var(--pvw) 70%,transparent)}.rd-slot.sig::before{background:var(--pvw)}.rd-slot.sig small{color:var(--pvw);font-weight:700}
+.rd-paso{display:flex;flex-direction:column;gap:2px;min-width:64px;font-size:16px}.rd-paso span{font-size:11px;color:var(--tx2);font-weight:500}
+.rd-sig{min-width:150px;font-size:16px;font-weight:700;background:var(--pvw);border-color:var(--pvw);color:#fff;flex-direction:column;gap:3px;box-shadow:0 2px 14px color-mix(in srgb,var(--pvw) 35%,transparent)}
+.rd-sig:hover:not(:disabled){filter:brightness(1.08)}.rd-sig .kb{color:#fff;border-color:rgba(255,255,255,.6);opacity:.85}
+
+/* ---------- Cabecera del directo ---------- */
+.vivo-cab h1{font-size:20px;letter-spacing:.2px}
+.vivo-cab select{min-width:min(340px,100%)}
+
+/* ---------- Lista de episodios (Inicio): una acción principal, el resto discretas ---------- */
+.lista .it{padding:10px 12px;border-radius:8px}
+.lista .it button:not(.rosa){background:transparent;border-color:transparent;color:var(--tx2)}
+.lista .it:hover button:not(.rosa),.lista .it button:not(.rosa):focus-visible{border-color:var(--lin2);color:var(--tx)}
+/* «Al directo» repetido en cada fila: discreto en reposo, azul al pasar por la fila (y siempre en tablet o móvil) */
+@media (hover:hover){.lista .it button.rosa{background:transparent;border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc);box-shadow:none}.lista .it:hover button.rosa,.lista .it button.rosa:focus-visible{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}}
+
+/* ---------- Adaptable: portátil pequeño, tablet y móvil ---------- */
+@media (max-width:1180px){
+  #menu{width:58px;padding:10px 6px}nav a{justify-content:center;padding:10px 0}nav a span,nav a .k,.pie>*:not(#bMini){display:none}
+  nav a.on{box-shadow:inset 0 -3px 0 var(--acc)}nav a.dir.on{box-shadow:inset 0 -3px 0 var(--pgm)}
+  main{padding:14px 16px 60px}
+  .rd-slot{flex-basis:160px}
+}
+@media (max-width:720px){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"barra" "main" "menu"}
+  #barra{overflow:hidden;min-width:0}#barra .tally{flex:none}#bSal,#conex,#guardado{display:none}.kbdbusca,#bLock,#bEdi{display:none}#barra .marca{flex:none}#barra .centro{flex:0 1 auto}
+  #menu{width:auto;flex-direction:row;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--lin);overflow-x:auto}
+  #menu nav{display:flex;gap:2px;width:100%}nav a{flex:1 0 46px;margin:0;padding:11px 0}nav .sep{width:1px;height:auto;margin:6px 2px}.pie{display:none}
+  #barra{gap:8px;padding:0 8px}#barra .centro{justify-content:flex-start}.est .chip span,#barra .kbdbusca kbd,#bLock span{display:none}
+  main{padding:12px 12px 24px}
+  h1{font-size:19px}
+  .vivo-cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.vivo-cab>*{min-width:0}
+  .botonera{flex-wrap:wrap}.tarj{min-width:0;overflow-wrap:anywhere}.vivo-cab h1{grid-column:1 / -1}.vivo-cab select{grid-column:1 / -1;min-width:0;width:100%}
+  .vivo-cab .crece{display:none}
+  .rundown{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);padding:8px}.rd-sig{min-width:0}.rd-pista{grid-column:1 / -1;grid-row:1}.rd-paso{flex-direction:row;justify-content:center}.rd-slot{flex-basis:150px}
+  .dgrid{gap:10px}
+  .opcs{grid-template-columns:1fr !important}
+  button,.btn{min-height:42px}button.peq{min-height:36px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+/* Cabeceras de tabla: en frase normal, como los títulos */
+table.t th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--tx2)}

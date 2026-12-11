@@ -1,5 +1,13 @@
 # Novedades
 
+## 3.6.0 (diciembre 2026) — interfaz de galería
+- **Escaleta como en una galería de realización:** cada concurso es una ficha con su número, su nombre y su formato. Lo ya emitido se apaga, lo que está en el aire va en rojo y lo siguiente en verde. «Siguiente» es una tecla verde grande. Antes los nombres se partían en columnas estrechas y no se leían.
+- **Colores con un solo significado:** rojo = en el aire, verde = siguiente o correcto, ámbar = marcado o armado, azul = acción principal. Los botones desactivados ya no conservan su color (se veían como pulsables): ahora son grises con borde discontinuo.
+- **Títulos legibles:** las secciones dejan las mayúsculas pequeñas y espaciadas y pasan a títulos normales, con jerarquía por tamaño y peso.
+- **Menos ruido en Inicio:** en cada episodio, «Al directo» se resalta al pasar por la fila; el resto de acciones quedan discretas.
+- **Tablet y móvil:** por debajo de 1180 px el menú se queda en iconos. En el móvil pasa a una barra inferior, la cabecera se simplifica, nada se sale por los lados y los botones tienen tamaño de dedo.
+- Si el sistema tiene activado «reducir movimiento», se respeta.
+
 ## 3.5.0 (diciembre 2026) — más rápida
 Revisión de rendimiento, medida antes y después en el mismo ordenador:
 - **Panel de control 5 veces más ligero en directo**: cada panel solo se repinta si ha cambiado lo que enseña (antes se rehacían todos en cada acción). 40 acciones seguidas pasan de 1,7 s a 0,35 s de trabajo del navegador.
