@@ -1332,7 +1332,7 @@
     actualizarComunidad(C, ev, anim);
     if (!anim) return;
     ev.forEach(e => {
-      if (e.tipo === 'chatAcierta' && ganaEl && C.gana) {
+      if (e.tipo === 'chatAcierta' && ganaEl && C.gana && !C.gana.sinCartel) { // en «Cuanto más rara» el nombre ya sale en la ficha
         lanzarCartel(ganaEl, `<small>${esc(TX('¡Acierto del chat!'))}</small><b>${esc(C.gana.n)}</b>${C.gana.r ? `<span>${esc(C.gana.r)}</span>` : ''}${C.gana.p ? `<em>+${C.gana.p}</em>` : ''}`, C.gana.c, 5200);
         snd.tocar('synth:fanfarria', null, recursoUrl); confetti();
       }

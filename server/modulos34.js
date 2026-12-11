@@ -609,6 +609,54 @@ module.exports = function ({ clone, barajar, mulberry32, normLetra, partesHueco,
     }
   };
 
+
+  /* 3.13 · «Cuanto más rara, mejor»: respuestas con premio según lo poco que se digan (al estilo de Krillion) ------------- */
+  const NIVELES = [10, 25, 50, 75, 100];
+  const nivelDe = p => NIVELES.reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) ? b : a, 10);
+  const respuestasRara = t => lineas(t).map(l => { const m = /^(.*?)(?:\s*[=:|]\s*|\s+)(\d{1,4})\s*$/.exec(l); return m ? { r: m[1].trim(), p: Number(m[2]) } : { r: l.trim(), p: 10 }; }).filter(x => x.r).slice(0, 40);
+  const normR = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(el|la|los|las|un|una|unos|unas) /, '');
+  const formasR = r => String(r).split(/\s*\/\s*/).map(normR).filter(Boolean);
+  M.rara = {
+    nombre: 'Cuanto más rara, mejor',
+    descripcion: 'Una pregunta con muchas respuestas válidas. Las que dice todo el mundo valen poco; las raras, muchísimo. Contra el reloj, y cada respuesta que no vale quita segundos.',
+    como: 'Krillion',
+    campos: [{ k: 'pregunta', label: 'Pregunta («Di una fruta»)', tipo: 'texto' }, { k: 'respuestas', label: 'Respuestas válidas, una por línea: respuesta = puntos (10 la más dicha … 100 la más rara). Otras formas con /', tipo: 'area' }],
+    ayudaContenido: 'Una fila por pregunta. En «Respuestas», una por línea con sus puntos: «Manzana = 10», «Fresa / Frutilla = 25», «Pitahaya = 100». Los puntos van de 10 (la que diría cualquiera) a 100 (casi nadie la dice); en pantalla se ven como profundidad: 100 puntos = 1000 metros.',
+    reglas: [{ k: 'segundos', label: 'Segundos por pregunta', tipo: 'numero', def: 25 }, { k: 'penalizacion', label: 'Segundos que resta una respuesta que no vale', tipo: 'numero', def: 3 }, { k: 'porJugador', label: 'Respuestas por jugador y pregunta (0 = sin límite)', tipo: 'numero', def: 0 }, { k: 'multiplicador', label: 'Multiplicador de puntos', tipo: 'numero', def: 1 }],
+    eventos: { empieza: 'Empieza la pregunta', acierto: 'Respuesta válida', profunda: 'Respuesta muy rara (75 o más)', fallo: 'Respuesta que no vale', repetida: 'Respuesta ya dicha', fin: 'Se acaba la pregunta', cambio: 'Siguiente pregunta' },
+    sonidos: { empieza: 'synth:entrada', acierto: 'synth:ding', profunda: 'synth:fanfarria', fallo: 'synth:error', repetida: 'synth:tic', fin: 'synth:whoosh', cambio: 'synth:whoosh' },
+    respuestas: respuestasRara, nivelDe, formas: formasR,
+    init() { return { idx: 0, fase: 'lista', dichas: [], fallos: [] }; },
+    acciones(st, c) { const n = (c.items || []).length; return [{ id: 'empezar', label: '▶ Empezar', estilo: 'rosa', activo: st.fase === 'lista' }, { id: 'terminar', label: 'Enseñar todas', estilo: 'oro', activo: st.fase !== 'fin' }, ...navBotones(st, n)]; },
+    alAcabarTiempo(st) { if (st.fase !== 'jugando') return null; const s = clone(st); s.fase = 'fin'; return { estado: s, eventos: [{ tipo: 'fin' }] }; },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], it = items[s.idx] || {}, L = respuestasRara(it.respuestas), r = ctx.reglas || {};
+      const mult = num(r.multiplicador, 1) || 1;
+      const dar = (i, quien, chat) => {
+        if (s.fase === 'fin' || !(i >= 0 && i < L.length)) return;
+        if (s.dichas.some(d => d.i === i)) { ev.push({ tipo: 'repetida', i }); return; }
+        const p = Math.round(L[i].p * mult); s.dichas.push({ i, p, quien: String(quien || '').slice(0, 40), chat: !!chat });
+        ev.push({ tipo: 'acierto', i, p, nivel: nivelDe(L[i].p) }); if (L[i].p >= 75) ev.push({ tipo: 'profunda', i });
+        if (!chat) ev.push({ tipo: '_puntosTurno', delta: p });
+        if (s.dichas.length >= L.length) { s.fase = 'fin'; ev.push({ tipo: 'fin' }, { tipo: '_crono', a: 'pausar' }); }
+      };
+      if (a === 'empezar' && s.fase === 'lista') { s.fase = 'jugando'; ev.push({ tipo: 'empieza' }, { tipo: '_crono', a: 'reiniciar', segundos: num(r.segundos, 25) }, { tipo: '_crono', a: 'visible', v: true }, { tipo: '_crono', a: 'iniciar' }); }
+      else if (a === 'responder') { if (s.fase === 'lista') s.fase = 'jugando'; dar(Number(args.i), args.quien, args.chat); }
+      else if (a === 'texto') {
+        const t = normR(args.texto); if (!t || s.fase === 'fin') return { estado: s, eventos: ev };
+        if (s.fase === 'lista') s.fase = 'jugando';
+        const i = L.findIndex(x => formasR(x.r).includes(t));
+        if (i >= 0) dar(i, args.quien, args.chat);
+        else if (!args.chat) { s.fallos = s.fallos.concat(String(args.texto).slice(0, 40)).slice(-12); ev.push({ tipo: 'fallo', texto: String(args.texto).slice(0, 40) }); if (num(r.penalizacion, 3) > 0) ev.push({ tipo: '_crono', a: 'restar', segundos: num(r.penalizacion, 3) }); }
+      }
+      else if (a === 'quitar') { const i = Number(args.i); s.dichas = s.dichas.filter(d => d.i !== i); if (s.fase === 'fin') s.fase = 'jugando'; }
+      else if (a === 'terminar' && s.fase !== 'fin') { s.fase = 'fin'; ev.push({ tipo: 'fin' }, { tipo: '_crono', a: 'pausar' }); }
+      else if (NAV.includes(a)) navegar(s, a, args, items.length, ev, x => { x.fase = 'lista'; x.dichas = []; x.fallos = []; });
+      else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  };
+
   /* ------------------------------ Ejemplos ------------------------------ */
   const E = {
     cadena: { items: [] },
@@ -635,6 +683,9 @@ module.exports = function ({ clone, barajar, mulberry32, normLetra, partesHueco,
     dados: { items: [['1', '¿Qué rey de España abdicó en 2014?', 'Juan Carlos I'], ['2', '¿Cuántos puntos vale un triple en baloncesto?', 'Tres'], ['3', '¿Cuál es el planeta más grande?', 'Júpiter'], ['4', '¿Cuál es la capital de Japón?', 'Tokio'], ['5', '¿Cuántas cuerdas tiene un violín?', 'Cuatro'], ['6', '¿De qué país es la paella?', 'España'], ['1', '¿En qué año cayó el muro de Berlín?', '1989'], ['2', '¿Cuánto dura un partido de fútbol sin prórroga?', '90 minutos']].map(([categoria, pregunta, respuesta]) => ({ categoria, pregunta, respuesta })) },
     encuesta: { items: [{ pregunta: '¿Tortilla de patatas con cebolla o sin cebolla?', opciones: 'Con cebolla\nSin cebolla' }, { pregunta: '¿Playa o montaña?', opciones: 'Playa\nMontaña' }, { pregunta: '¿Cuál es tu comida del domingo?', opciones: 'Paella\nCanelones\nAsado\nPizza' }] },
     publico: { items: [{ pregunta: '¿Cuál es el hueso más largo del cuerpo humano?', a: 'Fémur', b: 'Tibia', c: 'Húmero', d: 'Radio', correcta: 'a' }, { pregunta: '¿Qué planeta tiene más lunas conocidas?', a: 'Júpiter', b: 'Saturno', c: 'Urano', d: 'Neptuno', correcta: 'b' }] },
+    rara: { items: [
+      { pregunta: 'Di una fruta', respuestas: 'Manzana = 10\nPlátano / Banana = 10\nNaranja = 10\nFresa / Frutilla = 25\nPera = 25\nSandía = 25\nMelocotón / Durazno = 50\nKiwi = 50\nCereza = 50\nGranada = 75\nMango = 50\nNíspero = 75\nCaqui = 75\nChirimoya = 75\nPitahaya / Fruta del dragón = 100\nMaracuyá = 100\nCarambola = 100\nLichi = 100' },
+      { pregunta: 'Di un animal que vive en el mar', respuestas: 'Tiburón = 10\nDelfín = 10\nBallena = 10\nPulpo = 25\nMedusa = 25\nEstrella de mar = 25\nCangrejo = 50\nFoca = 50\nCaballito de mar = 50\nManta raya / Raya = 75\nMorsa = 75\nNarval = 100\nRape = 100\nKrill = 100\nPez luna = 100' }] },
     mimica: { items: [{ palabra: 'Cepillarse los dientes', categoria: 'Acciones' }, { palabra: 'Un pulpo', categoria: 'Animales' }, { palabra: 'Esquiar', categoria: 'Deportes' }, { palabra: 'Un paraguas', categoria: 'Objetos' }] }
   };
   // La cadena de ejemplo: cada respuesta empieza por la última letra de la anterior

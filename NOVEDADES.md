@@ -1,5 +1,13 @@
 # Novedades
 
+## 3.13.0 (diciembre 2026) — «Cuanto más rara, mejor»
+- **Concurso nuevo, al estilo de Krillion:** una pregunta con muchas respuestas válidas («Di una fruta»). La que diría cualquiera vale 10 puntos; la más rara, 100. En pantalla es un mar por capas: cada respuesta baja a su profundidad, de la superficie (10) al abismo (100 = 1000 m), con burbujas, chispas y confeti en las más raras.
+- Contra el reloj (25 segundos por defecto). Cada respuesta que no vale **resta segundos** (3 por defecto) y al acabar el tiempo la pregunta se cierra sola y enseña las que nadie dijo.
+- En el control: escribes lo que dice el concursante y pulsas Intro (se perdonan tildes, mayúsculas y artículos, y acepta otras formas: «Fresa / Frutilla»), o pulsas la respuesta en la lista. Los puntos van al jugador con turno, con multiplicador si quieres.
+- **El chat también juega:** cada persona que escribe una respuesta válida y no dicha la baja al mar con su nombre y suma su rareza en el ranking del chat.
+- Respuestas: una por línea, «respuesta = puntos». La IA también sabe generarlas con sus puntos.
+- El cronómetro admite restar segundos (para cualquier concurso que penalice con tiempo).
+
 ## 3.12.0 (diciembre 2026) — Concursos y Programas
 - **«Concursos» sustituye a «Plantillas» y «Contenido»:** cada concurso se edita en un solo sitio, con dos pestañas: **Preguntas y jugadores** y **Ajustes y aspecto** (reglas, aspecto, posición, sonidos y mezclador, con la prueba al lado). Arriba tiene «Al directo», «A un programa», «Duplicar», «Exportar» y «Borrar».
 - **Nuevo concurso:** eliges el tipo de juego (con buscador) y se crea entero, listo para poner preguntas. Si dos concursos compartían los mismos ajustes, se avisa y un botón hace que cada uno tenga los suyos.

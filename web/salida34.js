@@ -339,4 +339,38 @@
       if (anim) ev.forEach(e => { if (['empieza', 'pasa', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'acierto') { tocar('acierto'); confetti(); } });
     }
   };
+
+  /* 3.13 · Cuanto más rara, mejor: cada respuesta baja a su profundidad (100 puntos = 1000 m) */
+  const rRara = t => lineas(t).map(l => { const m = /^(.*?)(?:\s*[=:|]\s*|\s+)(\d{1,4})\s*$/.exec(l); return m ? { r: m[1].trim(), p: Number(m[2]) } : { r: l.trim(), p: 10 }; }).filter(x => x.r).slice(0, 40);
+  const NIV = [10, 25, 50, 75, 100], nivR = p => NIV.reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) ? b : a, 10);
+  const NOM_NIV = { 10: 'Superficie', 25: '250 m', 50: '500 m', 75: '750 m', 100: 'Abismo · 1000 m' };
+  RENDER.rara = {
+    build(Z, reg, ctx) {
+      this.v = !(ctx.episodio.contenido.items || []).length; if (this.v) return vacio(Z, 'Sin preguntas');
+      Z.innerHTML = caja(reg, 1640, 'rr') + `<div class="hex rr-q"><span></span></div><div class="rr-mar">${NIV.map((n, k) => `<div class="rr-b" data-n="${n}" style="--k:${k}"><div class="rr-lab"><b>${n}</b><span>${esc(TX(NOM_NIV[n]))}</span></div><div class="rr-ch"></div></div>`).join('')}<i class="rr-burbujas"></i></div><div class="rr-pie"></div></div>`;
+      this.el = Z.querySelector('.rr'); this.reg = reg; this.idx = -1; this.vistas = new Set();
+    },
+    apply(st, ev, anim) {
+      if (this.v) return; const m = st.mod, it = items()[m.idx] || {}, L = rRara(it.respuestas), el = this.el;
+      if (m.idx !== this.idx) { this.idx = m.idx; this.vistas = new Set(); el.querySelector('.rr-q span').textContent = it.pregunta || ''; $$('.rr-ch', el).forEach(c => c.innerHTML = ''); }
+      const dichas = new Map(m.dichas.map(d => [d.i, d])), nuevas = ev.filter(e => e.tipo === 'acierto').map(e => e.i);
+      // fichas: dichas siempre; al terminar, también las que nadie dijo (apagadas)
+      L.forEach((x, i) => {
+        const d = dichas.get(i), ver = !!d || m.fase === 'fin', id = 'rr' + i; let ch = el.querySelector(`[data-rr="${i}"]`);
+        if (!ver) { if (ch) ch.remove(); return; }
+        if (!ch) { ch = document.createElement('div'); ch.className = 'rr-f'; ch.dataset.rr = i; el.querySelector(`.rr-b[data-n="${nivR(x.p)}"] .rr-ch`).appendChild(ch); if (anim && nuevas.includes(i)) { ch.classList.add('cae'); later(() => ch.classList.remove('cae'), 900); } }
+        ch.classList.toggle('nadie', !d); ch.innerHTML = `<span>${esc(x.r.split('/')[0].trim())}</span><b>+${d ? d.p : x.p}</b>${d && d.quien ? `<small>${esc(d.quien)}</small>` : ''}`;
+      });
+      $$('.rr-ch', el).forEach(c => [...c.children].sort((a, b) => (+b.classList.contains('nadie') ? 0 : 1) - (+a.classList.contains('nadie') ? 0 : 1)).forEach(n => c.appendChild(n)));
+      const total = m.dichas.reduce((a, d) => a + d.p, 0), hondo = m.dichas.reduce((a, d) => Math.max(a, (rRara(it.respuestas)[d.i] || {}).p || 0), 0);
+      pinta(el, '.rr-pie', m.fase === 'lista' ? `<span>${esc(TX('Cuanto más rara la respuesta, más hondo y más puntos'))}</span>` : `<span>${esc(TX('Puntos'))} <b>${total}</b></span><span>${esc(TX('Lo más hondo'))} <b>${hondo * 10} m</b></span><span>${m.dichas.length} / ${L.length}</span>${m.fallos.length ? `<span class="rr-no">✕ ${esc(m.fallos[m.fallos.length - 1])}</span>` : ''}`);
+      el.classList.toggle('fin', m.fase === 'fin');
+      if (anim) ev.forEach(e => {
+        if (['empieza', 'fin', 'cambio', 'repetida'].includes(e.tipo)) tocar(e.tipo);
+        if (e.tipo === 'acierto') { const f = el.querySelector(`[data-rr="${e.i}"]`); tocar(e.p >= 75 * (num(R().multiplicador, 1) || 1) ? 'profunda' : 'acierto'); if (f) later(() => chispasEn(f, e.nivel >= 75 ? 18 : 8), 450); if (e.nivel >= 100) later(confetti, 500); }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); const no = el.querySelector('.rr-no'); if (no) { no.classList.remove('sale'); reflow(no); no.classList.add('sale'); } }
+        if (e.tipo === 'repetida') bannerTexto(TX('Ya está dicha'));
+      });
+    }
+  };
 })();

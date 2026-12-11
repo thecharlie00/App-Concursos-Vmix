@@ -1279,7 +1279,7 @@
     if (cambia('esc', [CTX_VER, INFO.directo, P && P.ajustes.escaleta, P && P.ajustes.programa, (P ? P.episodios : []).map(x => x.id + x.nombre)])) pintaEscaleta();
     if (!e || !ctx || !ctx.plantilla) { if ($('#dMod')) $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; if ($('#dCom')) $('#dCom').innerHTML = ''; pintaChecks(); return; }
     if ($('#dModT')) $('#dModT').textContent = (MODS[ctx.plantilla.modulo] || {}).nombre || 'Concurso';
-    if ($('#dMod') && !escribiendoEn($('#dMod')) && cambia('mod', [CTX_VER, e.mod, LIVE.acciones, e.marcador, e.votacion])) controlesModulo($('#dMod'), LIVE, enviarVivo, false);
+    if ($('#dMod') && !escribiendoEn($('#dMod')) && cambia('mod', [CTX_VER, e.mod, LIVE.acciones, e.marcador, e.votacion])) { controlesModulo($('#dMod'), LIVE, enviarVivo, false); if (UI.refoco) { const x = document.getElementById(UI.refoco); UI.refoco = null; if (x) x.focus(); } }
     if (cambia('pul', [CTX_VER, e.pulsador, CONEX.pulsadores, P && P.ajustes.teclasPulsador])) pintaPulsadores();
     if (cambia('vot', [CTX_VER, e.votacion])) pintaVotacion();
     if (cambia('cha', [CHAT.lista.length, CHAT.info])) pintaChat();
@@ -1325,6 +1325,7 @@
   // No repintar mientras alguien escribe en esa tarjeta (llegan votos cada 300 ms): se repinta al salir del campo
   function escribiendoEn(cont) {
     const a = document.activeElement; if (!cont || !a || !cont.contains(a) || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return false;
+    if (a.dataset.vivo && !a.value && a.id) { UI.refoco = a.id; return false; } // campo de respuesta rápida vacío: se repinta y vuelve a tener el cursor
     if (!a.dataset.repinta) { a.dataset.repinta = '1'; a.addEventListener('blur', () => setTimeout(pintaDirecto, 50), { once: true }); }
     return true;
   }

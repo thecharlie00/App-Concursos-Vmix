@@ -46,10 +46,11 @@ function objetivos(modulo, st, items, M) {
     case 'ahorcado': return st.fase === 'jugando' ? uno(it.palabra, 'resolver') : [];
     case 'mimica': return st.fase === 'jugando' ? uno(it.palabra, 'acierto') : [];
     case 'mezcla': return [0, 1, 2].map(k => st.ok[k] ? null : { respuesta: it['nombre' + (k + 1)], accion: 'acierto', args: { k } }).filter(x => x && x.respuesta);
+    case 'rara': return st.fase === 'jugando' && M && M.respuestas ? M.respuestas(it.respuestas).map((x, i) => st.dichas.some(d => d.i === i) ? null : { respuesta: x.r, accion: 'responder', args: { i, chat: true }, puntos: x.p }).filter(Boolean) : [];
     default: return [];
   }
 }
-const MODULOS_CHAT = ['revelado', 'pistas', 'letras', 'rosco', 'respuestas', 'cadena', 'hueco', 'zoom', 'silueta', 'logo', 'voz', 'intro', 'sonido', 'lista', 'ahorcado', 'mimica', 'mezcla'];
+const MODULOS_CHAT = ['rara', 'revelado', 'pistas', 'letras', 'rosco', 'respuestas', 'cadena', 'hueco', 'zoom', 'silueta', 'logo', 'voz', 'intro', 'sonido', 'lista', 'ahorcado', 'mimica', 'mezcla'];
 
 // Ranking del chat: { 'twitch:usuario': { n: nombre, c: color, p: puntos, a: aciertos, t: último acierto } }
 function sumarRanking(R, clave, nombre, color, puntos) {

@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.12.0';
+const VERSION = '3.13.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -198,10 +198,10 @@ function chatAdivina(m) {
   const items = ((partida.episodio || {}).contenido || {}).items || [];
   const obj = CJ.objetivos(mod, partida.estado.mod, items, partida.mod).find(o => CJ.coincide(m.texto, o.respuesta, J.tolerante !== false));
   if (!obj) return false;
-  const pts = Math.max(0, Number(J.puntos) || 0);
+  const pts = obj.puntos != null ? Math.max(0, Number(obj.puntos) || 0) : Math.max(0, Number(J.puntos) || 0); // en «Cuanto más rara» vale lo rara que sea
   CJ.sumarRanking(rankingChat(), m.plataforma + ':' + m.usuario, m.nombre || m.usuario, m.color, pts); guardarRanking();
   comunidad.decir(`🎉 {usuario} lo ha acertado: ${obj.respuesta}${pts ? ` (+${pts} en el ranking)` : ''}`, m);
-  partida.ejecutar({ m: 'chatGana', accion: obj.accion, args: obj.args, nombre: m.nombre || m.usuario, color: m.color, respuesta: obj.respuesta, puntos: pts, top: topChat() });
+  partida.ejecutar({ m: 'chatGana', sinCartel: mod === 'rara', accion: obj.accion, args: Object.assign({ quien: m.nombre || m.usuario }, obj.args), nombre: m.nombre || m.usuario, color: m.color, respuesta: obj.respuesta, puntos: pts, top: topChat() });
   return true;
 }
 

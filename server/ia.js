@@ -6,6 +6,7 @@ const PROVEEDORES = {
   openai: { nombre: 'OpenAI', modelo: 'gpt-4.1-mini', url: process.env.PLATOLIVE_OPENAI_URL || 'https://api.openai.com/v1/chat/completions' }
 };
 const PISTAS = {
+  rara: 'En «respuestas» pon muchas respuestas válidas (12 a 25), una por línea con el formato «respuesta = puntos». Puntos según lo poco que la diría la gente: 10 la más típica, 25, 50, 75 y 100 la más rara. Otras formas de decir lo mismo, separadas por /.',
   cadena: 'Cadena de palabras: «pregunta» (definición breve) y «respuesta» de UNA palabra. Cada respuesta debe empezar por la ÚLTIMA letra de la respuesta anterior.',
   hueco: 'Frases conocidas, refranes o titulares en «frase», con la palabra que falta entre [corchetes], y «categoria».',
   categorias: '«categoria» amplia con muchas respuestas posibles (ríos, marcas, animales…) y en «ejemplos» al menos 12 respuestas válidas, una por línea.',

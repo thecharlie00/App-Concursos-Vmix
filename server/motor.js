@@ -140,7 +140,7 @@ class Partida {
       // Alguien del chat ha acertado: se aplica la acción del concurso (sin puntos para los concursantes) y sale su nombre en pantalla
       case 'chatGana': {
         if (acc.accion) { const r = this.mod.aplicar(S.mod, acc.accion, acc.args || {}, this.ctx()); S.mod = r.estado; eventos.push(...(r.eventos || []).filter(e => !/^_puntos/.test(e.tipo))); }
-        S.chat.gana = { n: String(acc.nombre || '').slice(0, 40), c: String(acc.color || '').slice(0, 9), r: String(acc.respuesta || '').slice(0, 80), p: Number(acc.puntos) || 0, t: Date.now() };
+        S.chat.gana = { n: String(acc.nombre || '').slice(0, 40), c: String(acc.color || '').slice(0, 9), r: String(acc.respuesta || '').slice(0, 80), p: Number(acc.puntos) || 0, t: Date.now(), sinCartel: !!acc.sinCartel };
         if (Array.isArray(acc.top)) S.chat.top = acc.top.slice(0, 10);
         eventos.push({ tipo: 'chatAcierta', nombre: S.chat.gana.n }); break;
       }
@@ -234,6 +234,11 @@ class Partida {
     else if (acc.a === 'pausar' && c.corriendo) { c.restante = Math.max(0, (c.finEn - ahora) / 1000); c.corriendo = false; this.cancelarTimers('crono'); }
     else if (acc.a === 'reiniciar') { this.cancelarTimers('crono'); const s = Number(acc.segundos) || c.total; c.total = s; c.restante = s; c.corriendo = false; c.finEn = 0; }
     else if (acc.a === 'visible') c.visible = !!acc.v;
+    else if (acc.a === 'restar') { // quitar segundos (penalización)
+      const seg = Math.max(0, Number(acc.segundos) || 0); if (!seg) return;
+      if (c.corriendo) { c.finEn = Math.max(ahora + 50, c.finEn - seg * 1000); this.programarCrono(); } else c.restante = Math.max(0, c.restante - seg);
+      eventos.push({ tipo: 'cronoResta', segundos: seg });
+    }
   }
   programarCrono() {
     this.cancelarTimers('crono');
@@ -241,7 +246,10 @@ class Partida {
     if (falta > 10500) this.programar(falta - 10000, () => { if (this.estado.crono.corriendo && this.estado.crono.finEn === fin) { this.alEmitir(this.estado, [{ tipo: 'tiempoAviso' }]); this.alEventos([{ tipo: 'tiempoAviso' }]); } }, 'crono');
     this.programar(Math.max(0, falta), () => {
       const cc = this.estado.crono; if (!cc.corriendo || cc.finEn !== fin) return;
-      cc.corriendo = false; cc.restante = 0; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'tiempoFin' }]); this.alEventos([{ tipo: 'tiempoFin' }]);
+      cc.corriendo = false; cc.restante = 0; const evs = [{ tipo: 'tiempoFin' }];
+      // Concursos que se cierran solos al acabar el tiempo (por ejemplo, «Cuanto más rara, mejor»)
+      if (this.mod && this.mod.alAcabarTiempo) { try { const r = this.mod.alAcabarTiempo(this.estado.mod, this.ctx()); if (r) { this.estado.mod = r.estado; evs.push(...(r.eventos || []).filter(e => e.tipo[0] !== '_')); } } catch (e) { } }
+      this.guardar(); this.alEmitir(this.estado, evs); this.alEventos(evs);
     }, 'crono');
   }
   /* ---------- pulsadores: el primero que pulsa gana ---------- */

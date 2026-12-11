@@ -23,7 +23,7 @@ const estado = async () => (await j('/api/directo/estado')).estado;
     const M = MODULOS[id], c = EJEMPLOS[id]; assert.ok(M && c, id);
     let st = M.init(c, reglasCon(id, {}));
     if (id === 'rosco') st = M.aplicar(st, 'empezar', {}, { contenido: c, reglas: reglasCon(id, {}), ahora: 0, jugadores: [{}] }).estado;
-    if (id === 'mimica') st = M.aplicar(st, 'empezar', {}, { contenido: c, reglas: reglasCon(id, {}), ahora: 0, jugadores: [{}] }).estado;
+    if (id === 'mimica' || id === 'rara') st = M.aplicar(st, 'empezar', {}, { contenido: c, reglas: reglasCon(id, {}), ahora: 0, jugadores: [{}] }).estado;
     if (id === 'respuestas') st = M.aplicar(st, 'mostrarPregunta', {}, { contenido: c, reglas: reglasCon(id, {}), ahora: 0, jugadores: [{}] }).estado;
     const obj = CJ.objetivos(id, st, c.items || [], M);
     assert.ok(obj.length, 'objetivos de ' + id);

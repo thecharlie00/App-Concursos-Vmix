@@ -18,7 +18,7 @@
   C.categorias = {
     html: ({ m, items, js, compacto }) => { const it = items[m.idx] || {}, n = js.length, vivos = m.vivos.length === n ? m.vivos : Array(n).fill(true);
       return tarj(`${m.idx + 1} de ${items.length} · ${m.ganador >= 0 ? `<b>GANA ${nom(js, m.ganador)}</b>` : `le toca a <b>${nom(js, m.t)}</b>`}`, esc(it.categoria), lineas(it.ejemplos).length ? `Chuleta: ${lineas(it.ejemplos).map(esc).join(' · ')}` : '')
-        + `<div class="fila" style="margin-bottom:8px"><input id="ctTxt" class="crece" placeholder="Lo que ha dicho (opcional) y pulsa Intro = vale"><button class="oro" id="ctOk">✓ Vale</button></div>`
+        + `<div class="fila" style="margin-bottom:8px"><input id="ctTxt" data-vivo="1" class="crece" placeholder="Lo que ha dicho (opcional) y pulsa Intro = vale"><button class="oro" id="ctOk">✓ Vale</button></div>`
         + `<div class="botonera">${js.map((j, i) => `<button class="peq ${i === m.t ? 'on' : ''}" data-x="${vivos[i] ? 'turno' : 'revivir'}" data-j="${i}" style="${vivos[i] ? '' : 'text-decoration:line-through;opacity:.6'}" title="${vivos[i] ? 'Darle el turno' : 'Devolverlo al juego'}">${esc(j.nombre)}</button>`).join('')}</div>`
         + `<p class="ayuda">Dichas: ${m.dichas.map(d => esc(d.t)).filter(Boolean).join(', ') || '—'}</p>` + atajos(compacto, 'Atajos: <kbd>Intro</kbd> vale · <kbd>X</kbd> fuera'); },
     bind(cont, accion) { bindX(cont, accion); const t = cont.querySelector('#ctTxt'), ok = () => { accion('vale', { texto: t.value }); t.value = ''; }; cont.querySelector('#ctOk').onclick = ok; t.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } }; }
@@ -73,6 +73,25 @@
   };
   C.publico = simple(({ m, e, items, compacto }) => { const q = items[m.idx] || {}, V = e.votacion || {}; return tarj(`${m.idx + 1} de ${items.length} · concursante ${m.marcador[0]} – ${m.marcador[1]} público${m.fase === 'abierta' || m.fase === 'elegida' ? ` · ${V.total || 0} votos` : ''}${m.ult ? ` · el público acertó un ${m.ult.pct} %` : ''}`, esc(q.pregunta)) + opcABCD(q, m, q.correcta || 'a', !['abierta', 'elegida'].includes(m.fase)) + numeros(items.length, m.idx) + atajos(compacto, 'Atajos: <kbd>Intro</kbd> mostrar / revelar · <kbd>A</kbd>…<kbd>D</kbd> la del concursante'); });
   C.mimica = simple(({ m, items, js, compacto }) => { const it = items[m.idx] || {}; return tarj(`${m.idx + 1} de ${items.length} · actúa <b>${nom(js, m.actor)}</b> · ${m.fase}`, `<span style="font-size:22px">${esc(it.palabra)}</span>`, esc(it.categoria)) + `<div class="botonera">${js.map((j, i) => `<button class="peq ${i === m.actor ? 'on' : ''}" data-x="actor" data-j="${i}">${esc(j.nombre)}</button>`).join('')}</div><p class="ayuda">Enséñale la palabra al que actúa (en esta pantalla o en la del presentador). Quien adivina: el que tiene el turno (usa los pulsadores).</p>` + atajos(compacto, 'Atajos: <kbd>Espacio</kbd> empezar · <kbd>Intro</kbd> acierto · <kbd>P</kbd> pasa · <kbd>→</kbd> siguiente'); });
+
+  /* 3.13 · Cuanto más rara, mejor */
+  const rRara = t => lineas(t).map(l => { const m = /^(.*?)(?:\s*[=:|]\s*|\s+)(\d{1,4})\s*$/.exec(l); return m ? { r: m[1].trim(), p: Number(m[2]) } : { r: l.trim(), p: 10 }; }).filter(x => x.r).slice(0, 40);
+  C.rara = {
+    html: ({ m, items, compacto }) => {
+      const it = items[m.idx] || {}, L = rRara(it.respuestas), dichas = new Map(m.dichas.map(d => [d.i, d])), total = m.dichas.reduce((a, d) => a + d.p, 0);
+      const orden = L.map((x, i) => ({ ...x, i })).sort((a, b) => a.p - b.p || a.r.localeCompare(b.r));
+      return tarj(`${m.idx + 1} de ${items.length} · ${m.fase === 'lista' ? 'sin empezar' : m.fase === 'fin' ? '<b>TERMINADA</b>' : 'en juego'} · ${m.dichas.length} de ${L.length} · ${total} puntos`, esc(it.pregunta))
+        + `<div class="fila" style="margin-bottom:8px"><input id="raTxt" data-vivo="1" class="crece" placeholder="Escribe lo que ha dicho y pulsa Intro" ${m.fase === 'fin' ? 'disabled' : ''}><button class="oro" id="raOk" ${m.fase === 'fin' ? 'disabled' : ''}>Comprobar</button></div>`
+        + `<div class="ra-l">${orden.map(x => { const d = dichas.get(x.i); return `<button class="peq ${d ? 'on' : ''}" data-x="${d ? 'quitar' : 'responder'}" data-i="${x.i}" title="${d ? 'Quitar (si fue un error)' : 'Dar por dicha'}"><b>${x.p}</b> ${esc(x.r)}${d && d.quien ? ` <small>· ${esc(d.quien)}</small>` : ''}</button>`; }).join('')}</div>`
+        + (m.fallos.length ? `<p class="ayuda">No valen: ${m.fallos.map(esc).join(', ')}</p>` : '')
+        + atajos(compacto, 'Atajos: <kbd>Espacio</kbd> empezar · <kbd>Intro</kbd> comprobar lo escrito · <kbd>→</kbd> siguiente');
+    },
+    bind(cont, accion) {
+      bindX(cont, accion); const t = cont.querySelector('#raTxt'); if (!t) return;
+      const ok = () => { if (t.value.trim()) accion('texto', { texto: t.value }); t.value = ''; t.focus(); };
+      cont.querySelector('#raOk').onclick = ok; t.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } };
+    }
+  };
   window.PL_CTL = C;
 
   // Atajos de teclado en Directo
@@ -96,10 +115,11 @@
   K.encuesta = (ev, m, A) => { if (ev.key === 'Enter') A(m.fase === 'preparada' ? 'abrir' : m.fase === 'votando' ? 'cerrar' : 'revelar'); };
   K.publico = (ev, m, A, k) => { if (/^[A-D]$/.test(k)) A('elegir', { k: k.toLowerCase() }); else if (ev.key === 'Enter') A(m.fase === 'oculta' ? 'mostrar' : 'revelar'); else if (ev.key === 'ArrowRight') A('siguiente'); };
   K.mimica = (ev, m, A, k) => { if (ev.key === ' ') A('empezar'); else if (ev.key === 'Enter') A('acierto'); else if (k === 'P') A('pasar'); else if (ev.key === 'ArrowRight') A('siguiente'); };
+  K.rara = (ev, m, A) => { if (ev.key === ' ' && m.fase === 'lista') A('empezar'); else if (ev.key === 'ArrowRight') A('siguiente'); else if (ev.key === 'Enter') { const t = document.getElementById('raTxt'); if (t) t.focus(); } };
   window.PL_KEYS = K;
   window.PL_TECLAS = { cadena: { acierto: 'Intro', fallo: 'F', pasar: 'P' }, hueco: { pista: 'Espacio', acierto: 'Intro', fallo: 'F' }, categorias: { vale: 'Intro', fuera: 'X' }, intruso: { mostrar: 'Intro', revelar: 'Intro' },
     conexiones: { comprobar: 'Intro', limpiar: '⌫' }, zoom: { aclarar: 'Espacio', resolver: 'Intro', fallo: 'F' }, silueta: { aclarar: 'Espacio', resolver: 'Intro', fallo: 'F' }, logo: { aclarar: 'Espacio', resolver: 'Intro', fallo: 'F' },
     voz: { escuchar: 'Espacio', mas: 'M', resolver: 'Intro', fallo: 'F' }, intro: { escuchar: 'Espacio', mas: 'M', resolver: 'Intro', fallo: 'F' }, sonido: { escuchar: 'Espacio', mas: 'M', resolver: 'Intro', fallo: 'F' },
     bomba: { encender: 'Espacio', acierto: 'Intro', fallo: 'F' }, tresenraya: { acierto: 'Intro', fallo: 'F' }, flota: { acierto: 'Intro', fallo: 'F' }, riesgo: { acierto: 'Intro', fallo: 'F', plantarse: 'P' },
-    dados: { tirar: 'Espacio', acierto: 'Intro', fallo: 'F' }, mimica: { empezar: 'Espacio', acierto: 'Intro', pasar: 'P' } };
+    dados: { tirar: 'Espacio', acierto: 'Intro', fallo: 'F' }, mimica: { empezar: 'Espacio', acierto: 'Intro', pasar: 'P' }, rara: { empezar: 'Espacio' } };
 })();
