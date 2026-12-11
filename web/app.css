@@ -316,3 +316,28 @@ a[data-p="salidas"] > .k { display: none; } /* el nombre largo no deja sitio al 
 .regla-mez { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); }
 .regla-mez .c { min-width: 120px; } .regla-mez > .tag { align-self: center; }
 .regla-mez.apagada { opacity: .55; border-style: dashed; }
+
+/* ---- 3.10.1 · se ajusta solo a móvil, tablet y ordenador ---- */
+.cols > *, .col2 > *, .edlay > * { min-width: 0; }
+@media (max-width: 1280px) {
+  .cols { grid-template-columns: 220px minmax(0, 1fr); }
+  .cols .col2 { grid-template-columns: minmax(0, 1fr); }       /* Plantillas: editor y prueba, uno debajo de otro */
+  .cols .col2 > :last-child { order: -1; }                      /* la prueba arriba, para ver los cambios al momento */
+}
+@media (max-width: 900px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .cols > .lista { max-height: 260px; overflow: auto; }        /* la lista no empuja el editor hasta abajo */
+  .col2, .edlay { grid-template-columns: minmax(0, 1fr) !important; }
+  .mez-op span { font-size: 12px; }
+}
+@media (max-width: 720px) {
+  table.t { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  table.t td input[type=text], table.t td input:not([type]) { min-width: 140px; } /* se desliza de lado en vez de aplastar los campos */
+  .fila { flex-wrap: wrap; } .fila > .crece { min-width: 0; flex-basis: 100%; }
+  .tarj { padding: 14px; }
+  .mez-ops { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .mez-op { padding: 10px; }
+  .regla-mez .c { min-width: 0; flex: 1 1 140px; }
+  #vCam, #vAdd { white-space: normal; }
+  input, select, textarea { font-size: 16px; } /* el iPhone no hace zoom al escribir */
+}
+#vCam { white-space: normal; max-width: 100%; }

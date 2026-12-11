@@ -528,7 +528,7 @@
     m.innerHTML = `<div class="fila" style="margin-bottom:6px"><button class="peq" id="edVol">◀ Plantillas</button><h1 style="margin:0">Editor visual</h1><select id="edPl" style="max-width:280px">${P.plantillas.map(x => `<option value="${x.id}" ${x.id === pl.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select><span class="crece"></span>
         <button data-ed="completo">Pantalla completa</button><button data-ed="dividido">Pantalla dividida</button><button id="edGu">Guías</button></div>
       <p class="sub" style="margin-top:0">Arrastra las piezas en la pantalla o usa los controles. Las flechas del teclado mueven la pieza elegida (Mayús: de 1 en 1). Se guarda solo; cada diseño (completa / dividida) tiene sus posiciones.</p>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start">
+      <div class="edlay" style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start">
         <div class="tarj" style="margin:0;padding:10px"><div id="edPrev"></div></div>
         <div class="tarj" style="margin:0"><h2 style="margin-top:0">Piezas</h2><div id="edLista"></div>
           <div class="botonera" style="margin-top:8px" title="Piezas propias (Pro)"><button class="peq" data-npz="texto">＋ Texto</button><button class="peq" data-npz="imagen">＋ Imagen o logo</button><button class="peq" data-npz="qr">＋ QR</button><button class="peq" data-npz="reloj">＋ Reloj</button><button class="peq" data-npz="chat">＋ Chat</button></div>

@@ -1,5 +1,10 @@
 # Novedades
 
+## 3.10.1 (diciembre 2026) — se ajusta solo a cada pantalla
+- **Móvil, tablet y ordenador:** Plantillas, Contenido, Salidas y mezclador, Tema y el Editor visual se reordenan solos según el ancho. En tablet, la prueba de Plantillas sale encima del editor; en el móvil todo va en una columna, la lista de episodios o plantillas no empuja el editor hasta abajo y las tablas se deslizan de lado en vez de aplastar los campos.
+- **En el móvil** los campos usan letra de 16 px, para que el iPhone no haga zoom al escribir, y las reglas del mezclador se apilan.
+- **La salida** (lo que sale en pantalla) se ve siempre entera y centrada en cualquier pantalla, también en el móvil y al girarlo, sin el zoom automático del navegador.
+
 ## 3.10.0 (diciembre 2026) — vMix y OBS por igual
 - **¿Con qué mezclas?** En «Salidas y mezclador» (antes «Salidas y vMix») eliges vMix, OBS Studio, los dos u otro. PlatóLive enseña solo lo que te sirve y manda las acciones automáticas a ese mezclador. Se guarda en el proyecto; los proyectos de antes siguen con vMix.
 - **Acciones en el mezclador por concurso:** las reglas de cada plantilla sirven para vMix y para OBS. En OBS pueden cambiar de escena, mostrar u ocultar una fuente, reiniciar un vídeo, guardar la repetición o grabar. Con «Los dos», cada regla dice a qué mezclador va.

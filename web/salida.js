@@ -16,8 +16,12 @@
   const stage = document.getElementById('stage');
   const world = document.createElement('div'); world.className = 'world'; stage.appendChild(world);
   const conDiv = document.createElement('div'); conDiv.className = 'estado-con'; conDiv.textContent = TX('Sin conexión con el programa'); stage.appendChild(conDiv);
-  function fit() { const k = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(${(innerWidth - W * k) / 2}px,${(innerHeight - H * k) / 2}px) scale(${k})`; }
-  addEventListener('resize', fit); fit();
+  // Siempre entera y centrada en cualquier pantalla (vMix, OBS, ordenador, tablet o móvil), sin el zoom del navegador del móvil
+  const vista = () => { const v = window.visualViewport, w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight; return v && v.scale === 1 ? [v.width, v.height] : [w, h]; };
+  function fit() { const [vw, vh] = vista(), k = Math.min(vw / W, vh / H); stage.style.transform = `translate(${(vw - W * k) / 2}px,${(vh - H * k) / 2}px) scale(${k})`; }
+  addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+  fit(); requestAnimationFrame(fit);
 
   let CTX = null, ST = null, R = null, D = {}, timers = [], primero = true, lastP = null, curL = null, pend = null, cssTema = '', estiloEl = null;
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
