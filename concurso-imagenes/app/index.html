@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Concurso 2026 · Paneles</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151922">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <script src="config.js"></script>
 <style>
   /* Tipografías incluidas (SIL Open Font License): Pacifico (rótulo neón) y Fraunces Black Italic (estilo «LEYENDAS») */
@@ -402,6 +404,68 @@
   .cl li { list-style: none; margin-left: -20px; }
   .cl li::before { content: "☐  "; font-size: 18px; }
   .noprint { }
+
+  /* =================================================================
+     SE AJUSTA SOLO A MÓVIL, TABLET Y ORDENADOR
+     ================================================================= */
+  html, body { max-width: 100%; }
+  body.app { overflow-x: hidden; }
+  .bar { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+  img, iframe, video { max-width: 100%; }
+  .modal .box { max-width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+  /* La pantalla del concurso: siempre entera y centrada, sin que el navegador del móvil haga zoom */
+  html:has(body.pantalla), body.pantalla { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+  .girar { display: none; position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; font: 700 14px var(--ui); color: #fff; background: #000a; padding: 8px 14px; border-radius: 20px; pointer-events: none; transition: opacity 1s; }
+  @media (orientation: portrait) and (pointer: coarse) { .girar { display: block; } .girar.fuera { opacity: 0; } }
+
+  /* Tablet y portátiles pequeños: una sola columna */
+  @media (max-width: 1180px) {
+    .prep, .ctl { grid-template-columns: minmax(0, 1fr); }
+    .prep .side { position: static; }
+    .ctl > *, .prep > * { min-width: 0; }
+    .prep .side, .ctl .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 14px; align-items: start; }
+  }
+  /* Barra de arriba compacta */
+  @media (max-width: 900px) {
+    .bar { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+    .bar .t { font-size: 17px; flex-basis: 100%; order: -1; }
+    .bar .t ~ * { flex: 0 1 auto; }
+    .bar button { padding: 8px 11px; font-size: 14px; }
+    .bar button.big { font-size: 15px; }
+    .cfgname { max-width: 60vw; }
+    .control .bar { flex-wrap: wrap; } .control .bar .t { flex-basis: auto; order: 0; }
+    .steps { padding: 10px 12px 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } .steps div { flex-shrink: 0; }
+  }
+  /* Móvil */
+  @media (max-width: 640px) {
+    .prep, .ctl { padding: 12px; gap: 12px; }
+    .grid2, .pers, .row3, .seg2, .views { grid-template-columns: minmax(0, 1fr); }
+    .seg2 { grid-template-columns: 1fr 1fr; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .cc .th { height: 96px; }
+    .cc .acts { grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 0 6px 8px; } .cc .acts button { font-size: 12px; padding: 9px 2px; }
+    .actions { gap: 8px; } .actions button { flex: 1 1 auto; }
+    .progress { flex-basis: 100%; }
+    .frow { grid-template-columns: 22px 44px minmax(0, 1fr); grid-template-areas: "h p i" "f f f" "b b b"; gap: 8px; }
+    .frow .handle { grid-area: h; } .frow .pos { grid-area: p; font-size: 19px; } .frow img { grid-area: i; width: 160px; height: 90px; }
+    .frow .fields { grid-area: f; grid-template-columns: minmax(0, 1fr) 120px; }
+    .frow .btns { grid-area: b; display: flex; gap: 6px; } .frow .btns button { flex: 1 1 auto; }
+    .drop { padding: 18px 12px; font-size: 15px; }
+    .cfg { padding: 10px; } .cfg-b { width: 100%; } .cfg-b button { flex: 1 1 auto; }
+    .bar .navback { padding: 6px 8px; }
+    .control .bar { position: static; } /* en el móvil la barra del control no se queda fija: deja sitio a las fotos */
+    #saveAs, #cfgExport { display: none; } /* en el móvil: Guardar como… está en Configuraciones → Duplicar */
+    .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 380px) { .grid { grid-template-columns: 1fr 1fr; } .frow .fields { grid-template-columns: minmax(0, 1fr); } .frow img { width: 100%; height: auto; aspect-ratio: 16/9; } }
+  /* Pantallas táctiles: dedos en vez de ratón */
+  @media (pointer: coarse) {
+    button, select, .navback { min-height: 44px; } .navback { display: inline-flex; align-items: center; }
+    input, select, textarea { font-size: 16px !important; } /* evita que el iPhone haga zoom al escribir */
+    .frow .handle { display: none; }
+  }
+  @media (pointer: coarse) and (min-width: 641px) { .frow { grid-template-columns: 56px 120px minmax(0, 1fr) auto; } }
+  @media (pointer: coarse) and (max-width: 640px) { .frow { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "p i" "f f" "b b"; } }
   @media print {
     body.app { background: #fff; color: #000; }
     .noprint { display: none !important; }
@@ -504,8 +568,13 @@
     const W = 1920, H = 1080;
     const stage = document.createElement("div"); stage.id = "stage"; app.appendChild(stage);
     const world = document.createElement("div"); world.className = "world"; stage.appendChild(world);
-    function fit() { const k = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(${(innerWidth - W * k) / 2}px,${(innerHeight - H * k) / 2}px) scale(${k})`; }
-    addEventListener("resize", fit); fit();
+    // Se ajusta a cualquier pantalla (vMix, OBS, ordenador, tablet o móvil): siempre entera, centrada y sin barras
+    const vista = () => { const v = window.visualViewport, w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight; return v && v.scale === 1 ? [v.width, v.height] : [w, h]; };
+    function fit() { const [vw, vh] = vista(), k = Math.min(vw / W, vh / H); stage.style.transform = `translate(${(vw - W * k) / 2}px,${(vh - H * k) / 2}px) scale(${k})`; }
+    addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 250));
+    if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+    fit(); requestAnimationFrame(fit);
+    if (matchMedia("(pointer: coarse)").matches && !PREVIEW) { const g = document.createElement("div"); g.className = "girar"; g.textContent = "Gira la pantalla para verlo más grande"; document.body.appendChild(g); setTimeout(() => g.classList.add("fuera"), 5000); }
 
     let M = null, cards = [], slots = [], S = null, first = true, timers = [], fpEl = null, D = null, lastP = null, aimed = -1, spot = null, curL = "c", sideEls = {}, chyKey = "", pend = null;
     const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };

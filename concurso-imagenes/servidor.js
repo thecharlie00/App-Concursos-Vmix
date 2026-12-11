@@ -8,7 +8,7 @@
  */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const NOMBRE = '¿En qué orden pasó?';
 const APP = path.join(__dirname, 'app');                       // archivos de la app (dentro del ejecutable)
 const BASE = process.pkg ? path.dirname(process.execPath) : __dirname;

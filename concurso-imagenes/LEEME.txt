@@ -30,6 +30,12 @@ QUÉ CAMBIA RESPECTO A LA VERSIÓN DE UN SOLO ARCHIVO
     La que está en el concurso se escribe también en config.js (con copia de la anterior en config.anterior.js)
     y las pantallas abiertas se recargan solas.
 
+EN EL MÓVIL, LA TABLET O EL ORDENADOR
+  Todas las partes se ajustan solas al tamaño de la pantalla: Preparar y el Control pasan a una columna
+  en tablet y móvil, con botones grandes para el dedo, y la pantalla del concurso sale siempre entera y
+  centrada (gira el móvil para verla más grande). Para usarlo desde el móvil, activa «Red local» en el
+  menú y abre en el móvil la dirección con la IP que aparece ahí.
+
 DÓNDE SE GUARDA
   En la carpeta «Concurso», junto al programa (las configuraciones, en «Concurso\configuraciones»; las
   borradas van a «configuraciones\papelera» por si te arrepientes). Si Windows no deja escribir ahí (Escritorio o Documentos con
