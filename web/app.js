@@ -260,12 +260,13 @@
         <div class="tarj"><h2 style="margin-top:0">Escena</h2><div id="fEsc"></div>
           <h3>Pantalla dividida (ventanas)</h3><p class="ayuda">Sin foto la ventana queda transparente para poner debajo la cámara en vMix (huecos de 430×620 px en X 50 y X 1440, Y 250).</p><div id="fVen"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Reglas</h2><div id="fReg"></div></div>
-      </div><div>
-        <div class="tarj" style="position:sticky;top:0;z-index:2"><div id="prev"></div></div>
-        <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la vista de arriba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
+
+        <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la prueba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
           <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : I('vista') + ' Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button><button id="ajEd" class="rosa">${I('galeria')} Editor visual</button></div></div>
         <div class="tarj"><h2 style="margin-top:0">Sonidos por momento</h2><table class="t" id="tSon"></table></div>
         <div class="tarj"><h2 style="margin-top:0">Acciones en el mezclador</h2><p class="ayuda">Cuando pase algo en el concurso, el programa manda una orden a vMix o a OBS: un <i>Stinger</i> al ordenar, pasar a la cámara de quien pulsa, mostrar una fuente al acertar… El mezclador se elige en <a href="#salidas">Salidas y mezclador</a>. No se envían en modo ensayo.</p><div id="tVmix" class="reglas-mez"></div><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
+      </div><div class="pl-prueba">
+        <div class="tarj pl-prev"><div id="prev"></div></div>
       </div></div></div>`;
     $('#lpl').innerHTML = P.plantillas.map(p => `<div class="it ${p.id === pl.id ? 'sel' : ''}" data-id="${p.id}">${I('capas')} <span style="flex:1">${esc(p.nombre)}<br><small>${esc((MODS[p.modulo] || {}).nombre || p.modulo)}</small></span></div>`).join('');
     $$('#lpl .it').forEach(el => el.onclick = () => { UI.plantilla = el.dataset.id; ir('plantillas'); });

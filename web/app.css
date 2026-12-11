@@ -341,3 +341,7 @@ a[data-p="salidas"] > .k { display: none; } /* el nombre largo no deja sitio al 
   input, select, textarea { font-size: 16px; } /* el iPhone no hace zoom al escribir */
 }
 #vCam { white-space: normal; max-width: 100%; }
+/* Plantillas: la columna de la prueba solo lleva la prueba, fija al hacer scroll; los ajustes van en la columna del editor */
+.pl-prueba { align-self: start; position: sticky; top: 0; z-index: 2; }
+.pl-prueba .pl-prev { margin: 0; max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 1280px) { .pl-prueba { position: static; } .pl-prueba .pl-prev { max-height: none; } }

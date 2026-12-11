@@ -1,5 +1,8 @@
 # Novedades
 
+## 3.10.2 (diciembre 2026)
+- **Plantillas:** la columna de la derecha solo lleva la prueba, que se queda fija mientras bajas. «Posición y tamaño», «Sonidos por momento» y «Acciones en el mezclador» pasan a la columna del editor, debajo de «Reglas», en vez de quedar debajo de la prueba.
+
 ## 3.10.1 (diciembre 2026) — se ajusta solo a cada pantalla
 - **Móvil, tablet y ordenador:** Plantillas, Contenido, Salidas y mezclador, Tema y el Editor visual se reordenan solos según el ancho. En tablet, la prueba de Plantillas sale encima del editor; en el móvil todo va en una columna, la lista de episodios o plantillas no empuja el editor hasta abajo y las tablas se deslizan de lado en vez de aplastar los campos.
 - **En el móvil** los campos usan letra de 16 px, para que el iPhone no haga zoom al escribir, y las reglas del mezclador se apilan.
