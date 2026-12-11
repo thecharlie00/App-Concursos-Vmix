@@ -1,5 +1,12 @@
 # Novedades
 
+## 3.9.0 (diciembre 2026) — OBS Studio
+- **OBS conectado:** PlatóLive se conecta a OBS por su servidor WebSocket (viene de serie en OBS 28 o posterior: Herramientas → Ajustes del servidor WebSocket). Admite contraseña y se reconecta solo cuando abres OBS.
+- **Añadir a OBS en un clic:** crea las fuentes de navegador de PlatóLive (grafismo transparente o concurso completo) en la escena que elijas, ajustadas al lienzo y con el audio por OBS. Si ya existen, solo las actualiza.
+- **Panel OBS en el Directo:** botones con todas las escenas, guardar repetición y grabar.
+- **Atajos de OBS:** `obs/escena/<nombre>`, `obs/fuente/<escena o *>/<fuente>/on|off`, `obs/grabar/on|off|pausa`, `obs/stream/on|off`, `obs/repeticion`, `obs/silenciar/<audio>` y `obs/media/<fuente>`. Sirven en Stream Deck, en la tienda del chat y en las reglas de Twitch: el chat puede cambiar de cámara gastando monedas.
+- **Automatizaciones:** «cuando pasa esto, haz esto» con cualquier atajo y con retardo. Por ejemplo, al revelar la respuesta correcta, pasar a la escena de la cámara y volver al juego a los 5 segundos. También se pueden lanzar al acertar alguien del chat, al salir el ganador del sorteo o al llegar a la meta. En modo ensayo no se disparan.
+
 ## 3.8.0 (diciembre 2026) — comunidad del chat
 Lo que dan por separado los bots y las extensiones de Twitch (Mix It Up, StreamElements, Crowd Control, Marbles, Jackbox, Streamlabs), dentro del concurso y en Twitch, YouTube y Kick a la vez.
 - **Chat de Kick:** se lee igual que el de Twitch (gratis). Vota, adivina y juega. Se pueden tener Twitch, YouTube y Kick conectados al mismo tiempo.

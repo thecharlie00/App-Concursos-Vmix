@@ -301,3 +301,6 @@ table.t th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600
 .cm-fila { margin-top: 6px; } .cm-l:empty + button { margin-top: 4px; }
 .chatlista .pl.kick { background: #53fc18; color: #0b1a05; } .chatlista .pl.bot { background: var(--acc, #3b82f6); color: #fff; }
 #dJue h3 { margin: 12px 0 6px; } #dJue .fila { flex-wrap: wrap; gap: 6px; }
+/* ---- 3.9 · OBS ---- */
+.obs-esc { display: flex; flex-wrap: wrap; gap: 6px; }
+.obs-esc button.on { border-color: var(--pgm, #e5484d); color: var(--pgm, #e5484d); box-shadow: inset 0 0 0 1px var(--pgm, #e5484d); }

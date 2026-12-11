@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.8.0';
+const VERSION = '3.9.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -216,6 +216,13 @@ const comunidad = crearComunidad({
 });
 process.on('exit', () => { if (DATOS_COM) try { almacen.escribirJSON(rutaCom(), DATOS_COM, true); } catch (e) { } });
 
+/* --------------------------- OBS Studio (obs-websocket 5) y automatizaciones --------------------------- */
+const { crearObs } = require('./obs');
+const ajObs = () => (almacen.ajustes.obs = Object.assign({ host: '127.0.0.1', puerto: 4455, clave: '', auto: false, automatizaciones: [] }, almacen.ajustes.obs));
+const infoObs = () => { const a = ajObs(); return Object.assign({}, obs.estado(), { host: a.host, puerto: a.puerto, hayClave: !!a.clave, auto: a.auto, automatizaciones: a.automatizaciones || [] }); };
+const obs = crearObs({ leer: ajObs, alEstado: () => difundir(JSON.stringify({ t: 'obsEstado', obs: infoObs() }), c => c.rol === 'control') });
+const avisoObs = texto => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'OBS: ' + texto }), c => c.rol === 'control');
+
 /* --------------------------- Twitch con la cuenta del streamer (encuestas, predicciones, puntos de canal) --------------------------- */
 const { crearTwitch } = require('./twitchapi');
 const ajTw = () => (almacen.ajustes.twitchApi = Object.assign({ clientId: '', encuestas: true, avisos: true, reglas: [] }, almacen.ajustes.twitchApi));
@@ -377,6 +384,8 @@ function alEventos(eventos) {
   if (partida && partida.plantilla.modulo === 'preguntas') for (const e of eventos) { if ((e.tipo === 'correcta' || e.tipo === 'fallo') && e.k) comunidad.correcta(e.k); if (e.tipo === 'cambio') comunidad.nuevaPregunta(); }
   if (eventos.some(e => e.tipo === 'votacionAbierta' || e.tipo === 'votacionCerrada')) encuestaTwitch(eventos);
   try { registrar(eventos); } catch (e) { console.error('Registro:', e.message); }
+  // Automatizaciones: «cuando pasa X, haz Y» con cualquier atajo (OBS, sonidos, tienda, comodines…). En ensayo no se disparan.
+  if (partida && !partida.estado.ensayo) for (const e of eventos) for (const r of ajObs().automatizaciones || []) if (r.evento === e.tipo && r.hacer) setTimeout(() => ejecutarOrden(r.hacer), Number(r.retardo) || 0);
   const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
   const { ip, puerto } = p.ajustes.vmix;
   if (partida.estado.ensayo) return;
@@ -593,6 +602,7 @@ function atajo(partes, q, res) {
       jugadores: partida.jugadores.map(j => ({ nombre: j.nombre, color: j.color })), cronoCorriendo: !!e.crono.corriendo, marcadorVisible: !!e.marcador.visible, apuestas: e.marcador.apuestas, comodines: e.marcador.comodines,
       acciones: partida.acciones().map(b => ({ id: b.id, label: String(b.label || b.id).replace(/[▲▼◀▶✓✗⟲↺]/g, '').trim(), off: !!b.off })), escaleta: posEscaleta(), programa: infoPrograma(), clasificacion: e.clasificacion, piezas: (((partida.plantilla.escena || {}).piezas) || []).map(z => ({ id: z.id, nombre: z.nombre, visible: partida.piezaVisible(z.id) })), version: VERSION } : { episodio: null, escaleta: posEscaleta(), version: VERSION });
   }
+  if (orden === 'obs') { obs.orden(partes.slice(1)).then(() => json(res, 200, { ok: true }), e => { avisoObs(e.message); json(res, 409, { error: e.message }); }); return; }
   if (orden === 'escaleta') {
     const esc = ((almacen.proyecto && almacen.proyecto.ajustes.escaleta) || []).filter(id => almacen.proyecto.episodios.some(e => e.id === id));
     if (!esc.length) return json(res, 409, { error: 'La escaleta está vacía' });
@@ -846,6 +856,28 @@ async function rutas(req, res) {
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ranking-chat.csv"' });
       return res.end('\ufeff' + filas.map(f => f.map(v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'));
     }
+    if (ruta === '/api/obs' && M === 'GET') return json(res, 200, infoObs());
+    if (ruta === '/api/obs' && M === 'POST') {
+      const b = await leerJSON(req), a = ajObs();
+      if ((b.clave !== undefined || b.host !== undefined) && !esLocal(req)) return json(res, 403, { error: 'La conexión con OBS solo se cambia en el ordenador del programa' });
+      if (b.host !== undefined) a.host = String(b.host).trim().slice(0, 100) || '127.0.0.1';
+      if (b.puerto !== undefined) a.puerto = Math.max(1, Math.min(65535, Number(b.puerto) || 4455));
+      if (b.clave !== undefined && b.clave !== null) a.clave = String(b.clave).slice(0, 200);
+      if (Array.isArray(b.automatizaciones)) a.automatizaciones = b.automatizaciones.slice(0, 60).map(r => ({ evento: String(r.evento || '').slice(0, 40), hacer: String(r.hacer || '').slice(0, 160), retardo: Math.max(0, Math.min(60000, Number(r.retardo) || 0)) })).filter(r => r.evento && r.hacer);
+      try {
+        if (b.accion === 'conectar') { a.auto = true; obs.conectar(); await new Promise(r => setTimeout(r, 900)); }
+        if (b.accion === 'desconectar') { a.auto = false; obs.desconectar(); }
+        if (b.accion === 'orden') await obs.orden(String(b.orden || '').replace(/^\/?(atajo\/)?obs\//, '').split('/'));
+        if (b.accion === 'refrescar') await obs.refrescar();
+        if (b.accion === 'anadir') {
+          const base = 'http://localhost:' + PUERTO, quiere = Array.isArray(b.salidas) ? b.salidas : ['capa'];
+          const NOMBRES = { capa: ['PlatóLive · Grafismo (transparente)', '/salida/capa'], principal: ['PlatóLive · Concurso completo', '/salida/principal'] };
+          const hechas = await obs.anadirSalidas(String(b.escena || ''), quiere.filter(k => NOMBRES[k]).map(k => ({ nombre: NOMBRES[k][0], url: base + NOMBRES[k][1] })));
+          almacen.guardarAjustes(); return json(res, 200, Object.assign(infoObs(), { hechas }));
+        }
+      } catch (e) { almacen.guardarAjustes(); return json(res, 400, { error: e.message }); }
+      almacen.guardarAjustes(); return json(res, 200, infoObs());
+    }
     if (ruta === '/api/comunidad' && M === 'GET') return json(res, 200, Object.assign(comunidad.info(), { ajustes: ajCom() }));
     if (ruta === '/api/comunidad/monedas.csv' && M === 'GET') {
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="monedas-chat.csv"' });
@@ -951,7 +983,8 @@ function arrancar() {
     const d = almacen.proyecto.ajustes.directo;
     if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
-  if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { }); // cuenta de Twitch conectada en otra sesión
+  if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { });
+  if (ajObs().auto) obs.conectar(); // OBS conectado en otra sesión: se reintenta solo hasta que OBS esté abierto // cuenta de Twitch conectada en otra sesión
   escuchar(PUERTO, 20);
 }
 const sinNavegador = () => process.argv.includes('--sin-navegador') || !!process.env.ESTUDIO_SIN_NAVEGADOR || !!process.env.PLATOLIVE_SIN_NAVEGADOR;

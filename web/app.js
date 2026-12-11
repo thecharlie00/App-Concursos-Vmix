@@ -772,6 +772,7 @@
         <div class="tarj" id="jgCard"></div>
         <div class="tarj" id="comCard"></div>
         <div class="tarj" id="twCard"></div>
+        <div class="tarj" id="obsCard"></div>
         <div class="tarj" id="iaCard"></div>
         <div class="tarj"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
           <div class="fila"><button id="simB"></button><span class="ayuda crece" id="simE"></span></div><div id="simL" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
@@ -1061,6 +1062,7 @@
     { k: 'esc', t: 'Escaleta del programa', col: 0, html: '<div class="tarj" id="dEscEd"></div>' },
     { k: 'cha', t: 'Chat en directo', col: 0, html: '<div class="tarj" id="dChat"></div>' },
     { k: 'jue', t: 'Juegos del chat', col: 0, html: '<div class="tarj" id="dJue"></div>' },
+    { k: 'obs', t: 'OBS', col: 0, html: '<div class="tarj" id="dObs"></div>' },
     { k: 'mon', t: 'Salida', col: 1, html: '<div class="tarj"><h2>Salida</h2><div class="monitor"><span class="rot">SALIDA</span><div class="prev"><iframe src="/salida/principal?preview=1&mute=1"></iframe></div></div><p class="ayuda" style="margin:6px 0 0">Copia de la salida (sin sonido). Lo que se ve aquí es lo que sale en vMix.</p></div>' },
     { k: 'com', t: 'Escena, marcador y cronómetro', col: 1, html: '<div class="tarj" id="dCom"></div>' },
     { k: 'gra', t: 'Clasificación y piezas', col: 1, html: '<div class="tarj" id="dGra"></div>' },
@@ -1106,6 +1108,7 @@
     $('#dCar').onclick = async () => { const id = $('#dEp').value; if (!id) return; if (e && INFO.directo && INFO.directo !== id && !confirm('Hay otro episodio en directo. ¿Cambiar?')) return; await guardarYa(); await cargarDirecto(id); };
     $('#dUndo').onclick = () => enviarVivo({ m: 'deshacer' });
     }
+    if ($('#dObs') && cambia('obs', [OBS])) pintaObsDirecto();
     if (cambia('esc', [CTX_VER, INFO.directo, P && P.ajustes.escaleta, P && P.ajustes.programa, (P ? P.episodios : []).map(x => x.id + x.nombre)])) pintaEscaleta();
     if (!e || !ctx || !ctx.plantilla) { if ($('#dMod')) $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; if ($('#dCom')) $('#dCom').innerHTML = ''; pintaChecks(); return; }
     if ($('#dModT')) $('#dModT').textContent = (MODS[ctx.plantilla.modulo] || {}).nombre || 'Concurso';
@@ -1376,6 +1379,7 @@
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
     else if (msg.t === 'chat') { CHAT.lista.push(msg.m); if (CHAT.lista.length > 60) CHAT.lista.shift(); if (PAGINA === 'directo') pintaChatLista(); if (msg.m && msg.m.acierta && PAGINA === 'salidas') setTimeout(pintaJuegoChat, 300); }
+    else if (msg.t === 'obsEstado') { OBS = msg.obs; if (PAGINA === 'directo') pintaObsDirecto(); }
     else if (msg.t === 'twitchEstado') { TWITCH = Object.assign({}, TWITCH, msg.twitch); if (PAGINA === 'directo') pintaPrediccion(); if (PAGINA === 'salidas') pintaTwitch(); }
     else if (msg.t === 'chatEstado') { CHAT.info = msg.chat; if (PAGINA === 'directo') pintaChat(); if (PAGINA === 'salidas' && UI.pintaChatAj) UI.pintaChatAj(); }
     else if (msg.t === 'fuente') { const e = P && P.episodios.find(x => x.id === msg.episodio); if (e) { if (msg.items) e.contenido.items = msg.items; e.fuente = Object.assign(e.fuente || {}, msg.fuente); if (PAGINA === 'contenido' && UI.pintaFuente) UI.pintaFuente(e.id); } }
@@ -1530,7 +1534,7 @@
       $('#chPr', cc).onclick = () => post({ accion: 'prueba', nombre: 'Prueba', texto: '¡Hola desde el chat! A' });
     };
     UI.pintaChatAj = pintaChatAj; pintaChatAj();
-    pintaJuegoChat(); pintaTwitch(); pintaComunidad();
+    pintaJuegoChat(); pintaTwitch(); pintaComunidad(); pintaObs();
     const ic = $('#iaCard'), ia = await api('/api/ia');
     ic.innerHTML = `<h2 style="margin-top:0">Inteligencia artificial <span class="tag">Pro</span></h2><p class="ayuda">Para «Contenido → Generar con IA»: escribe preguntas, paneles o el rosco a partir de un tema o de un texto (un artículo, unos apuntes). Usa tu propia clave; el contenido se revisa antes de añadirlo.</p>
       <div class="fila"><select id="iaPr">${Object.entries(ia.proveedores).map(([k, v]) => `<option value="${k}" ${ia.proveedor === k ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select><input id="iaMo" class="crece" placeholder="Modelo (vacío: ${esc(ia.proveedores[ia.proveedor].modelo)})" value="${esc(ia.modelo)}"></div>
@@ -1610,7 +1614,7 @@
   }
   /* Comunidad del chat (ajustes): monedas, comandos, tienda, mensajes programados y meta */
   function editorLista(cont, filas, cols, nueva) {
-    const fila = (r, i) => `<div class="fila cm-fila">${cols.map(([k, ph, w, tipo]) => `<input data-k="${k}" ${tipo === 'n' ? 'type="number" min="0"' : ''} placeholder="${esc(ph)}" title="${esc(ph)}" value="${esc(r[k] ?? '')}" ${w ? `style="width:${w}px"` : 'class="crece"'}>`).join('')}<button class="peq" data-quita title="Quitar">${I('papelera')}</button></div>`;
+    const fila = (r, i) => `<div class="fila cm-fila">${cols.map(([k, ph, w, tipo, lista]) => `<input data-k="${k}" ${lista ? `list="${lista}"` : ''} ${tipo === 'n' ? 'type="number" min="0"' : ''} placeholder="${esc(ph)}" title="${esc(ph)}" value="${esc(r[k] ?? '')}" ${w ? `style="width:${w}px"` : 'class="crece"'}>`).join('')}<button class="peq" data-quita title="Quitar">${I('papelera')}</button></div>`;
     cont.innerHTML = `<div class="cm-l">${filas.map(fila).join('')}</div><button class="peq" data-anade>${I('mas')} Añadir</button>`;
     cont.onclick = e => { if (e.target.closest('[data-quita]')) e.target.closest('.cm-fila').remove(); if (e.target.closest('[data-anade]')) $('.cm-l', cont).insertAdjacentHTML('beforeend', fila(nueva, 0)); };
     return () => $$('.cm-fila', cont).map(f => Object.fromEntries(cols.map(([k, , , tipo]) => { const v = $(`[data-k="${k}"]`, f).value; return [k, tipo === 'n' ? Number(v) || 0 : v]; })));
@@ -1641,6 +1645,41 @@
     };
     $('#cmCsv', c).onclick = () => { location.href = '/api/comunidad/monedas.csv'; };
     $('#cmRe', c).onclick = async () => { if (confirm('¿Poner a cero las monedas de todo el mundo?')) { await postCom({ accion: 'reiniciarMonedas' }); pintaComunidad(); } };
+  }
+  /* OBS Studio */
+  let OBS = null;
+  const EVENTOS_AUTO = [['pulsado', 'Alguien pulsa'], ['acierto', 'Acierto'], ['fallo', 'Fallo'], ['correcta', 'Respuesta correcta revelada'], ['cambio', 'Siguiente prueba'], ['tiempoFin', 'Se acaba el tiempo'], ['chatAcierta', 'Acierta alguien del chat'], ['alerta', 'Aviso de Twitch (bits, subs, raid…)'], ['votacionAbierta', 'Se abre una votación'], ['votacionCerrada', 'Se cierra una votación'], ['sorteoGanador', 'Sale el ganador del sorteo'], ['apuestaResuelta', 'Se resuelve una apuesta'], ['supervGanan', 'Hay último en pie'], ['metaLograda', 'Se consigue la meta'], ['rankingChatEntra', 'Entra el ranking del chat'], ['clasificacionEntra', 'Entra la clasificación']];
+  const postObs = async b => { const x = await api('/api/obs', { method: 'POST', body: b }); if (x.error) toast(x.error, true); else OBS = x; return x; };
+  async function pintaObs() {
+    const c = $('#obsCard'); if (!c) return;
+    const o = OBS = await api('/api/obs');
+    c.innerHTML = `<h2 style="margin-top:0">OBS Studio ${o.conectado ? `<span class="tag vivo">conectado${o.version ? ' · ' + esc(o.version) : ''}</span>` : ''}</h2>
+      <p class="ayuda">PlatóLive cambia escenas de OBS, muestra u oculta fuentes, guarda repeticiones y añade sus salidas como fuentes de navegador en un clic. En OBS: <b>Herramientas → Ajustes del servidor WebSocket</b>, marca «Activar servidor WebSocket» y copia la contraseña.</p>
+      <div class="fila"><input id="obH" value="${esc(o.host)}" placeholder="127.0.0.1" style="width:150px" title="Ordenador de OBS"><input id="obP" type="number" value="${o.puerto}" style="width:90px" title="Puerto"><input id="obC" type="password" class="crece" placeholder="${o.hayClave ? 'Contraseña guardada' : 'Contraseña del servidor WebSocket'}" autocomplete="off"><button class="rosa" id="obB">${o.auto ? 'Desconectar' : 'Conectar'}</button></div>
+      ${o.error && !o.conectado ? `<p class="ayuda" style="color:var(--pgm)">${esc(o.error)}</p>` : ''}
+      ${o.conectado ? `<h3>Añadir PlatóLive a OBS</h3><div class="fila" style="flex-wrap:wrap"><select id="obE">${o.escenas.map(n => `<option ${n === o.escena ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><label class="ch"><input type="checkbox" id="obSc" checked> Grafismo transparente (encima del juego o la cámara)</label><label class="ch"><input type="checkbox" id="obSp"> Concurso completo (con fondo)</label><button class="peq rosa" id="obA">Añadir a la escena</button></div>
+        <p class="ayuda">Crea fuentes de navegador de 1920×1080 con el audio por OBS. Si ya existen, solo las actualiza.</p>` : ''}
+      <h3>Automatizaciones</h3><p class="ayuda">Cuando pasa algo en el concurso o en el chat, PlatóLive ejecuta una orden de atajo: <code>obs/escena/Cámara</code>, <code>obs/fuente/*/Confeti/on</code> (<code>*</code> es la escena actual), <code>obs/repeticion</code>, <code>obs/grabar/on</code>, <code>sfx/aplausos</code>… El retardo va en milisegundos. En modo ensayo no se disparan.</p>
+      <datalist id="evLista">${EVENTOS_AUTO.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</datalist>
+      <div id="obR"></div><div class="fila" style="margin-top:6px"><button class="peq rosa" id="obG">Guardar automatizaciones</button><span class="crece"></span><input id="obT" placeholder="obs/escena/Cámara" style="width:220px"><button class="peq" id="obPr">Probar orden</button></div>`;
+    const leeR = editorLista($('#obR', c), o.automatizaciones || [], [['evento', 'Cuando (evento)', 220, '', 'evLista'], ['hacer', 'Orden (obs/escena/Cámara)'], ['retardo', 'Retardo ms', 100, 'n']], { evento: 'acierto', hacer: 'obs/escena/', retardo: 0 });
+    $('#obB', c).onclick = async () => { const b = o.auto ? { accion: 'desconectar' } : { accion: 'conectar', host: $('#obH', c).value, puerto: Number($('#obP', c).value), clave: $('#obC', c).value || null }; await postObs(b); pintaObs(); };
+    if ($('#obA', c)) $('#obA', c).onclick = async () => { const sal = []; if ($('#obSc', c).checked) sal.push('capa'); if ($('#obSp', c).checked) sal.push('principal'); if (!sal.length) return toast('Elige al menos una salida', true); const x = await postObs({ accion: 'anadir', escena: $('#obE', c).value, salidas: sal }); if (!x.error) toast('Añadido a OBS: ' + x.hechas.join(', ')); };
+    $('#obG', c).onclick = async () => { const x = await postObs({ automatizaciones: leeR() }); if (!x.error) toast('Automatizaciones guardadas'); };
+    $('#obPr', c).onclick = async () => { const ord = $('#obT', c).value.trim(); if (!ord) return; const x = /^\/?(atajo\/)?obs\//.test(ord) ? await postObs({ accion: 'orden', orden: ord }) : await api('/atajo/' + ord.replace(/^\/?(atajo\/)?/, '')); if (!x.error) toast('Hecho'); else toast(x.error, true); };
+  }
+  function pintaObsDirecto() {
+    const c = $('#dObs'); if (!c) return;
+    if (!OBS) { api('/api/obs').then(o => { OBS = o; pintaObsDirecto(); }).catch(() => { }); return; }
+    const o = OBS;
+    c.innerHTML = !o.conectado ? `<h2 style="margin-top:0">OBS</h2><p class="ayuda">${o.auto ? esc(o.error || 'Conectando con OBS…') : 'Conecta OBS en <a href="#salidas">Salidas y vMix → OBS Studio</a> para cambiar escenas desde aquí.'}</p>`
+      : `<h2 style="margin-top:0">OBS <span class="tag vivo">${esc(o.escena)}</span></h2><div class="obs-esc">${o.escenas.map(n => `<button class="peq${n === o.escena ? ' on' : ''}" data-esc="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+        <div class="fila" style="margin-top:8px"><button class="peq" data-or="repeticion">Guardar repetición</button><button class="peq" data-or="grabar/on">Grabar</button><button class="peq" data-or="grabar/off">Parar grabación</button></div>`;
+    c.onclick = async e => {
+      const b = e.target.closest('[data-esc],[data-or]'); if (!b) return;
+      const ord = b.dataset.esc !== undefined ? 'escena/' + encodeURIComponent(b.dataset.esc) : b.dataset.or;
+      const x = await api('/atajo/obs/' + ord); if (x.error) toast(x.error, true);
+    };
   }
   /* Cuenta de Twitch del streamer: encuestas, predicciones, puntos de canal, bits, subs y raids */
   const TW_CUANDO = { recompensa: 'Canjean una recompensa de puntos de canal', bits: 'Mandan bits', sub: 'Alguien se suscribe', regalo: 'Regalan suscripciones', raid: 'Llega una raid' };
