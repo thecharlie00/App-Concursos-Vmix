@@ -753,3 +753,30 @@ body.transp, body.huecos { background: transparent; }
 /* Copia de la salida dentro del panel de control: el juego se anima igual, pero sin adornos en bucle (ahorra CPU al ordenador de realización) */
 .previa .bulb::after, .previa .marquee .script, .previa .beam { animation: none !important; }
 .previa .bulb::after { opacity: 0; }
+
+/* ---- 3.7 · el chat juega ---- */
+.pz-m.acierta { border-left: 6px solid var(--acierto); box-shadow: 0 0 22px color-mix(in srgb, var(--acierto) 60%, transparent); }
+.ranking-chat .cl-f { grid-template-columns: 80px 1fr 1fr 170px; }
+.ranking-chat .cl-n { font-size: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-chat .rk-vacio { font-size: 38px; color: var(--texto); opacity: .8; }
+/* Cartel «¡Acierto del chat!»: entra desde arriba, centrado, con el color del nombre en Twitch */
+.chat-gana { position: absolute; left: 50%; top: 70px; z-index: 46; transform: translate(-50%, -160%); min-width: 640px; max-width: 1400px; padding: 22px 54px 26px; border-radius: 28px; text-align: center;
+  background: color-mix(in srgb, var(--placa) 92%, transparent); border: 4px solid var(--c, var(--oro)); box-shadow: 0 0 46px color-mix(in srgb, var(--c, var(--oro)) 55%, transparent), 0 20px 60px rgba(0,0,0,.55);
+  color: var(--texto); opacity: 0; pointer-events: none; transition: transform .55s cubic-bezier(.2,1.4,.4,1), opacity .3s; display: grid; gap: 4px; }
+.chat-gana.on { transform: translate(-50%, 0); opacity: 1; }
+.chat-gana small { font-size: 28px; color: var(--oro); font-weight: 700; }
+.chat-gana b { font-size: 66px; line-height: 1.05; color: var(--c, var(--texto)); text-shadow: 0 2px 0 rgba(0,0,0,.4); overflow-wrap: anywhere; }
+.chat-gana span { font-size: 34px; opacity: .9; }
+.chat-gana em { position: absolute; right: -26px; top: -26px; font-style: normal; font-size: 34px; font-weight: 800; background: var(--acierto); color: #fff; padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+/* Avisos de Twitch: tarjeta abajo a la izquierda, por encima del marcador */
+.tw-alerta { position: absolute; left: 60px; bottom: 200px; z-index: 47; display: flex; align-items: center; gap: 22px; max-width: 900px; padding: 20px 34px 20px 22px; border-radius: 24px;
+  background: color-mix(in srgb, var(--placa) 94%, transparent); border: 3px solid #9146ff; box-shadow: 0 0 40px rgba(145,70,255,.5), 0 16px 44px rgba(0,0,0,.5);
+  color: var(--texto); opacity: 0; transform: translateX(-120%); transition: transform .5s cubic-bezier(.2,1.3,.4,1), opacity .3s; pointer-events: none; }
+.tw-alerta.on { opacity: 1; transform: none; }
+.tw-alerta small { display: block; font-size: 26px; color: #bf94ff; font-weight: 700; }
+.tw-alerta b { display: block; font-size: 48px; line-height: 1.1; }
+.tw-alerta span { display: block; font-size: 28px; opacity: .85; margin-top: 4px; }
+.tw-ico { flex: 0 0 84px; height: 84px; border-radius: 22px; background: #9146ff; display: grid; place-items: center; font-style: normal; font-size: 46px; color: #fff; }
+.tw-ico::before { content: '★'; }
+.tw-ico.tw-bits::before { content: '◆'; } .tw-ico.tw-sub::before, .tw-ico.tw-regalo::before { content: '♥'; } .tw-ico.tw-raid::before { content: '➜'; } .tw-ico.tw-texto::before { content: '!'; }
+@media (prefers-reduced-motion: reduce) { .chat-gana, .tw-alerta { transition: opacity .3s; } }

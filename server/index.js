@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.6.0';
+const VERSION = '3.7.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -166,10 +166,88 @@ const chat = crearChat({
   alMensaje: m => {
     let voto = -1; const c = ajChat(), V = partida && partida.estado.votacion;
     if (c.votos && V && V.abierta) { voto = leerVoto(m.texto, V.opciones.length); if (voto >= 0 && !partida.votar(voto, m.plataforma + ':' + m.usuario, V.id)) voto = -1; }
-    difundir(JSON.stringify({ t: 'chat', m: Object.assign({}, m, { voto }) }), c2 => !esMovil(c2) && c2.rol !== 'demo');
+    const acierta = voto < 0 && chatAdivina(m);
+    difundir(JSON.stringify({ t: 'chat', m: Object.assign({}, m, { voto, acierta }) }), c2 => !esMovil(c2) && c2.rol !== 'demo');
   },
   alEstado: s => difundir(JSON.stringify({ t: 'chatEstado', chat: s }), c => c.rol === 'control')
 });
+
+/* --------------------------- «El chat adivina» y ranking del chat --------------------------- */
+const CJ = require('./chatjuego');
+const ajJuego = () => (almacen.ajustes.chatJuego = Object.assign({ adivina: true, puntos: 10, tolerante: true }, almacen.ajustes.chatJuego));
+const rankingChat = () => (almacen.ajustes.rankingChat = almacen.ajustes.rankingChat || {});
+let tRanking = null; const guardarRanking = () => { clearTimeout(tRanking); tRanking = setTimeout(() => almacen.guardarAjustes(), 1000); };
+const topChat = () => CJ.topRanking(rankingChat(), 10);
+// ¿El mensaje es la respuesta? El primero que acierta resuelve la prueba, suma al ranking y sale en pantalla
+function chatAdivina(m) {
+  const J = ajJuego(); if (!J.adivina || !partida || !m || m.plataforma === 'sistema') return false;
+  const mod = partida.plantilla.modulo; if (!CJ.MODULOS_CHAT.includes(mod)) return false;
+  const items = ((partida.episodio || {}).contenido || {}).items || [];
+  const obj = CJ.objetivos(mod, partida.estado.mod, items, partida.mod).find(o => CJ.coincide(m.texto, o.respuesta, J.tolerante !== false));
+  if (!obj) return false;
+  const pts = Math.max(0, Number(J.puntos) || 0);
+  CJ.sumarRanking(rankingChat(), m.plataforma + ':' + m.usuario, m.nombre || m.usuario, m.color, pts); guardarRanking();
+  partida.ejecutar({ m: 'chatGana', accion: obj.accion, args: obj.args, nombre: m.nombre || m.usuario, color: m.color, respuesta: obj.respuesta, puntos: pts, top: topChat() });
+  return true;
+}
+
+/* --------------------------- Twitch con la cuenta del streamer (encuestas, predicciones, puntos de canal) --------------------------- */
+const { crearTwitch } = require('./twitchapi');
+const ajTw = () => (almacen.ajustes.twitchApi = Object.assign({ clientId: '', encuestas: true, avisos: true, reglas: [] }, almacen.ajustes.twitchApi));
+const twitch = crearTwitch({
+  leer: ajTw, guardar: c => { almacen.ajustes.twitchApi = c; almacen.guardarAjustes(); },
+  alEstado: s => difundir(JSON.stringify({ t: 'twitchEstado', twitch: infoTwitch() }), c => c.rol === 'control'),
+  alEvento: e => alTwitch(e)
+});
+const normTxt = t => CJ.normalizar(t);
+function infoTwitch() { const a = ajTw(); return Object.assign({}, twitch.estado(), { clientId: a.clientId, encuestas: a.encuestas, avisos: a.avisos, reglas: a.reglas || [], prediccion: PRED.actual ? { titulo: PRED.actual.title, estado: PRED.actual.status, resultados: (PRED.actual.outcomes || []).map(o => o.title) } : null }); }
+// Un evento de Twitch: aviso en pantalla y, si hay reglas, la acción que el streamer haya elegido (con la misma sintaxis que los atajos)
+function alTwitch(e) {
+  const A = ajTw(); if (!partida) return;
+  if (A.avisos) partida.ejecutar({ m: 'alerta', tipo: e.tipo, quien: e.quien, texto: e.tipo === 'recompensa' ? e.recompensa + (e.texto ? ': ' + e.texto : '') : e.texto, cantidad: e.cantidad });
+  for (const r of A.reglas || []) {
+    if (r.cuando !== e.tipo || !r.hacer) continue;
+    if (r.cuando === 'recompensa' && r.nombre && normTxt(r.nombre) !== normTxt(e.recompensa)) continue;
+    if (Number(r.min) && (Number(e.cantidad) || 0) < Number(r.min)) continue;
+    ejecutarOrden(r.hacer);
+  }
+}
+// Ejecuta una orden de atajo («crono/iniciar», «sfx/aplauso»…) sin petición HTTP de por medio
+function ejecutarOrden(orden) {
+  const [ruta, qs] = String(orden || '').replace(/^\/?(atajo\/)?/, '').split('?');
+  const nulo = { writeHead() { }, setHeader() { }, end() { } };
+  try { atajo(ruta.split('/').filter(Boolean), new URLSearchParams(qs || ''), nulo); } catch (e) { console.error('Regla de Twitch:', e.message); }
+}
+// Encuesta nativa a la vez que la votación de PlatóLive; al cerrar, sus votos se suman
+const ENC = { id: null, vot: 0 };
+async function encuestaTwitch(eventos) {
+  if (!partida || !twitch.estado().conectado || !ajTw().encuestas || !esPro('twitch')) return;
+  const V = partida.estado.votacion;
+  if (eventos.some(e => e.tipo === 'votacionAbierta') && V.opciones.length <= 5) {
+    try { const p = await twitch.crearEncuesta(V.pregunta || 'Votación', V.opciones, 600); Object.assign(ENC, { id: p && p.id, vot: V.id }); } catch (e) { avisoTwitch('No se pudo abrir la encuesta de Twitch: ' + e.message); }
+  }
+  if (eventos.some(e => e.tipo === 'votacionCerrada') && ENC.id) {
+    const id = ENC.id, vot = ENC.vot; ENC.id = null;
+    try { const votos = await twitch.terminarEncuesta(id); if (partida && votos.some(Boolean)) partida.ejecutar({ m: 'votosExternos', id: vot, votos }, { interna: true }); } catch (e) { avisoTwitch('No se pudo cerrar la encuesta de Twitch: ' + e.message); }
+  }
+}
+const avisoTwitch = texto => difundir(JSON.stringify({ t: 'aviso', texto }), c => c.rol === 'control');
+// Predicción con puntos de canal: «¿Acertará…?» con Sí / No (o lo que se escriba)
+const PRED = { actual: null };
+async function prediccion(b) {
+  if (b.a === 'abrir') { const res = (b.resultados && b.resultados.length >= 2) ? b.resultados : ['Sí', 'No']; PRED.actual = await twitch.crearPrediccion(b.titulo || '¿Acertará?', res, Number(b.segundos) || 90); }
+  else if (!PRED.actual) throw new Error('No hay ninguna predicción abierta');
+  else if (b.a === 'bloquear') PRED.actual = await twitch.cambiarPrediccion(PRED.actual.id, 'LOCKED');
+  else if (b.a === 'resolver') { const o = (PRED.actual.outcomes || [])[Number(b.i)]; if (!o) throw new Error('Resultado no válido'); await twitch.cambiarPrediccion(PRED.actual.id, 'RESOLVED', o.id); PRED.actual = null; }
+  else if (b.a === 'cancelar') { await twitch.cambiarPrediccion(PRED.actual.id, 'CANCELED'); PRED.actual = null; }
+}
+
+// Twitch devuelve el permiso en el «#» de la dirección: esta página lo recoge y se lo pasa al programa
+const PAGINA_VUELTA = `<!doctype html><meta charset="utf-8"><title>PlatóLive · Twitch</title><body style="font:16px system-ui;background:#101014;color:#eee;display:grid;place-items:center;height:100vh;margin:0"><div id="m">Conectando con Twitch…</div><script>
+const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search),m=document.getElementById('m');
+if(!h.get('access_token')){m.textContent='Twitch no ha dado permiso'+(q.get('error_description')?': '+q.get('error_description'):'')+'. Cierra esta pestaña y prueba otra vez.';}
+else fetch('/api/twitch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'token',token:h.get('access_token')})}).then(r=>r.json()).then(j=>{history.replaceState(null,'','/twitch/vuelta');m.textContent=j.error?('No se pudo conectar: '+j.error):('Cuenta de Twitch conectada ('+(j.login||'')+'). Ya puedes cerrar esta pestaña.');});
+</script>`;
 
 /* --------------------------- PIN para equipos remotos --------------------------- */
 // Si hay PIN, los equipos que no son este ordenador necesitan PIN para editar o controlar. Las salidas para vMix siempre van libres.
@@ -271,6 +349,7 @@ function informeHTML() {
     <h2>Lo que pasó</h2><table class="ev"><tr><th>Hora</th><th>Concurso</th><th>Qué</th><th>Jugador</th><th>Puntos</th></tr>${R.eventos.filter(x => !x.ensayo).slice(-800).map(x => `<tr><td>${e(new Date(x.t).toLocaleTimeString('es-ES', { hour12: false }))}</td><td>${e(x.episodio)}</td><td>${e(x.que)}</td><td>${e(x.jugador)}</td><td>${x.delta !== undefined ? (x.delta > 0 ? '+' : '') + e(x.delta) : ''}</td></tr>`).join('')}</table></body></html>`;
 }
 function alEventos(eventos) {
+  if (eventos.some(e => e.tipo === 'votacionAbierta' || e.tipo === 'votacionCerrada')) encuestaTwitch(eventos);
   try { registrar(eventos); } catch (e) { console.error('Registro:', e.message); }
   const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
   const { ip, puerto } = p.ajustes.vmix;
@@ -526,6 +605,9 @@ function atajo(partes, q, res) {
     case 'pieza': acc = { m: 'pieza', id: v1, v: v2 === undefined || v2 === 'alternar' ? undefined : alt(v2) }; break;
     case 'comodin': acc = { m: 'comodin', j: Number(v1), nombre: decodeURIComponent(v2 || '') }; break;
     case 'apuesta': acc = { m: 'apuesta', j: Number(v1), v: Number(v2) }; break;
+    case 'sfx': acc = { m: 'sfx', nombre: /^(synth|rec):/.test(v1 || '') ? v1 : 'synth:' + (v1 || 'ding') }; break;
+    case 'rankingchat': acc = { m: 'chatRanking', v: alt(v1, e.chat && e.chat.ranking), top: topChat() }; break;
+    case 'alerta': acc = { m: 'alerta', tipo: 'texto', texto: decodeURIComponent(v1 || ''), quien: decodeURIComponent(v2 || '') }; break;
     case 'resolverApuesta': acc = { m: 'resolverApuesta', j: Number(v1), ok: v2 === 'ok' || v2 === '1' || v2 === 'si' }; break;
     default: return json(res, 404, { error: 'Orden desconocida: ' + orden });
   }
@@ -605,6 +687,7 @@ async function rutas(req, res) {
     if (ruta.startsWith('/web/')) { const f = path.join(WEB, path.normalize(ruta.slice(5)).replace(/^(\.\.[/\\])+/, '')); return enviarArchivo(req, res, f, false); }
     if (ruta.startsWith('/recursos/')) { if (!almacen.actual) { res.writeHead(404); return res.end(); } return enviarArchivo(req, res, almacen.rutaRecurso(ruta.slice(10)), true); }
     if (ruta.startsWith('/atajo/') && !autorizado(req, u)) return json(res, 401, { error: 'Falta el PIN (añade ?pin=XXXX a la dirección)' });
+    if (ruta === '/twitch/vuelta') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(PAGINA_VUELTA); }
     if (ruta.startsWith('/atajo/')) return atajo(ruta.slice(7).split('/').filter(Boolean), u.searchParams, res);
     if (!ruta.startsWith('/api/')) { res.writeHead(404); return res.end('No encontrado'); }
 
@@ -709,12 +792,44 @@ async function rutas(req, res) {
       ['votos', 'pantalla'].forEach(k => { if (b[k] !== undefined) c[k] = !!b[k]; });
       if (b.ytClave !== undefined && !String(b.ytClave).startsWith('••••')) c.ytClave = String(b.ytClave).trim();
       try {
-        if (b.accion === 'twitch') { if (!esPro('chat')) return sinPro(res, 'El chat en directo'); c.canal = String(b.canal || ''); chat.twitch(c.canal); }
+        if (b.accion === 'twitch') { c.canal = String(b.canal || ''); chat.twitch(c.canal); }
         if (b.accion === 'youtube') { if (!esPro('chat')) return sinPro(res, 'El chat en directo'); c.video = String(b.video || ''); await chat.youtube(c.video, c.ytClave); }
         if (b.accion === 'pararTwitch') chat.pararTwitch(); if (b.accion === 'pararYoutube') chat.pararYoutube();
         if (b.accion === 'prueba') chat.simular({ plataforma: 'prueba', usuario: 'p' + Math.random().toString(36).slice(2, 7), nombre: String(b.nombre || 'Prueba'), texto: String(b.texto || '') });
       } catch (e) { almacen.guardarAjustes(); return json(res, 400, { error: e.message }); }
+      if (b.accion === 'prueba') return json(res, 200, chat.info()); // un mensaje de prueba no cambia nada: no se redibujan las salidas (se perdería el cartel del acierto)
       almacen.guardarAjustes(); refrescarTodo(); return json(res, 200, chat.info());
+    }
+    if (ruta === '/api/chatjuego' && M === 'GET') return json(res, 200, { ajustes: ajJuego(), top: CJ.topRanking(rankingChat(), 50), total: Object.keys(rankingChat()).length, modulos: CJ.MODULOS_CHAT });
+    if (ruta === '/api/chatjuego' && M === 'POST') {
+      const b = await leerJSON(req), J = ajJuego();
+      if (b.adivina !== undefined) J.adivina = !!b.adivina; if (b.tolerante !== undefined) J.tolerante = !!b.tolerante; if (b.puntos !== undefined) J.puntos = Math.max(0, Math.min(1000, Number(b.puntos) || 0));
+      if (b.accion === 'reiniciarRanking') { almacen.ajustes.rankingChat = {}; if (partida) partida.ejecutar({ m: 'chatRanking', top: [] }, { interna: true }); }
+      if (b.accion === 'ranking' && partida) partida.ejecutar({ m: 'chatRanking', v: b.v, top: topChat() });
+      almacen.guardarAjustes(); return json(res, 200, { ajustes: J, top: CJ.topRanking(rankingChat(), 50), total: Object.keys(rankingChat()).length });
+    }
+    if (ruta === '/api/chatjuego/ranking.csv' && M === 'GET') {
+      const filas = [['Puesto', 'Nombre', 'Plataforma', 'Puntos', 'Aciertos']].concat(CJ.topRanking(rankingChat(), 100000).map((x, i) => [i + 1, x.n, x.k.split(':')[0], x.p, x.a]));
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ranking-chat.csv"' });
+      return res.end('\ufeff' + filas.map(f => f.map(v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'));
+    }
+    if (ruta === '/api/twitch' && M === 'GET') return json(res, 200, Object.assign(infoTwitch(), { scopes: twitch.SCOPES, vuelta: 'http://localhost:' + PUERTO + '/twitch/vuelta' }));
+    if (ruta === '/api/twitch' && M === 'POST') {
+      if (!esLocal(req)) return json(res, 403, { error: 'La cuenta de Twitch solo se conecta en el ordenador del programa' });
+      const b = await leerJSON(req), A = ajTw();
+      if (b.clientId !== undefined) A.clientId = String(b.clientId).trim().slice(0, 64);
+      ['encuestas', 'avisos'].forEach(k => { if (b[k] !== undefined) A[k] = !!b[k]; });
+      if (Array.isArray(b.reglas)) A.reglas = b.reglas.slice(0, 30).map(r => ({ cuando: String(r.cuando || ''), nombre: String(r.nombre || '').slice(0, 60), min: Number(r.min) || 0, hacer: String(r.hacer || '').slice(0, 120) })).filter(r => ['recompensa', 'bits', 'sub', 'regalo', 'raid'].includes(r.cuando));
+      almacen.guardarAjustes();
+      try {
+        if (b.accion === 'conectar') { if (!esPro('twitch')) return sinPro(res, 'La conexión con la cuenta de Twitch'); if (!A.clientId) throw new Error('Escribe primero el Client ID de tu aplicación de Twitch'); return json(res, 200, { url: twitch.urlConectar(A.clientId, 'http://localhost:' + PUERTO + '/twitch/vuelta') }); }
+        if (b.accion === 'token') { if (!esPro('twitch')) return sinPro(res, 'La conexión con la cuenta de Twitch'); await twitch.guardarToken(String(b.token || '')); }
+        if (b.accion === 'desconectar') twitch.desconectar(true);
+        if (b.accion === 'prediccion') { if (!esPro('twitch')) return sinPro(res, 'Las predicciones de Twitch'); await prediccion(b); }
+        if (b.accion === 'probarAviso' && partida) alTwitch({ tipo: b.tipo || 'bits', quien: 'Prueba', cantidad: 100, recompensa: b.recompensa || 'Recompensa de prueba', texto: '' });
+      } catch (e) { return json(res, 400, { error: e.message }); }
+      difundir(JSON.stringify({ t: 'twitchEstado', twitch: infoTwitch() }), c => c.rol === 'control');
+      return json(res, 200, infoTwitch());
     }
     if (ruta === '/api/ia' && M === 'GET') { const a = almacen.ajustes.ia || {}; return json(res, 200, { proveedor: a.proveedor || 'anthropic', modelo: a.modelo || '', clave: a.clave ? '••••' + a.clave.slice(-4) : '', proveedores: Object.fromEntries(Object.entries(IA.PROVEEDORES).map(([k, v]) => [k, { nombre: v.nombre, modelo: v.modelo }])) }); }
     if (ruta === '/api/ia' && M === 'POST') {
@@ -775,6 +890,7 @@ function arrancar() {
     const d = almacen.proyecto.ajustes.directo;
     if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
+  if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { }); // cuenta de Twitch conectada en otra sesión
   escuchar(PUERTO, 20);
 }
 const sinNavegador = () => process.argv.includes('--sin-navegador') || !!process.env.ESTUDIO_SIN_NAVEGADOR || !!process.env.PLATOLIVE_SIN_NAVEGADOR;

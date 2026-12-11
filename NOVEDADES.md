@@ -1,5 +1,14 @@
 # Novedades
 
+## 3.7.0 (diciembre 2026) — para streamers de Twitch
+- **El chat adivina:** en 17 concursos de respuesta escrita (pistas, rosco, ahorcado, panel de letras, zoom, silueta, logo, voz, intro, sonido, Top 10, 100 personas dijeron, cadena, palabra que falta, mímica, revelado y caras mezcladas) el público escribe la respuesta en el chat. El primero que acierta resuelve la prueba y sale su nombre en un cartel con confeti. Se perdonan mayúsculas, tildes, artículos y, si quieres, una errata en respuestas largas. Los concursantes del plató no reciben esos puntos.
+- **Ranking del chat:** quien acierta suma puntos en un ranking que dura toda la temporada. Se enseña a pantalla completa con un botón en el Directo o con `/atajo/rankingchat` desde Stream Deck. Se puede exportar en CSV y empezar una temporada nueva.
+- **Leer el chat de Twitch es gratis:** votar y adivinar desde el chat de Twitch funciona en todas las ediciones. YouTube sigue siendo Pro.
+- **Cuenta de Twitch (Pro):** conecta tu cuenta una vez con tu propia aplicación de dev.twitch.tv. Cada votación abre también una encuesta nativa de Twitch y, al cerrarla, sus votos se suman a los del chat y los móviles.
+- **Predicciones con puntos de canal:** desde el Directo abres «¿Acertará…?» con el nombre del concursante con turno, cierras las apuestas y das el resultado.
+- **Puntos de canal, bits, suscripciones y raids:** salen como aviso en pantalla con sonido. Con reglas puedes hacer que un canje, unos bits o una raid lancen cualquier atajo: un efecto de sonido, el crono, un comodín…
+- Nuevos atajos: `sfx/<nombre>`, `rankingchat` y `alerta/<texto>`.
+
 ## 3.6.0 (diciembre 2026) — interfaz de galería
 - **Escaleta como en una galería de realización:** cada concurso es una ficha con su número, su nombre y su formato. Lo ya emitido se apaga, lo que está en el aire va en rojo y lo siguiente en verde. «Siguiente» es una tecla verde grande. Antes los nombres se partían en columnas estrechas y no se leían.
 - **Colores con un solo significado:** rojo = en el aire, verde = siguiente o correcto, ámbar = marcado o armado, azul = acción principal. Los botones desactivados ya no conservan su color (se veían como pulsables): ahora son grises con borde discontinuo.

@@ -769,6 +769,8 @@
           <div class="fila"><button id="tunB"></button><span class="crece" id="tunE"></span></div></div>
         <div class="tarj" id="licCard"></div>
         <div class="tarj" id="chatCard"></div>
+        <div class="tarj" id="jgCard"></div>
+        <div class="tarj" id="twCard"></div>
         <div class="tarj" id="iaCard"></div>
         <div class="tarj"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
           <div class="fila"><button id="simB"></button><span class="ayuda crece" id="simE"></span></div><div id="simL" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
@@ -1370,7 +1372,8 @@
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
-    else if (msg.t === 'chat') { CHAT.lista.push(msg.m); if (CHAT.lista.length > 60) CHAT.lista.shift(); if (PAGINA === 'directo') pintaChatLista(); }
+    else if (msg.t === 'chat') { CHAT.lista.push(msg.m); if (CHAT.lista.length > 60) CHAT.lista.shift(); if (PAGINA === 'directo') pintaChatLista(); if (msg.m && msg.m.acierta && PAGINA === 'salidas') setTimeout(pintaJuegoChat, 300); }
+    else if (msg.t === 'twitchEstado') { TWITCH = Object.assign({}, TWITCH, msg.twitch); if (PAGINA === 'directo') pintaPrediccion(); if (PAGINA === 'salidas') pintaTwitch(); }
     else if (msg.t === 'chatEstado') { CHAT.info = msg.chat; if (PAGINA === 'directo') pintaChat(); if (PAGINA === 'salidas' && UI.pintaChatAj) UI.pintaChatAj(); }
     else if (msg.t === 'fuente') { const e = P && P.episodios.find(x => x.id === msg.episodio); if (e) { if (msg.items) e.contenido.items = msg.items; e.fuente = Object.assign(e.fuente || {}, msg.fuente); if (PAGINA === 'contenido' && UI.pintaFuente) UI.pintaFuente(e.id); } }
   }, ok => { ponChip('#conex', ok ? 'bien' : 'mal', ok ? 'Conectado' : 'Sin conexión'); });
@@ -1507,7 +1510,8 @@
     const pintaChatAj = async () => {
       const r = await api('/api/chat'), a = r.ajustes || {}; CHAT.info = r;
       const est = x => x.conectado ? '<span class="tag vivo">conectado</span>' : x.activo ? '<span class="tag">conectando…</span>' : '';
-      cc.innerHTML = `<h2 style="margin-top:0">Chat en directo (Twitch y YouTube) <span class="tag">Pro</span></h2>
+      cc.innerHTML = `<h2 style="margin-top:0">Chat en directo (Twitch y YouTube)</h2>
+        <p class="ayuda">Leer el chat de Twitch es gratis en todas las ediciones. YouTube necesita Pro.</p>
         <p class="ayuda">El público vota escribiendo <b>A</b>, <b>B</b>, <b>C</b>… (o 1, 2, 3) en el chat mientras la votación está abierta. Cada persona cuenta una vez, igual que en el móvil. Los mensajes pueden salir en pantalla con la pieza «Chat» del editor visual.</p>
         <h3>Twitch ${est(r.twitch)}</h3><div class="fila"><input id="chTw" class="crece" placeholder="Nombre del canal" value="${esc(a.canal || '')}"><button class="rosa" id="chTwB">${r.twitch.activo ? 'Desconectar' : 'Conectar'}</button></div>${r.twitch.error ? `<p class="ayuda" style="color:var(--pgm)">${esc(r.twitch.error)}</p>` : ''}
         <h3>YouTube ${est(r.youtube)}</h3><div class="fila"><input id="chYt" class="crece" placeholder="Dirección del directo (youtube.com/watch?v=… o /live/…)" value="${esc(a.video || '')}"><button class="rosa" id="chYtB">${r.youtube.activo ? 'Desconectar' : 'Conectar'}</button></div>
@@ -1521,6 +1525,7 @@
       $('#chPr', cc).onclick = () => post({ accion: 'prueba', nombre: 'Prueba', texto: '¡Hola desde el chat! A' });
     };
     UI.pintaChatAj = pintaChatAj; pintaChatAj();
+    pintaJuegoChat(); pintaTwitch();
     const ic = $('#iaCard'), ia = await api('/api/ia');
     ic.innerHTML = `<h2 style="margin-top:0">Inteligencia artificial <span class="tag">Pro</span></h2><p class="ayuda">Para «Contenido → Generar con IA»: escribe preguntas, paneles o el rosco a partir de un tema o de un texto (un artículo, unos apuntes). Usa tu propia clave; el contenido se revisa antes de añadirlo.</p>
       <div class="fila"><select id="iaPr">${Object.entries(ia.proveedores).map(([k, v]) => `<option value="${k}" ${ia.proveedor === k ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select><input id="iaMo" class="crece" placeholder="Modelo (vacío: ${esc(ia.proveedores[ia.proveedor].modelo)})" value="${esc(ia.modelo)}"></div>
@@ -1547,19 +1552,95 @@
       };
     });
   }
+  /* «El chat juega»: el chat adivina las respuestas y tiene su propio ranking */
+  async function pintaJuegoChat() {
+    const c = $('#jgCard'); if (!c) return;
+    const r = await api('/api/chatjuego'), a = r.ajustes || {};
+    c.innerHTML = `<h2 style="margin-top:0">El chat juega</h2>
+      <p class="ayuda">El público escribe la respuesta en el chat. El primero que acierta resuelve la prueba, sale su nombre en pantalla y suma puntos en el ranking del chat. Los concursantes del plató no reciben esos puntos. Funciona en ${r.modulos ? r.modulos.length : 17} concursos de respuesta escrita (rosco, ahorcado, pistas, zoom, Top 10, 100 personas dijeron…).</p>
+      <div class="fila"><label class="ch"><input type="checkbox" id="jgOn" ${a.adivina ? 'checked' : ''}> El chat puede adivinar</label><label class="ch"><input type="checkbox" id="jgTo" ${a.tolerante !== false ? 'checked' : ''}> Perdonar una errata en respuestas largas</label><label class="c">Puntos por acierto<input id="jgPt" type="number" min="0" max="1000" value="${Number(a.puntos) || 0}" style="width:90px"></label></div>
+      <h3>Ranking del chat <span class="tag">${r.total} personas</span></h3>
+      <div class="rk-tabla">${(r.top || []).slice(0, 10).map((x, i) => `<div><b>${i + 1}</b><span style="color:${esc(x.c || 'inherit')}">${esc(x.n)}</span><span class="ayuda">${x.a} ${x.a === 1 ? 'acierto' : 'aciertos'}</span><b>${x.p}</b></div>`).join('') || '<span class="ayuda">Todavía nadie ha acertado desde el chat.</span>'}</div>
+      <div class="fila" style="margin-top:8px"><button class="peq" id="jgCsv">Exportar CSV</button><button class="peq" id="jgRe">Empezar temporada nueva</button><span class="crece"></span><button class="peq" id="jgPr">Probar un acierto</button></div>
+      <p class="ayuda">Atajo para Stream Deck: <code>/atajo/rankingchat</code> enseña u oculta el ranking en pantalla.</p>`;
+    const post = async b => { const x = await api('/api/chatjuego', { method: 'POST', body: b }); if (x.error) toast(x.error, true); pintaJuegoChat(); };
+    $('#jgCsv', c).onclick = () => { location.href = '/api/chatjuego/ranking.csv'; };
+    $('#jgOn', c).onchange = e => post({ adivina: e.target.checked }); $('#jgTo', c).onchange = e => post({ tolerante: e.target.checked });
+    $('#jgPt', c).onchange = e => post({ puntos: Number(e.target.value) });
+    $('#jgRe', c).onclick = () => { if (confirm('¿Borrar el ranking del chat y empezar de cero?')) post({ accion: 'reiniciarRanking' }); };
+    $('#jgPr', c).onclick = async () => {
+      const resp = prompt('Escribe la respuesta como lo haría alguien del chat (tiene que ser la correcta de la prueba que está en directo):'); if (!resp) return;
+      await api('/api/chat', { method: 'POST', body: { accion: 'prueba', nombre: 'Prueba', texto: resp } }); setTimeout(pintaJuegoChat, 400);
+    };
+  }
+  /* Cuenta de Twitch del streamer: encuestas, predicciones, puntos de canal, bits, subs y raids */
+  const TW_CUANDO = { recompensa: 'Canjean una recompensa de puntos de canal', bits: 'Mandan bits', sub: 'Alguien se suscribe', regalo: 'Regalan suscripciones', raid: 'Llega una raid' };
+  async function pintaTwitch() {
+    const c = $('#twCard'); if (!c) return;
+    const t = await api('/api/twitch'); TWITCH = t;
+    const reglas = t.reglas || [];
+    c.innerHTML = `<h2 style="margin-top:0">Cuenta de Twitch <span class="tag">Pro</span> ${t.conectado ? `<span class="tag vivo">${esc(t.login)}</span>` : ''}${t.conectado && t.eventos ? ' <span class="tag vivo">eventos</span>' : ''}</h2>
+      <p class="ayuda">Con tu cuenta conectada, PlatóLive abre encuestas nativas de Twitch a la vez que sus votaciones, lanza predicciones con puntos de canal («¿Acertará?») y reacciona a puntos de canal, bits, suscripciones y raids.</p>
+      ${t.conectado ? `<div class="fila"><span class="crece">Conectado como <b>${esc(t.login)}</b></span><button id="twDes">Desconectar</button></div>` : `
+      <details ${t.clientId ? '' : 'open'}><summary style="cursor:pointer;color:var(--oro)">Cómo se conecta (una vez, 3 minutos)</summary><ol class="ayuda" style="margin:6px 0 10px 18px;padding:0">
+        <li>Entra en <b>dev.twitch.tv/console</b> y crea una aplicación (categoría «Broadcaster Suite»).</li>
+        <li>En «OAuth Redirect URLs» pega <code>${esc(t.vuelta)}</code>.</li>
+        <li>Copia el <b>Client ID</b> aquí abajo y pulsa «Conectar». Se abrirá Twitch para dar permiso.</li></ol></details>
+      <div class="fila"><input id="twId" class="crece" placeholder="Client ID de tu aplicación de Twitch" value="${esc(t.clientId || '')}" autocomplete="off"><button class="rosa" id="twCon">Conectar</button></div>`}
+      ${t.error ? `<p class="ayuda" style="color:var(--pgm)">${esc(t.error)}</p>` : ''}
+      <div class="fila" style="margin-top:8px"><label class="ch"><input type="checkbox" id="twEn" ${t.encuestas ? 'checked' : ''}> Encuesta de Twitch con cada votación (hasta 5 opciones; sus votos se suman)</label><label class="ch"><input type="checkbox" id="twAv" ${t.avisos ? 'checked' : ''}> Avisos en pantalla</label></div>
+      <h3>Reglas</h3><p class="ayuda">Qué hace el programa cuando pasa algo en Twitch. La acción usa la misma orden que los atajos de Stream Deck, por ejemplo <code>sfx/aplauso</code>, <code>crono/iniciar</code>, <code>comodin/0/50%3A50</code> o <code>rankingchat</code>.</p>
+      <div id="twRg">${reglas.map((r, i) => filaRegla(r, i)).join('')}</div>
+      <div class="fila" style="margin-top:6px"><button class="peq" id="twAdd">${I('mas')} Añadir regla</button><button class="peq rosa" id="twGu">Guardar reglas</button><span class="crece"></span><select id="twPt">${Object.entries(TW_CUANDO).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select><button class="peq" id="twPr">Probar aviso</button></div>`;
+    const post = async b => { const x = await api('/api/twitch', { method: 'POST', body: b }); if (x.error) { toast(x.error, true); return x; } pintaTwitch(); return x; };
+    if ($('#twCon', c)) $('#twCon', c).onclick = async () => { const x = await api('/api/twitch', { method: 'POST', body: { clientId: $('#twId', c).value, accion: 'conectar' } }); if (x.error) return toast(x.error, true); window.open(x.url, '_blank'); toast('Da permiso en la pestaña de Twitch y vuelve aquí'); };
+    if ($('#twDes', c)) $('#twDes', c).onclick = () => post({ accion: 'desconectar' });
+    $('#twEn', c).onchange = e => post({ encuestas: e.target.checked }); $('#twAv', c).onchange = e => post({ avisos: e.target.checked });
+    const leerReglas = () => $$('.tw-regla', c).map(f => ({ cuando: $('[data-r=cuando]', f).value, nombre: $('[data-r=nombre]', f).value, min: Number($('[data-r=min]', f).value) || 0, hacer: $('[data-r=hacer]', f).value })).filter(r => r.hacer.trim());
+    $('#twAdd', c).onclick = () => { $('#twRg', c).insertAdjacentHTML('beforeend', filaRegla({ cuando: 'recompensa', nombre: '', min: 0, hacer: 'sfx/aplauso' }, $$('.tw-regla', c).length)); };
+    $('#twRg', c).onclick = e => { const b = e.target.closest('[data-quita]'); if (b) b.closest('.tw-regla').remove(); };
+    $('#twGu', c).onclick = async () => { const x = await post({ reglas: leerReglas() }); if (!x.error) toast('Reglas guardadas'); };
+    $('#twPr', c).onclick = () => post({ accion: 'probarAviso', tipo: $('#twPt', c).value });
+  }
+  function filaRegla(r, i) {
+    return `<div class="fila tw-regla"><select data-r="cuando">${Object.entries(TW_CUANDO).map(([k, v]) => `<option value="${k}" ${r.cuando === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+      <input data-r="nombre" placeholder="Nombre de la recompensa (vacío: cualquiera)" value="${esc(r.nombre || '')}" class="crece"><input data-r="min" type="number" min="0" placeholder="Mínimo" title="Bits, subs o espectadores mínimos" value="${r.min || ''}" style="width:90px">
+      <input data-r="hacer" placeholder="Acción (sfx/aplauso)" value="${esc(r.hacer || '')}" class="crece"><button class="peq" data-quita="${i}" title="Quitar">${I('papelera')}</button></div>`;
+  }
+  // Predicción de Twitch desde el Directo
+  let TWITCH = null;
+  function pintaPrediccion() {
+    const c = $('#dPred'); if (!c) return;
+    const t = TWITCH; if (!t || !t.conectado) { c.innerHTML = ''; c.hidden = true; return; } c.hidden = false;
+    const P = t.prediccion, M = LIVE.estado && LIVE.estado.marcador, jug = (LIVE.ctx && LIVE.ctx.episodio ? LIVE.ctx.episodio.jugadores || [] : []), nt = M && M.turno >= 0 && jug[M.turno] ? jug[M.turno].nombre : '';
+    c.innerHTML = P ? `<div class="fila"><span class="crece"><b>Predicción</b> · ${esc(P.titulo)} <span class="tag">${P.estado === 'LOCKED' ? 'cerrada' : 'abierta'}</span></span>
+        ${P.estado === 'ACTIVE' ? '<button class="peq" data-pr="bloquear">Cerrar apuestas</button>' : ''}${P.resultados.map((r, i) => `<button class="peq" data-pr="resolver" data-i="${i}">Gana «${esc(r)}»</button>`).join('')}<button class="peq" data-pr="cancelar">Cancelar</button></div>`
+      : `<div class="fila"><input id="dPrT" class="crece" maxlength="45" value="${esc(nt ? `¿Acertará ${nt}?` : '¿Lo acertará?')}"><button class="peq" data-pr="abrir">Abrir predicción</button></div>`;
+    c.onclick = async e => {
+      const b = e.target.closest('[data-pr]'); if (!b) return;
+      const body = { accion: 'prediccion', a: b.dataset.pr, i: Number(b.dataset.i) }; if (body.a === 'abrir') body.titulo = $('#dPrT', c).value;
+      const x = await api('/api/twitch', { method: 'POST', body }); if (x.error) return toast(x.error, true); TWITCH = x; pintaPrediccion();
+    };
+  }
   /* chat en el directo */
   function pintaChat() {
     const c = $('#dChat'); if (!c) return; const I2 = CHAT.info || { twitch: {}, youtube: {} }, V = LIVE.estado && LIVE.estado.votacion;
     const est = (n, x) => x.activo ? `<span class="tag ${x.conectado ? 'vivo' : ''}">${n}${x.conectado ? '' : ' …'}</span>` : '';
     if (!c.dataset.hecho) {
       c.dataset.hecho = '1';
-      c.innerHTML = `<h2 style="margin-top:0">Chat en directo <span id="dChE"></span></h2><p class="ayuda" id="dChA"></p><div class="chatlista" id="dChL"></div>`;
+      c.innerHTML = `<h2 style="margin-top:0">Chat en directo <span id="dChE"></span></h2><p class="ayuda" id="dChA"></p>
+        <div class="fila"><button class="peq" id="dChR">Ranking del chat</button><button class="peq" id="dChJ">El chat juega…</button></div><div id="dPred" hidden></div><div class="chatlista" id="dChL"></div>`;
+      $('#dChJ', c).onclick = () => ir('salidas');
+      $('#dChR', c).onclick = () => api('/api/chatjuego', { method: 'POST', body: { accion: 'ranking', v: !(LIVE.estado && LIVE.estado.chat && LIVE.estado.chat.ranking) } });
+      if (!TWITCH) api('/api/twitch').then(t => { TWITCH = t; pintaPrediccion(); }).catch(() => { });
     }
+    const rk = LIVE.estado && LIVE.estado.chat && LIVE.estado.chat.ranking; $('#dChR', c).classList.toggle('on', !!rk); $('#dChR', c).textContent = rk ? 'Quitar ranking del chat' : 'Ranking del chat';
+    pintaPrediccion();
     $('#dChE', c).innerHTML = est('Twitch', I2.twitch || {}) + ' ' + est('YouTube', I2.youtube || {});
     $('#dChA', c).innerHTML = (I2.twitch || {}).activo || (I2.youtube || {}).activo ? (V && V.abierta ? 'Votación abierta: el chat vota con A, B, C… o 1, 2, 3.' : 'Abre una votación y el chat podrá votar.') : 'Sin conectar. Configúralo en <a href="#salidas">Salidas y vMix → Chat en directo</a>.';
     pintaChatLista();
   }
-  function pintaChatLista() { const l = $('#dChL'); if (!l) return; const abajo = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.innerHTML = CHAT.lista.slice(-40).map(m => `<div class="${m.voto >= 0 ? 'voto' : ''}"><span class="pl ${esc(m.plataforma)}">${esc(m.plataforma)}</span><b>${esc(m.nombre)}</b> ${esc(m.texto)}${m.voto >= 0 ? ` <span class="tag">voto ${String.fromCharCode(65 + m.voto)}</span>` : ''}</div>`).join('') || '<span class="ayuda">Aún no hay mensajes.</span>'; if (abajo) l.scrollTop = l.scrollHeight; }
+  function pintaChatLista() { const l = $('#dChL'); if (!l) return; const abajo = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.innerHTML = CHAT.lista.slice(-40).map(m => `<div class="${m.voto >= 0 ? 'voto' : ''}${m.acierta ? ' acierta' : ''}"><span class="pl ${esc(m.plataforma)}">${esc(m.plataforma)}</span><b>${esc(m.nombre)}</b> ${esc(m.texto)}${m.voto >= 0 ? ` <span class="tag">voto ${String.fromCharCode(65 + m.voto)}</span>` : ''}${m.acierta ? ' <span class="tag vivo">¡acierto!</span>' : ''}</div>`).join('') || '<span class="ayuda">Aún no hay mensajes.</span>'; if (abajo) l.scrollTop = l.scrollHeight; }
   /* clasificación y piezas propias en el directo */
   const piezaVisible = pz => { const e = LIVE.estado; return e && e.piezas && pz.id in e.piezas ? !!e.piezas[pz.id] : pz.visible !== false; };
   function pintaGrafismo() {

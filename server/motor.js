@@ -38,6 +38,7 @@ class Partida {
     S.clasificacion = Object.assign({ visible: false, modo: 'ronda' }, S.clasificacion);
     S.piezas = Object.assign({}, S.piezas);
     S.torneo = Object.assign({ cuadro: false, podio: false }, S.torneo);
+    S.chat = Object.assign({ gana: null, top: [], ranking: false, alerta: null }, S.chat);
     S.audio = Object.assign({ musica: '', volMusica: 0.5, general: 1, mudo: false }, S.audio);
     const m = S.marcador;
     while (m.puntos.length < n) m.puntos.push(0);
@@ -58,6 +59,7 @@ class Partida {
       votacion: { id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 },
       desempate: { activo: false, jugadores: [] },
       clasificacion: { visible: false, modo: 'ronda' },
+      chat: { gana: null, top: [], ranking: false, alerta: null }, // «El chat adivina»: último acierto del chat, ranking y avisos de Twitch
       torneo: { cuadro: false, podio: false }, // cuadro de eliminatorias y podio a pantalla completa
       audio: { musica: '', volMusica: 0.5, general: 1, mudo: false }, // música de fondo y volumen en la salida
       piezas: {}, // piezas propias de la plantilla encendidas o apagadas en directo (id -> visible)
@@ -135,6 +137,29 @@ class Partida {
         break;
       }
       case 'votacion': this.votacion(acc, eventos); break;
+      // Alguien del chat ha acertado: se aplica la acción del concurso (sin puntos para los concursantes) y sale su nombre en pantalla
+      case 'chatGana': {
+        if (acc.accion) { const r = this.mod.aplicar(S.mod, acc.accion, acc.args || {}, this.ctx()); S.mod = r.estado; eventos.push(...(r.eventos || []).filter(e => !/^_puntos/.test(e.tipo))); }
+        S.chat.gana = { n: String(acc.nombre || '').slice(0, 40), c: String(acc.color || '').slice(0, 9), r: String(acc.respuesta || '').slice(0, 80), p: Number(acc.puntos) || 0, t: Date.now() };
+        if (Array.isArray(acc.top)) S.chat.top = acc.top.slice(0, 10);
+        eventos.push({ tipo: 'chatAcierta', nombre: S.chat.gana.n }); break;
+      }
+      case 'chatRanking': {
+        if (Array.isArray(acc.top)) S.chat.top = acc.top.slice(0, 10);
+        const v = acc.v === undefined ? S.chat.ranking : !!acc.v; if (v !== S.chat.ranking) { S.chat.ranking = v; if (v) { S.clasificacion.visible = false; S.torneo.cuadro = S.torneo.podio = false; } eventos.push({ tipo: v ? 'rankingChatEntra' : 'rankingChatSale' }); }
+        break;
+      }
+      // Aviso de Twitch en pantalla (puntos de canal, bits, suscripción, raid). No se puede deshacer: es un aviso, no parte del concurso.
+      case 'alerta': {
+        S.chat.alerta = { tipo: String(acc.tipo || ''), quien: String(acc.quien || '').slice(0, 40), texto: String(acc.texto || '').slice(0, 120), cantidad: Number(acc.cantidad) || 0, t: Date.now() };
+        eventos.push({ tipo: 'alerta', k: S.chat.alerta.tipo }); this.guardar(); this.alEmitir(this.estado, eventos); this.alEventos(eventos); return;
+      }
+      // Votos de fuera (encuesta nativa de Twitch) que se suman a la votación de PlatóLive
+      case 'votosExternos': {
+        const V = S.votacion; if (!Array.isArray(acc.votos) || Number(acc.id) !== V.id) break;
+        acc.votos.forEach((n, i) => { n = Math.max(0, Math.round(Number(n) || 0)); if (i < V.votos.length && n) { V.votos[i] += n; V.total += n; } });
+        eventos.push({ tipo: 'votos' }); break;
+      }
       case 'cuadro': case 'podio': {
         const T = S.torneo, k = acc.m, v = acc.v === undefined ? !T[k] : !!acc.v; if (v === T[k]) break;
         T[k] = v; if (v) { T[k === 'cuadro' ? 'podio' : 'cuadro'] = false; S.clasificacion.visible = false; } eventos.push({ tipo: v ? (k + 'Entra') : (k + 'Sale') }); break;
@@ -177,7 +202,7 @@ class Partida {
       case 'reiniciar': {
         this.cancelarTimers();
         const p = S.p, dis = S.diseno, rot = S.rotulos, pz = S.piezas, au = S.audio;
-        this.estado = this.inicial(); this.estado.p = p; this.estado.diseno = dis; this.estado.rotulos = rot; this.estado.piezas = pz; this.estado.audio = au; this.estado.torneo = S.torneo;
+        this.estado = this.inicial(); this.estado.p = p; this.estado.diseno = dis; this.estado.rotulos = rot; this.estado.piezas = pz; this.estado.audio = au; this.estado.torneo = S.torneo; this.estado.chat = Object.assign({}, S.chat, { gana: null, alerta: null });
         break;
       }
       case 'deshacer': {

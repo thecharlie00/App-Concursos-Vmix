@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const PUBLICA = 'MCowBQYDK2VwAyEAfroyrNPp7VtpGBNc3wd3E+Z6lU0luB6XFOWPvB/X9dU=';
 const DIAS_PRUEBA = 30;
 const NOMBRES = { pro: 'Pro', estudio: 'Estudio', evento: 'Pase de evento', prueba: 'Prueba', gratis: 'Gratis' };
-const FUNCIONES_PRO = ['chat', 'ia', 'recinto', 'piezas'];
+const FUNCIONES_PRO = ['chat', 'ia', 'recinto', 'piezas', 'twitch'];
 
 const b64u = b => Buffer.from(b).toString('base64url');
 function leerClave(clave) {

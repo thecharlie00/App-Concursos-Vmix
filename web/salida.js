@@ -1291,7 +1291,44 @@
   }
   function pintarChat() {
     const n = Math.max(1, Math.min(12, 6));
-    $$('.pz-chat', world).forEach(c => { c.innerHTML = chatLista.slice(-n).map(m => `<div class="pz-m${m.voto >= 0 ? ' voto' : ''}"><b style="color:${esc(m.color || CTX.tema.colores.oro)}">${esc(m.nombre)}</b> ${esc(m.texto)}</div>`).join(''); });
+    $$('.pz-chat', world).forEach(c => { c.innerHTML = chatLista.slice(-n).map(m => `<div class="pz-m${m.voto >= 0 ? ' voto' : ''}${m.acierta ? ' acierta' : ''}"><b style="color:${esc(m.color || CTX.tema.colores.oro)}">${esc(m.nombre)}</b> ${esc(m.texto)}</div>`).join(''); });
+  }
+
+  /* ---------------- el chat juega: acierto del chat, ranking del chat y avisos de Twitch ---------------- */
+  let rankEl = null, rankSig = '', ganaEl = null, alertaEl = null;
+  const ALERTAS = { recompensa: 'Puntos de canal', bits: 'Bits', sub: 'Nueva suscripción', regalo: 'Suscripciones regaladas', raid: 'Raid', texto: '' };
+  function lanzarCartel(el, html, color, ms) {
+    el.style.setProperty('--c', color || CTX.tema.colores.oro); el.innerHTML = html;
+    el.classList.remove('on'); reflow(el); el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms);
+  }
+  function actualizarChatJuego(st, ev, anim) {
+    const C = st.chat || {};
+    if (rankEl) {
+      const ver = !!C.ranking; rankEl.classList.toggle('on', ver);
+      if (!ver) rankSig = '';
+      else {
+        const top = (C.top || []).slice(0, 10), sig = JSON.stringify(top);
+        if (sig !== rankSig) {
+          const nuevo = !rankSig; rankSig = sig; const alto = Math.min(78, Math.floor(760 / Math.max(1, top.length))), max = Math.max(1, ...top.map(x => x.p));
+          rankEl.innerHTML = `<div class="cl-t">${bigText(TX('Ranking del chat'))}</div>` + (top.length ? `<div class="cl-l" style="height:${top.length * alto}px">${top.map((x, i) => `<div class="cl-f rk${i === 0 && x.p > 0 ? ' lider' : ''}" style="top:${i * alto}px;height:${alto - 10}px;--c:${esc(x.c || CTX.tema.colores.neon)};animation-delay:${nuevo && anim ? (top.length - i) * 0.12 : 0}s"><b class="cl-p">${i + 1}</b><span class="cl-n">${esc(x.n)}</span><span class="cl-b"><i style="width:${Math.max(2, 100 * x.p / max)}%"></i></span><span class="cl-v">${bigText(String(x.p))}</span></div>`).join('')}</div>` : `<div class="rk-vacio">${esc(TX('Escribe la respuesta en el chat para entrar en el ranking'))}</div>`);
+          if (nuevo && anim) tocar('presentar');
+        }
+      }
+    }
+    if (!anim) return;
+    ev.forEach(e => {
+      if (e.tipo === 'chatAcierta' && ganaEl && C.gana) {
+        lanzarCartel(ganaEl, `<small>${esc(TX('¡Acierto del chat!'))}</small><b>${esc(C.gana.n)}</b>${C.gana.r ? `<span>${esc(C.gana.r)}</span>` : ''}${C.gana.p ? `<em>+${C.gana.p}</em>` : ''}`, C.gana.c, 5200);
+        snd.tocar('synth:fanfarria', null, recursoUrl); confetti();
+      }
+      if (e.tipo === 'alerta' && alertaEl && C.alerta) {
+        const A = C.alerta, titulo = A.tipo === 'bits' ? `${A.cantidad} bits` : A.tipo === 'raid' ? `${TX('Raid')} · ${A.cantidad}` : A.tipo === 'regalo' ? `${A.cantidad} ${TX('subs regaladas')}` : TX(ALERTAS[A.tipo] || '');
+        lanzarCartel(alertaEl, `<i class="tw-ico tw-${esc(A.tipo)}"></i><div>${titulo ? `<small>${esc(titulo)}</small>` : ''}<b>${esc(A.quien || '')}</b>${A.texto ? `<span>${esc(A.texto)}</span>` : ''}</div>`, '', 6000);
+        snd.tocar(A.tipo === 'raid' || A.tipo === 'regalo' ? 'synth:fanfarria' : 'synth:ding', null, recursoUrl);
+        if (A.tipo === 'raid' || A.tipo === 'regalo') confetti();
+      }
+    });
   }
 
   /* ---------------- construcción y aplicación ---------------- */
@@ -1325,6 +1362,9 @@
     clasEl = document.createElement('div'); clasEl.className = 'clasificacion'; world.appendChild(clasEl); clasSig = '';
     cuadroEl = document.createElement('div'); cuadroEl.className = 'clasificacion torneo-cuadro'; world.appendChild(cuadroEl); cuadroSig = '';
     podioEl = document.createElement('div'); podioEl.className = 'clasificacion torneo-podio'; world.appendChild(podioEl); podioSig = '';
+    rankEl = document.createElement('div'); rankEl.className = 'clasificacion ranking-chat'; world.appendChild(rankEl); rankSig = '';
+    ganaEl = document.createElement('div'); ganaEl.className = 'chat-gana'; world.appendChild(ganaEl);
+    alertaEl = document.createElement('div'); alertaEl.className = 'tw-alerta'; world.appendChild(alertaEl);
     marcaAgua();
     primero = true;
   }
@@ -1353,7 +1393,7 @@
     world.classList.toggle('esc-portada', st.escena === 'portada'); world.classList.toggle('esc-vacia', st.escena === 'vacia');
     if (anim && ev.some(e => e.tipo === 'escena')) tocar('escena');
     if (R) R.apply(st, ev || [], anim);
-    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st); actualizarClasificacion(st, anim); actualizarTorneo(st, anim); actualizarRespuesta(st); actualizarPiezas(st); aplicarAudio(st);
+    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st); actualizarClasificacion(st, anim); actualizarTorneo(st, anim); actualizarChatJuego(st, ev || [], anim); actualizarRespuesta(st); actualizarPiezas(st); aplicarAudio(st);
     if (anim) ev.forEach(e => {
       if (e.tipo === 'sfx') snd.tocar(e.nombre, null, recursoUrl);
       if (e.tipo === 'puntos') tocar('puntos');
