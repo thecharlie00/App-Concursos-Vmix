@@ -4,6 +4,11 @@ const fs = require('fs');
 const { MODULOS, reglasCon } = require('./modulos');
 
 const clone = o => JSON.parse(JSON.stringify(o));
+// Guardado en disco agrupado: varias acciones seguidas se guardan en una sola escritura (como mucho 150 ms después).
+// Si se abre otra partida del mismo episodio o se cierra el programa, lo pendiente se escribe antes.
+const PENDIENTES = new Map();
+function guardarTodo() { for (const fn of [...PENDIENTES.values()]) { try { fn(); } catch (e) { } } }
+process.on('exit', guardarTodo);
 
 class Partida {
   constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva }) {
@@ -16,6 +21,7 @@ class Partida {
     this.mod = MODULOS[plantilla.modulo];
     this.reglas = reglasCon(plantilla.modulo, plantilla.reglas);
     this.historial = []; this.timers = [];
+    const pend = PENDIENTES.get(almacen.rutaPartida(episodio.id)); if (pend) pend();
     const guardada = almacen.leerJSON(almacen.rutaPartida(episodio.id));
     const huella = this.huella();
     if (!nueva && guardada && guardada.huella === huella && guardada.estado && ((guardada.estado.marcador || {}).puntos || []).length === this.jugadores.length) {
@@ -74,7 +80,14 @@ class Partida {
   ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: Date.now(), jugadores: this.jugadores, votacion: this.estado && this.estado.votacion }; }
   comodinesPlantilla() { return String((this.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean); }
   guardar() {
-    try { this.almacen.escribirJSON(this.almacen.rutaPartida(this.episodio.id), { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: Date.now() }); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
+    const ruta = this.almacen.rutaPartida(this.episodio.id);
+    PENDIENTES.set(ruta, () => this.guardarYa());
+    if (!this.tGuardar) this.tGuardar = setTimeout(() => this.guardarYa(), 150);
+  }
+  guardarYa() {
+    clearTimeout(this.tGuardar); this.tGuardar = null;
+    const ruta = this.almacen.rutaPartida(this.episodio.id); if (PENDIENTES.get(ruta)) PENDIENTES.delete(ruta);
+    try { this.almacen.escribirJSON(ruta, { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: Date.now() }, true); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
   }
   piezaVisible(id) { const S = this.estado; if (S.piezas && id in S.piezas) return !!S.piezas[id]; const pz = ((this.plantilla.escena || {}).piezas || []).find(x => x.id === id); return !pz || pz.visible !== false; }
   acciones() { return this.mod.acciones(this.estado.mod, this.episodio.contenido || {}, this.reglas); }
@@ -269,7 +282,7 @@ class Partida {
   }
   programar(ms, fn, grupo) { const t = setTimeout(() => { this.timers = this.timers.filter(x => x.t !== t); fn(); }, ms); this.timers.push({ t, grupo }); }
   cancelarTimers(grupo) { this.timers.filter(x => !grupo || x.grupo === grupo).forEach(x => clearTimeout(x.t)); this.timers = this.timers.filter(x => grupo && x.grupo !== grupo); }
-  cerrar() { this.cancelarTimers(); clearTimeout(this.tEmitir); this.guardar(); }
+  cerrar() { this.cancelarTimers(); clearTimeout(this.tEmitir); this.guardarYa(); }
 }
 
-module.exports = { Partida };
+module.exports = { Partida, guardarTodo };

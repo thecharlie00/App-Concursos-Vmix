@@ -749,3 +749,7 @@ body.transp, body.huecos { background: transparent; }
 .mi-c { font: 800 38px var(--f-texto); color: var(--oro); letter-spacing: 4px; text-transform: uppercase; } .mi-p { min-width: 900px; justify-content: center; min-height: 170px; font: 900 64px var(--f-texto); color: var(--texto); letter-spacing: 6px; transition: all .5s; } .mi-p.desvelada { border-color: var(--oro); box-shadow: 0 0 40px var(--oro); letter-spacing: 1px; }
 .qv { position: fixed; right: 40px; bottom: 120px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 4; }
 .qv img { width: 170px; height: 170px; } .qv span { font: 800 20px var(--f-texto); color: #222; }
+
+/* Copia de la salida dentro del panel de control: el juego se anima igual, pero sin adornos en bucle (ahorra CPU al ordenador de realización) */
+.previa .bulb::after, .previa .marquee .script, .previa .beam { animation: none !important; }
+.previa .bulb::after { opacity: 0; }

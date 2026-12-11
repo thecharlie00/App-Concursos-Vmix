@@ -1302,7 +1302,8 @@
     document.body.classList.remove('huecos');
     if (!CTX || !CTX.tema) return;
     world.classList.toggle('sin-bombillas', !efecto('bombillas'));
-    world.classList.toggle('perf', !!CTX.tema.rendimiento);
+    world.classList.toggle('perf', !!CTX.tema.rendimiento || PREVIEW);
+    world.classList.toggle('previa', PREVIEW); // la copia pequeña del panel de control: sin adornos que se mueven solos
     if (!CTX.plantilla || !ST) { construirFondo([]); marcaAgua(); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'PlatóLive')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
     const L = curL;
     const rects = L === 'dividido' ? ventanas() : [];

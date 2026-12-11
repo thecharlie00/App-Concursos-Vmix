@@ -9,22 +9,8 @@
 
 const clone = o => JSON.parse(JSON.stringify(o));
 
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-function barajar(n, semilla) {
-  const r = mulberry32(Number(semilla) || 2026), a = [...Array(n).keys()];
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  if (n > 1 && a.every((v, i) => v === i)) a.push(a.shift());
-  return a;
-}
-// Para comparar letras sin acentos (la Ñ se mantiene)
-const normLetra = c => c.toUpperCase().replace('Ñ', '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace('\u0001', 'Ñ');
+// Azar con semilla, barajado y letras sin acentos: en web/compartido.js (lo usan también las pantallas)
+const { mulberry32, barajar, normLetra, partesHueco, colocarBarcos } = require('../web/compartido');
 
 const MODULOS = {
   /* ------------------------------------------------------------------ */
@@ -958,7 +944,7 @@ const MODULOS = {
 };
 
 // 3.4: veinticinco concursos más (en su propio archivo)
-const M34 = require('./modulos34')({ clone, barajar, mulberry32, normLetra });
+const M34 = require('./modulos34')({ clone, barajar, mulberry32, normLetra, partesHueco, colocarBarcos });
 Object.assign(MODULOS, M34.modulos);
 
 // Eventos comunes a todas las plantillas
@@ -1031,13 +1017,16 @@ const EJEMPLOS = {
 
 Object.assign(EJEMPLOS, M34.ejemplos);
 
+// Las definiciones no cambian mientras el programa está abierto: se calculan una vez
+let DEFS_CACHE = null;
 function definiciones() {
+  if (DEFS_CACHE) return DEFS_CACHE;
   const out = {};
   for (const [id, m] of Object.entries(MODULOS)) {
     out[id] = { id, nombre: m.nombre, descripcion: m.descripcion, como: m.como, campos: m.campos, reglas: m.reglas, ayudaContenido: m.ayudaContenido,
       eventos: Object.assign({}, m.eventos, EVENTOS_COMUNES), sonidos: Object.assign({}, SONIDOS_COMUNES, m.sonidos), porItem: m.porItem || [], ejemplo: EJEMPLOS[id] };
   }
-  return out;
+  return (DEFS_CACHE = out);
 }
 function reglasCon(mod, reglas) {
   const r = {}; (MODULOS[mod].reglas || []).forEach(d => { r[d.k] = reglas && reglas[d.k] !== undefined ? reglas[d.k] : d.def; }); return r;

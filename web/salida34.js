@@ -29,7 +29,7 @@
   };
 
   /* 2. Palabra que falta */
-  const partesHueco = frase => { const f = String(frase || ''), m = /\[([^\]]+)\]/.exec(f); if (m) return { antes: f.slice(0, m.index), palabra: m[1], despues: f.slice(m.index + m[0].length) }; const w = f.trim().split(/\s+/); const palabra = (w.pop() || '').replace(/[.,;:!?¡¿]+$/, ''); return { antes: w.join(' ') + ' ', palabra, despues: f.trim().slice(f.trim().lastIndexOf(palabra) + palabra.length) }; };
+  const { partesHueco, colocarBarcos } = window.PLC; // web/compartido.js: lo mismo que usa el servidor
   RENDER.hueco = {
     build(Z, reg, ctx) { this.v = !(ctx.episodio.contenido.items || []).length; if (this.v) return vacio(Z, 'Sin frases'); Z.innerHTML = caja(reg, 1560, 'hu', 'display:flex;flex-direction:column;justify-content:center;gap:30px') + '<div class="hu-cat"></div><div class="hex hu-f"></div></div>'; this.el = Z.querySelector('.hu'); },
     apply(st, ev, anim) {
@@ -252,16 +252,7 @@
     }
   };
 
-  /* 20. Hundir la flota (los barcos se colocan igual que en el servidor) */
-  function colocarBarcos(r) {
-    const L = Math.max(4, Math.min(10, num(r.lado, 7))), largos = String(r.barcos || '').split(/[,;\s]+/).map(Number).filter(x => x > 0 && x <= L).slice(0, 8), rnd = mulberry32(num(r.semilla, 11) * 31 + 5), ocupado = new Set(), B = [];
-    for (const n of largos) for (let intento = 0; intento < 400; intento++) {
-      const h = rnd() < 0.5, x = Math.floor(rnd() * (h ? L - n + 1 : L)), y = Math.floor(rnd() * (h ? L : L - n + 1)), cel = Array.from({ length: n }, (_, k) => (y + (h ? 0 : k)) * L + x + (h ? k : 0));
-      const vecinos = cel.flatMap(c => { const cx = c % L, cy = Math.floor(c / L), v = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const nx = cx + dx, ny = cy + dy; if (nx >= 0 && ny >= 0 && nx < L && ny < L) v.push(ny * L + nx); } return v; });
-      if (vecinos.some(c => ocupado.has(c))) continue; cel.forEach(c => ocupado.add(c)); B.push(cel); break;
-    }
-    return { L, B };
-  }
+  /* 20. Hundir la flota (los barcos se colocan con web/compartido.js, igual que en el servidor) */
   RENDER.flota = {
     build(Z, reg, ctx) { const { L, B } = colocarBarcos(ctx.reglas); this.L = L; this.B = B; const s = Math.min(reg.h, 780), cs = s / L;
       Z.innerHTML = `<div class="fl" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px;height:${reg.h}px"><div class="fl-t" style="width:${s}px;height:${s}px;grid-template-columns:repeat(${L},1fr)">${Array.from({ length: L * L }, (_, c) => `<div class="fl-c" data-c="${c}"><span>${String.fromCharCode(65 + Math.floor(c / L))}${c % L + 1}</span></div>`).join('')}</div><div class="fl-z"><div class="fl-b"></div><div class="hex fl-q"><span></span></div><div class="fl-d"></div></div></div>`; this.el = Z.querySelector('.fl'); },

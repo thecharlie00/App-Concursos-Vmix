@@ -32,8 +32,8 @@ class Almacen {
     this.ajustes = cfg;
   }
   leerJSON(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }
-  escribirJSON(f, obj) {
-    const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj, null, 2)); fs.renameSync(tmp, f); // escritura atómica
+  escribirJSON(f, obj, compacto) {
+    const tmp = f + '.tmp'; fs.writeFileSync(tmp, compacto ? JSON.stringify(obj) : JSON.stringify(obj, null, 2)); fs.renameSync(tmp, f); // escritura atómica
   }
   guardarAjustes() { this.escribirJSON(path.join(this.raiz, 'ajustes.json'), this.ajustes); }
   carpeta(id = this.actual) { return path.join(this.raiz, id); }

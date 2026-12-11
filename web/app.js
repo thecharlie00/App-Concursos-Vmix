@@ -1064,6 +1064,7 @@
     { k: 'chk', t: 'Comprobaciones', col: 1, html: '<div class="tarj"><h2>Comprobaciones</h2><ul class="check ayuda" id="dChk"></ul></div>' }
   ];
   PAGINAS.directo = m => {
+    FIRMAS = {};
     const D = PREFS.directo, vis = PANELES.filter(x => !D.ocultos.includes(x.k)), una = Number(D.columnas) === 1;
     const caja = x => `<section class="panel ${D.plegados.includes(x.k) ? 'plegado' : ''}" data-panel="${x.k}"><div class="pctl"><button class="pbtn pl" data-pl="${x.k}" title="Plegar / desplegar">${I('plegar')}</button><button class="pbtn" data-oc="${x.k}" title="Ocultar este panel (se recupera en «Vista»)">${I('ocultar')}</button></div>${x.html}</section>`;
     const col = c => vis.filter(x => una || (D.intercambiar ? 1 - x.col : x.col) === c).map(caja).join('');
@@ -1087,21 +1088,31 @@
       $$('[data-pre]', c).forEach(b => b.onclick = () => { Object.assign(D, PRE[b.dataset.pre], { plegados: [] }); cerrarModal(); aplica(); });
     });
   }
+  // Cada panel se repinta solo si ha cambiado lo que enseña (antes se rehacían todos en cada acción)
+  let FIRMAS = {}, CTX_VER = 0;
+  const cambia = (k, firma) => { const f = JSON.stringify(firma); if (FIRMAS[k] === f) return false; FIRMAS[k] = f; return true; };
   function pintaDirecto() {
     if (PAGINA !== 'directo' || !$('#vCab')) return;
     const { ctx, estado: e } = LIVE;
+    if (cambia('cab', [!!e, e && e.ensayo, INFO.directo, (P ? P.episodios : []).map(x => x.id + x.nombre)])) {
     const opts = (P ? P.episodios : []).map(x => `<option value="${x.id}" ${INFO.directo === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
     $('#vCab').className = 'vivo-cab' + (e && e.ensayo ? ' ensayo' : '');
     $('#vCab').innerHTML = `${e ? '<i class="luz"></i>' : ''}<h1 style="margin:0">${e ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'Directo'}</h1><span class="crece" style="flex:1"></span><select id="dEp"><option value="">— Elegir episodio —</option>${opts}</select><button class="rosa" id="dCar">Cargar</button><button id="dUndo" ${e ? '' : 'disabled'} title="Ctrl+Z">${I('deshacer')} Deshacer <span class="kb">Ctrl Z</span></button><button id="dVista" title="Elegir paneles y columnas">${I('vista')} Vista</button>`;
     $('#dVista').onclick = vistaDirecto;
     $('#dCar').onclick = async () => { const id = $('#dEp').value; if (!id) return; if (e && INFO.directo && INFO.directo !== id && !confirm('Hay otro episodio en directo. ¿Cambiar?')) return; await guardarYa(); await cargarDirecto(id); };
     $('#dUndo').onclick = () => enviarVivo({ m: 'deshacer' });
-    pintaEscaleta();
+    }
+    if (cambia('esc', [CTX_VER, INFO.directo, P && P.ajustes.escaleta, P && P.ajustes.programa, (P ? P.episodios : []).map(x => x.id + x.nombre)])) pintaEscaleta();
     if (!e || !ctx || !ctx.plantilla) { if ($('#dMod')) $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; if ($('#dCom')) $('#dCom').innerHTML = ''; pintaChecks(); return; }
     if ($('#dModT')) $('#dModT').textContent = (MODS[ctx.plantilla.modulo] || {}).nombre || 'Concurso';
-    if ($('#dMod') && !escribiendoEn($('#dMod'))) controlesModulo($('#dMod'), LIVE, enviarVivo, false);
-    pintaPulsadores(); pintaVotacion(); pintaChat(); pintaGrafismo(); pintaSonido();
+    if ($('#dMod') && !escribiendoEn($('#dMod')) && cambia('mod', [CTX_VER, e.mod, LIVE.acciones, e.marcador, e.votacion])) controlesModulo($('#dMod'), LIVE, enviarVivo, false);
+    if (cambia('pul', [CTX_VER, e.pulsador, CONEX.pulsadores, P && P.ajustes.teclasPulsador])) pintaPulsadores();
+    if (cambia('vot', [CTX_VER, e.votacion])) pintaVotacion();
+    if (cambia('cha', [CHAT.lista.length, CHAT.info])) pintaChat();
+    if (cambia('gra', [CTX_VER, e.clasificacion, e.piezas, e.torneo, (e.marcador || {}).puntos])) pintaGrafismo();
+    if (cambia('son', [e.audio, P && P.recursos.length])) pintaSonido();
     if (!$('#dCom') || escribiendoEn($('#dCom'))) { pintaChecks(); return; }
+    if (!cambia('com', [CTX_VER, e.escena, e.diseno, e.rotulos, e.marcador, e.desempate, e.crono, e.ensayo, e.guias])) { pintaChecks(); return; }
     const js = ctx.episodio.jugadores || [], r = e.rotulos, coms = String((ctx.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
     $('#dCom').innerHTML = `<h2 style="margin-top:0">Escena</h2>
       <div class="botonera"><button class="oro" id="cPres" title="Animación de entrada">${I('estrella')} Presentar</button>${[['juego', 'Concurso'], ['portada', 'Solo letrero'], ['vacia', 'Vacía']].map(([k, l]) => `<button data-esc="${k}" class="${e.escena === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -1353,7 +1364,7 @@
   /* ---------------- conexión con el programa ---------------- */
   const LIVE_CON = EC.conectar({ rol: 'control' }, msg => {
     if (msg.t === 'completo' || msg.t === 'estado' || msg.t === 'conexiones') setTimeout(pintaBarra, 0);
-    if (msg.t === 'completo') { LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
+    if (msg.t === 'completo') { CTX_VER++; LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');

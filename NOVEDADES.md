@@ -1,5 +1,13 @@
 # Novedades
 
+## 3.5.0 (diciembre 2026) — más rápida
+Revisión de rendimiento, medida antes y después en el mismo ordenador:
+- **Panel de control 5 veces más ligero en directo**: cada panel solo se repinta si ha cambiado lo que enseña (antes se rehacían todos en cada acción). 40 acciones seguidas pasan de 1,7 s a 0,35 s de trabajo del navegador.
+- **La copia de la salida del panel de control** ya no hace en bucle los adornos (bombillas, focos y polvo). El juego se anima igual y el ordenador de realización pasa de un 26 % a un 8 % de CPU en reposo. La salida de vMix no cambia.
+- **El motor responde unas 20 veces más rápido** (0,5 ms → 0,02 ms por acción): las acciones seguidas se guardan en disco de una vez, como mucho 150 ms después, y la partida guardada ocupa la mitad. Al cerrar la ventana o el programa, lo pendiente se guarda antes de salir.
+- **Carga a la mitad**: la app y las pantallas se sirven comprimidas (la salida pasa de 629 KB a 313 KB y el panel de 1,3 MB a 0,7 MB), y el navegador no vuelve a descargar lo que no ha cambiado.
+- Código: la lógica que necesitan a la vez el servidor y las pantallas (azar con semilla, letras sin acentos, la palabra tapada y los barcos) está en un solo archivo, `web/compartido.js`. Además, las definiciones de los concursos se calculan una sola vez.
+
 ## 3.4.0 (diciembre 2026)
 **Veinticinco concursos nuevos: ya son 42.** Cada uno tiene su pantalla, su panel de control con chuleta, atajos de teclado, un paquete en la Galería y ayuda de la IA:
 - **De preguntas:** Cadena de palabras · Palabra que falta · Categorías encadenadas · El intruso · Lista oculta (top 10) · Conexiones (4 grupos de 4) · Pregunta con apuesta.

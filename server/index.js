@@ -4,7 +4,7 @@
  * Sirve la aplicación (/), las salidas para vMix (/salida/...), el panel remoto (/control),
  * los recursos del proyecto (/recursos/...), una API JSON (/api/...) y WebSocket (/ws).
  */
-const http = require('http');
+const zlib = require('zlib'), http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -77,12 +77,20 @@ function ipsLocales() {
 }
 
 /* --------------------------- envío de archivos --------------------------- */
+// Textos (html, js, css, json, svg) comprimidos con gzip y guardados en memoria; con ETag el navegador no los vuelve a bajar si no han cambiado
+const COMPRIMIBLE = /^(text\/|application\/(javascript|json)|image\/svg)/, gzCache = new Map();
 function enviarArchivo(req, res, f, cache) {
   fs.stat(f, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end('No encontrado'); }
     const tipo = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
-    const rango = req.headers.range;
-    const cab = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': cache ? 'public, max-age=31536000, immutable' : 'no-cache', 'Access-Control-Allow-Origin': '*' };
+    const rango = req.headers.range, etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const cab = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': cache ? 'public, max-age=31536000, immutable' : 'no-cache', 'Access-Control-Allow-Origin': '*', ETag: etag };
+    if (!rango && req.headers['if-none-match'] === etag) { res.writeHead(304, cab); return res.end(); }
+    if (!rango && COMPRIMIBLE.test(tipo) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && st.size > 1024) {
+      let g = gzCache.get(f);
+      if (!g || g.etag !== etag) { try { g = { etag, buf: zlib.gzipSync(fs.readFileSync(f), { level: 6 }) }; gzCache.set(f, g); } catch (e) { g = null; } }
+      if (g) { res.writeHead(200, Object.assign(cab, { 'Content-Encoding': 'gzip', 'Content-Length': g.buf.length, Vary: 'Accept-Encoding' })); return res.end(g.buf); }
+    }
     if (rango) { // necesario para vídeo y audio
       const m = /bytes=(\d*)-(\d*)/.exec(rango); let a = m && m[1] ? Number(m[1]) : 0, b = m && m[2] ? Number(m[2]) : st.size - 1;
       if (a >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
@@ -812,6 +820,7 @@ function abrirNavegador(url) {
   try { const p = spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }); p.on('error', plan); p.unref(); } catch (e) { plan(); }
 }
 process.on('exit', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } });
-process.on('SIGINT', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } if (partida) partida.cerrar(); process.exit(0); });
+// Al cerrar (Ctrl+C, o la ventana en Windows: SIGHUP/SIGBREAK) se guarda lo pendiente
+for (const sig of ['SIGINT', 'SIGHUP', 'SIGBREAK', 'SIGTERM']) try { process.on(sig, () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } if (partida) partida.cerrar(); process.exit(0); }); } catch (e) { }
 if (require.main === module) arrancar();
 module.exports = { arrancar, servidor };

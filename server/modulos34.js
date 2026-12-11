@@ -4,7 +4,7 @@
  *   init(contenido, reglas) -> estado · acciones(estado, contenido, reglas) -> botones · aplicar(estado, accion, args, ctx) -> { estado, eventos, programar? }
  * Eventos internos que entiende el motor: _puntosTurno, _puntos, _siguienteTurno, _crono, _votacion, _programarAviso.
  */
-module.exports = function ({ clone, barajar, mulberry32, normLetra }) {
+module.exports = function ({ clone, barajar, mulberry32, normLetra, partesHueco, colocarBarcos }) {
   const lineas = t => String(t || '').split(/\r?\n|;/).map(x => x.trim()).filter(Boolean);
   const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : d; };
   const navegar = (s, a, args, n, ev, reset) => {
@@ -52,7 +52,7 @@ module.exports = function ({ clone, barajar, mulberry32, normLetra }) {
     reglas: [{ k: 'puntosInicio', label: 'Puntos si se acierta sin pistas', tipo: 'numero', def: 50 }, { k: 'restaLetra', label: 'Puntos que se pierden por letra destapada', tipo: 'numero', def: 10 }],
     eventos: { pista: 'Se destapa una letra', acierto: 'Acierto', fallo: 'Fallo', cambio: 'Siguiente frase' },
     sonidos: { pista: 'synth:tic', acierto: 'synth:fanfarria', fallo: 'synth:error', cambio: 'synth:whoosh' },
-    partes(frase) { const f = String(frase || ''), m = /\[([^\]]+)\]/.exec(f); if (m) return { antes: f.slice(0, m.index), palabra: m[1], despues: f.slice(m.index + m[0].length) }; const w = f.trim().split(/\s+/); const palabra = (w.pop() || '').replace(/[.,;:!?¡¿]+$/, ''); return { antes: w.join(' ') + ' ', palabra, despues: f.trim().slice(f.trim().lastIndexOf(palabra) + palabra.length) }; },
+    partes: partesHueco,
     init() { return { idx: 0, letras: 0, fase: 'jugando' }; },
     acciones(st, c) { const j = st.fase === 'jugando'; return [{ id: 'pista', label: 'Destapar letra', activo: j }, { id: 'acierto', label: '✓ Acierto', estilo: 'oro', activo: j }, { id: 'fallo', label: '✗ Fallo', estilo: 'rosa', activo: j }, ...navBotones(st, (c.items || []).length)]; },
     aplicar(st, a, args, ctx) {
@@ -446,15 +446,7 @@ module.exports = function ({ clone, barajar, mulberry32, normLetra }) {
     reglas: [{ k: 'lado', label: 'Tamaño del tablero (casillas por lado)', tipo: 'numero', def: 7 }, { k: 'barcos', label: 'Barcos (largos separados por comas)', tipo: 'texto', def: '4, 3, 3, 2, 2' }, { k: 'puntosTocado', label: 'Puntos por tocado', tipo: 'numero', def: 10 }, { k: 'puntosHundido', label: 'Puntos extra por hundido', tipo: 'numero', def: 20 }, { k: 'semilla', label: 'Semilla de los barcos', tipo: 'numero', def: 11 }],
     eventos: { disparo: 'Disparo concedido', agua: 'Agua', tocado: 'Tocado', hundido: 'Hundido', fallo: 'Pregunta fallada', fin: 'Flota hundida', cambio: 'Siguiente pregunta' },
     sonidos: { disparo: 'synth:encendido', agua: 'synth:whoosh', tocado: 'synth:impacto', hundido: 'synth:fanfarria', fallo: 'synth:error', fin: 'synth:fanfarria', cambio: 'ninguno' },
-    colocar(r) {
-      const L = Math.max(4, Math.min(10, num(r.lado, 7))), largos = String(r.barcos || '').split(/[,;\s]+/).map(Number).filter(x => x > 0 && x <= L).slice(0, 8), rnd = mulberry32(num(r.semilla, 11) * 31 + 5), ocupado = new Set(), B = [];
-      for (const n of largos) for (let intento = 0; intento < 400; intento++) {
-        const h = rnd() < 0.5, x = Math.floor(rnd() * (h ? L - n + 1 : L)), y = Math.floor(rnd() * (h ? L : L - n + 1)), cel = Array.from({ length: n }, (_, k) => (y + (h ? 0 : k)) * L + x + (h ? k : 0));
-        const vecinos = cel.flatMap(c => { const cx = c % L, cy = Math.floor(c / L), v = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const nx = cx + dx, ny = cy + dy; if (nx >= 0 && ny >= 0 && nx < L && ny < L) v.push(ny * L + nx); } return v; });
-        if (vecinos.some(c => ocupado.has(c))) continue; cel.forEach(c => ocupado.add(c)); B.push(cel); break;
-      }
-      return { L, B };
-    },
+    colocar: colocarBarcos,
     init() { return { idx: 0, tiros: {}, disparos: 0, fin: false, por: {} }; },
     acciones(st, c) { return [{ id: 'acierto', label: '✓ Acierto: dispara', estilo: 'oro', activo: !st.fin }, { id: 'fallo', label: '✗ Fallo', estilo: 'rosa', activo: !st.fin }, { id: 'mostrarBarcos', label: 'Enseñar los barcos', activo: !st.fin }, ...navBotones(st, (c.items || []).length)]; },
     aplicar(st, a, args, ctx) {

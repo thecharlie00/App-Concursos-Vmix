@@ -20,7 +20,7 @@ async def m():
       for dis in ['completo','dividido']:
         req('/api/directo/cargar',{'episodio':ep_id}); req('/api/directo/accion',{'m':'reiniciar'}); req('/api/directo/accion',{'m':'diseno','v':dis}); await sal.wait_for_timeout(900)
         req('/api/directo/accion',{'m':'presentar'}); await sal.wait_for_timeout(1500)
-        for a,args in GUION[mod]: req('/api/directo/accion',{'m':'mod','a':a,'args':args}); await sal.wait_for_timeout(500)
+        for a,args in GUION.get(mod, []): req('/api/directo/accion',{'m':'mod','a':a,'args':args}); await sal.wait_for_timeout(500)
         await sal.wait_for_timeout(8000 if mod=='ruleta' else 2500)
         await sal.screenshot(path=f'/tmp/qa_{mod}_{dis}.png')
         if dis=='completo':
