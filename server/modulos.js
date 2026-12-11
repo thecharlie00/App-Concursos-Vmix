@@ -187,10 +187,21 @@ const MODULOS = {
       { k: 'pista', label: 'Pista', tipo: 'texto' },
       { k: 'categoria', label: 'Categoría', tipo: 'texto' }
     ],
-    ayudaContenido: 'Una fila por panel. Las tildes no cuentan: pedir la A también enciende la Á.',
+    ayudaContenido: 'Una fila por panel. Las tildes no cuentan: pedir la A también enciende la Á. Para cortar la frase donde quieras, pon una barra: «LA CASA / DE PAPEL» sale en dos filas.',
     reglas: [
       { k: 'puntosLetra', label: 'Puntos por cada letra acertada (al jugador con turno)', tipo: 'numero', def: 0 },
-      { k: 'columnas', label: 'Casillas por fila', tipo: 'numero', def: 14 }
+      { k: 'columnas', label: 'Casillas por fila (8 a 24)', tipo: 'numero', def: 14, min: 8, max: 24 },
+      { k: 'filas', label: 'Filas del panel (2 a 6)', tipo: 'numero', def: 3, min: 2, max: 6 },
+      { k: 'casillaMax', label: 'Tamaño máximo de cada casilla (px)', tipo: 'numero', def: 86, min: 30, max: 160 },
+      { k: 'separacion', label: 'Separación entre casillas (px)', tipo: 'numero', def: 8, min: 0, max: 30 },
+      { k: 'alinear', label: 'Alineación de las filas', tipo: 'select', def: 'centro', opciones: [['centro', 'Centradas'], ['izquierda', 'A la izquierda']] },
+      { k: 'colorCasilla', label: 'Color de las casillas con letra (vacío: blanco)', tipo: 'color', def: '' },
+      { k: 'colorLetra', label: 'Color de las letras (vacío: negro)', tipo: 'color', def: '' },
+      { k: 'colorVacia', label: 'Color de las casillas sin letra (vacío: el del tema)', tipo: 'color', def: '' },
+      { k: 'colorMarco', label: 'Color del marco (vacío: neón del tema)', tipo: 'color', def: '' },
+      { k: 'verCategoria', label: 'Mostrar la categoría', tipo: 'bool', def: true },
+      { k: 'verPista', label: 'Mostrar la pista', tipo: 'bool', def: true },
+      { k: 'verUsadas', label: 'Mostrar las letras ya pedidas', tipo: 'bool', def: true }
     ],
     eventos: { acierto: 'Letra acertada', fallo: 'Letra que no está', resuelto: 'Panel resuelto', cambio: 'Cambio de panel' },
     sonidos: { acierto: 'synth:ding', fallo: 'synth:error', resuelto: 'synth:fanfarria', cambio: 'synth:whoosh' },

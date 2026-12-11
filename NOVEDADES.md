@@ -1,5 +1,17 @@
 # Novedades
 
+## 3.11.0 (diciembre 2026) — editar más cosas de cada concurso
+- **Aspecto de este concurso (en todas las plantillas):** en Plantillas, cada concurso puede tener sus propios colores (neón, oro, placas, texto, tapado, acierto, fallo, fondo), sus letras y su fondo. Lo que dejes «Por defecto» sale del Tema del proyecto, y «Todo como el tema» lo deja como estaba. Se ve al momento en la prueba y en el directo.
+- **Panel de letras, editable entero** (Plantillas → Reglas):
+  - casillas por fila (8 a 24) y número de filas (2 a 6);
+  - tamaño máximo de casilla y separación entre casillas;
+  - filas centradas o a la izquierda;
+  - colores de las casillas con letra, de las letras, de las casillas vacías y del marco;
+  - mostrar u ocultar la categoría, la pista y las letras ya pedidas.
+  Las casillas se ajustan ahora también al alto de su zona: al cambiarla en «Posición y tamaño» el panel crece o se encoge entero.
+- **Cortar la frase donde quieras:** en Contenido, una barra parte la frase en filas («LA CASA / DE PAPEL»). La barra no cuenta como letra ni para el chat.
+- Los campos de color de las reglas tienen «Quitar» para volver al color de siempre.
+
 ## 3.10.2 (diciembre 2026)
 - **Plantillas:** la columna de la derecha solo lleva la prueba, que se queda fija mientras bajas. «Posición y tamaño», «Sonidos por momento» y «Acciones en el mezclador» pasan a la columna del editor, debajo de «Reglas», en vez de quedar debajo de la prueba.
 

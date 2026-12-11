@@ -36,7 +36,7 @@ function objetivos(modulo, st, items, M) {
   switch (modulo) {
     case 'revelado': return st.resuelto ? [] : uno(it.respuesta, 'resolver');
     case 'pistas': return st.fase === 'jugando' ? uno(it.respuesta, 'acierto') : [];
-    case 'letras': return st.resuelto ? [] : uno(it.frase, 'resolver');
+    case 'letras': return st.resuelto ? [] : uno(String(it.frase || '').replace(/\s*[\/|]\s*/g, ' '), 'resolver'); // la barra solo corta filas
     case 'rosco': return !st.terminado && st.e && st.e[st.actual] === 0 ? uno((items[st.actual] || {}).respuesta, 'acierto') : [];
     case 'respuestas': return st.fase === 'oculta' ? [] : ((M && M.lista) ? M.lista(it) : []).map((l, i) => st.reveladas.includes(i) ? null : { respuesta: l.texto, accion: 'revelar', args: { i } }).filter(Boolean);
     case 'cadena': return !st.fin && st.res && st.res[st.idx] === 0 ? uno(it.respuesta, 'acierto') : [];

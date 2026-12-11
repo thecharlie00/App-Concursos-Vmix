@@ -345,3 +345,8 @@ a[data-p="salidas"] > .k { display: none; } /* el nombre largo no deja sitio al 
 .pl-prueba { align-self: start; position: sticky; top: 0; z-index: 2; }
 .pl-prueba .pl-prev { margin: 0; max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 1280px) { .pl-prueba { position: static; } .pl-prueba .pl-prev { max-height: none; } }
+/* Campos de color opcionales y aspecto por plantilla */
+.campo-color { display: grid; gap: 4px; } .campo-color .cc-v { font: 12px var(--mono, monospace); opacity: .8; min-width: 80px; }
+.campo-color input[type=color] { width: 44px; height: 32px; padding: 2px; border-radius: 8px; flex: none; }
+.campo-color.defecto input[type=color] { opacity: .35; }
+.asp-col > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }

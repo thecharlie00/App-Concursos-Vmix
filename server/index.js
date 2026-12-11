@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.10.2';
+const VERSION = '3.11.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -107,12 +107,22 @@ function leerCuerpo(req, max = 1024 * 1024 * 1024) {
 async function leerJSON(req) { const b = await leerCuerpo(req, 50 * 1024 * 1024); return b.length ? JSON.parse(b.toString('utf8')) : {}; }
 
 /* --------------------------- contexto para salidas --------------------------- */
+// Aspecto propio de una plantilla: sus colores, letras y fondo mandan sobre los del tema (lo que deje vacío, sale del tema)
+function temaCon(tema, asp) {
+  if (!asp || typeof asp !== 'object') return tema;
+  const t = Object.assign({}, tema), lleno = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== '' && v != null));
+  t.colores = Object.assign({}, tema.colores, lleno(asp.colores));
+  t.fuentes = Object.assign({}, tema.fuentes, lleno(asp.fuentes));
+  if (asp.fondo && asp.fondo.tipo) t.fondo = Object.assign({}, tema.fondo, lleno(asp.fondo));
+  return t;
+}
 function contexto(par = partida) {
   const p = almacen.proyecto; if (!p) return null;
   const recursos = {}; p.recursos.forEach(r => { recursos[r.id] = { url: '/recursos/' + r.archivo, tipo: r.tipo, nombre: r.nombre }; });
   const L = licencia();
   const base = { proyecto: { id: p.id, nombre: p.nombre }, tema: p.tema, recursos, version: VERSION, licencia: { edicion: L.edicion, marca: L.marca, pro: L.pro, piezas: LIC.puede(L, 'piezas') }, chat: chatPantalla() };
   if (!par) return base;
+  base.tema = temaCon(p.tema, par.plantilla && par.plantilla.aspecto);
   const def = definiciones()[par.plantilla.modulo];
   // Los jugadores pueden venir del programa (rondas encadenadas): la salida y la app los leen del episodio
   return Object.assign(base, { plantilla: par.plantilla, episodio: Object.assign({}, par.episodio, { jugadores: par.jugadores }), reglas: par.reglas, modulo: def, programa: infoPrograma(), enlaces: { votar: urlPublica() + '/votar', base: urlPublica() } });

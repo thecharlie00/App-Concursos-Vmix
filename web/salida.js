@@ -339,18 +339,27 @@
   RENDER.letras = {
     build(Z, reg, ctx, st) { this.reg = reg; this.Z = Z; this.idx = -1; this.vacio = !(ctx.episodio.contenido.items || []).length; if (this.vacio) Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin paneles</span></div>'; },
     pintar(i) {
-      const it = CTX.episodio.contenido.items[i] || {}, cols = Math.max(8, Math.min(20, Number(CTX.reglas.columnas) || 14)), reg = this.reg;
-      const palabras = String(it.frase || '').toUpperCase().split(/\s+/).filter(Boolean), lineas = []; let cur = '';
-      palabras.forEach(p => { if (!cur) cur = p; else if ((cur + ' ' + p).length <= cols - 2) cur += ' ' + p; else { lineas.push(cur); cur = p; } }); if (cur) lineas.push(cur);
-      while (lineas.length < 3) lineas[lineas.length % 2 ? 'push' : 'unshift']('');
-      const anchoMax = reg.w - 80, cw = Math.min(86, Math.floor((anchoMax - 36 - (cols - 1) * 8) / cols)), ch = Math.round(cw * 1.3);
-      const fila = l => { const pad = Math.floor((cols - l.length) / 2), cells = []; for (let c = 0; c < cols; c++) { const ch2 = l[c - pad]; cells.push(ch2 === undefined || ch2 === ' ' ? null : ch2); } return cells; };
-      let html = `<div class="marco">`;
-      lineas.forEach(l => { html += '<div class="fila">' + fila(l).map(c => { if (c === null) return `<div class="cas vacia" style="width:${cw}px;height:${ch}px"><div class="in"><div class="f"></div></div></div>`; const esL = /[A-ZÁÉÍÓÚÜÑÇ]/i.test(c); return esL ? `<div class="cas letra" data-l="${normL(c)}" style="width:${cw}px;height:${ch}px"><div class="in"><div class="f"></div><div class="b" style="font-size:${Math.round(ch * .62)}px">${esc(c)}</div></div></div>` : `<div class="cas signo" style="width:${cw}px;height:${ch}px"><div class="in"><div class="f" style="font-size:${Math.round(ch * .62)}px">${esc(c)}</div></div></div>`; }).join('') + '</div>'; });
-      html += `</div><div class="hex cat">${esc(it.categoria || '')}</div>${it.pista ? `<div class="pista script">${esc(it.pista)}</div>` : ''}<div class="usadas"></div>`;
-      this.Z.innerHTML = `<div class="lt ent" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px;height:${reg.h}px;justify-content:center">${html}</div>`;
+      const it = CTX.episodio.contenido.items[i] || {}, R = CTX.reglas || {}, reg = this.reg;
+      const num = (v, d, lo, hi) => { v = Number(v); return Math.max(lo, Math.min(hi, isFinite(v) && v > 0 ? v : d)); };
+      const cols = num(R.columnas, 14, 8, 24), nfil = num(R.filas, 3, 2, 6), gap = R.separacion === 0 || R.separacion === '0' ? 0 : num(R.separacion, 8, 0, 30), maxC = num(R.casillaMax, 86, 30, 160);
+      const verCat = R.verCategoria !== false && !!it.categoria, verPista = R.verPista !== false && !!it.pista, verUsadas = R.verUsadas !== false;
+      // La barra «/» corta la frase donde quiera el guionista; si no, se reparte sola por palabras
+      const trozos = String(it.frase || '').toUpperCase().split(/\s*[\/|]\s*/), lineas = [];
+      trozos.forEach(t => { const palabras = t.split(/\s+/).filter(Boolean); let cur = ''; palabras.forEach(p => { if (!cur) cur = p; else if ((cur + ' ' + p).length <= cols - (cols > 10 ? 2 : 0)) cur += ' ' + p; else { lineas.push(cur); cur = p; } }); if (cur) lineas.push(cur); });
+      while (lineas.length < nfil) lineas[lineas.length % 2 ? 'push' : 'unshift']('');
+      // Casillas tan grandes como quepan a lo ancho y a lo alto de su zona (se cambia en Posición y tamaño)
+      const extraAlto = (verCat ? 70 : 0) + (verPista ? 50 : 0) + (verUsadas ? 80 : 0) + 60;
+      const porAncho = Math.floor((reg.w - 76 - (cols - 1) * gap) / cols), porAlto = Math.floor(((reg.h - extraAlto) / lineas.length - 16 - gap) / 1.3);
+      const cw = Math.max(14, Math.min(maxC, porAncho, porAlto)), ch = Math.round(cw * 1.3), izq = R.alinear === 'izquierda';
+      const fila = l => { const pad = izq ? 0 : Math.floor((cols - l.length) / 2), cells = []; for (let c = 0; c < cols; c++) { const ch2 = l[c - pad]; cells.push(ch2 === undefined || ch2 === ' ' ? null : ch2); } return cells; };
+      const fs = Math.round(ch * .62), dim = `width:${cw}px;height:${ch}px`;
+      let html = `<div class="marco" style="--lt-gap:${gap}px">`;
+      lineas.forEach(l => { html += '<div class="fila">' + fila(l).map(c => { if (c === null) return `<div class="cas vacia" style="${dim}"><div class="in"><div class="f"></div></div></div>`; const esL = /[A-ZÁÉÍÓÚÜÑÇ]/i.test(c); return esL ? `<div class="cas letra" data-l="${normL(c)}" style="${dim}"><div class="in"><div class="f"></div><div class="b" style="font-size:${fs}px">${esc(c)}</div></div></div>` : `<div class="cas signo" style="${dim}"><div class="in"><div class="f" style="font-size:${fs}px">${esc(c)}</div></div></div>`; }).join('') + '</div>'; });
+      html += `</div><div class="hex cat">${esc(it.categoria || '')}</div>${verPista ? `<div class="pista script">${esc(it.pista)}</div>` : ''}<div class="usadas"${verUsadas ? '' : ' hidden'}></div>`;
+      const col = (k, v) => /^#[0-9a-f]{3,8}$/i.test(String(R[k] || '')) ? `${v}:${R[k]};` : '';
+      this.Z.innerHTML = `<div class="lt ent" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px;height:${reg.h}px;justify-content:center;${col('colorCasilla', '--lt-cas')}${col('colorLetra', '--lt-letra')}${col('colorVacia', '--lt-vacia')}${col('colorMarco', '--lt-marco')}">${html}</div>`;
       this.el = this.Z.querySelector('.lt'); this.idx = i; this.ver = new Set();
-      if (!it.categoria) this.el.querySelector('.cat').style.display = 'none';
+      if (!verCat) this.el.querySelector('.cat').style.display = 'none';
     },
     apply(st, ev, anim) {
       if (this.vacio) return;

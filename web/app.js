@@ -118,6 +118,13 @@
       const v = obj[d.k] !== undefined ? obj[d.k] : d.def;
       if (d.tipo === 'imagen' || d.tipo === 'audio') { const l = document.createElement('label'); l.className = 'c'; l.textContent = d.label; l.appendChild(campoRecurso(v, d.tipo, x => { obj[d.k] = x; alCambiar(); })); f.appendChild(l); return; }
       if (d.tipo === 'bool') { const l = document.createElement('label'); l.className = 'ch'; l.innerHTML = `<input type="checkbox" ${v ? 'checked' : ''}> ${esc(d.label)}`; l.querySelector('input').onchange = e => { obj[d.k] = e.target.checked; alCambiar(); }; f.appendChild(l); return; }
+      if (d.tipo === 'color') { // color opcional: vacío = el de siempre
+        const l = document.createElement('div'); l.className = 'c campo-color'; l.innerHTML = `<span>${esc(d.label)}</span><span class="fila" style="gap:6px;flex-wrap:nowrap"><input type="color"><span class="cc-v"></span><button type="button" class="peq">Quitar</button></span>`;
+        const [ic, tv, bq] = [l.querySelector('input'), l.querySelector('.cc-v'), l.querySelector('button')];
+        const pinta = () => { const x = obj[d.k]; ic.value = /^#[0-9a-f]{6}$/i.test(x || '') ? x : '#888888'; tv.textContent = x ? x : 'Por defecto'; bq.style.visibility = x ? '' : 'hidden'; l.classList.toggle('defecto', !x); };
+        ic.oninput = () => { obj[d.k] = ic.value; pinta(); alCambiar(); }; bq.onclick = () => { obj[d.k] = ''; pinta(); alCambiar(); };
+        pinta(); f.appendChild(l); return;
+      }
       const l = document.createElement('label'); l.className = 'c'; l.textContent = d.label; let inp;
       if (d.tipo === 'select') { inp = document.createElement('select'); inp.innerHTML = d.opciones.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); inp.value = v; }
       else { inp = document.createElement('input'); inp.type = d.tipo === 'numero' ? 'number' : 'text'; inp.value = v == null ? '' : v; if (d.min != null) inp.min = d.min; if (d.max != null) inp.max = d.max; }
@@ -260,6 +267,7 @@
         <div class="tarj"><h2 style="margin-top:0">Escena</h2><div id="fEsc"></div>
           <h3>Pantalla dividida (ventanas)</h3><p class="ayuda">Sin foto la ventana queda transparente para poner debajo la cámara en vMix (huecos de 430×620 px en X 50 y X 1440, Y 250).</p><div id="fVen"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Reglas</h2><div id="fReg"></div></div>
+        <div class="tarj"><h2 style="margin-top:0">Aspecto de este concurso</h2><p class="ayuda">Colores, letras y fondo solo para esta plantilla. Lo que dejes «Por defecto» sale del <a href="#tema">Tema</a> del proyecto.</p><div id="fAsp"></div><div class="fila" style="margin-top:8px"><button class="peq" id="aspReset">Todo como el tema</button></div></div>
 
         <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la prueba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
           <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : I('vista') + ' Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button><button id="ajEd" class="rosa">${I('galeria')} Editor visual</button></div></div>
@@ -303,6 +311,20 @@
       row.querySelector('input').oninput = e => { v.etiqueta = e.target.value; cambio(); };
       row.appendChild(campoRecurso(v.foto, 'imagen', id => { v.foto = id; cambio(); })); fv.appendChild(row);
     });
+    // Aspecto propio de la plantilla (manda sobre el tema)
+    const pintaAspecto = () => {
+      const A = pl.aspecto = pl.aspecto || {}; A.colores = A.colores || {}; A.fuentes = A.fuentes || {}; A.fondo = A.fondo || {};
+      const box = $('#fAsp'); box.innerHTML = '';
+      const NC = { neon: 'Neón (principal)', oro: 'Oro (acento)', placa: 'Placas', texto: 'Texto', tapado: 'Panel tapado', acierto: 'Acierto', fallo: 'Fallo', fondoArriba: 'Fondo arriba', fondoAbajo: 'Fondo abajo' };
+      const g = document.createElement('div'); g.className = 'asp-col'; g.appendChild(formCampos(Object.entries(NC).map(([k, n]) => ({ k, label: n, tipo: 'color' })), A.colores, cambio)); box.appendChild(g);
+      const fu = [['', '— Como el tema —'], ['DL Script', 'Pacifico (neón manuscrito)'], ['DL Leyendas', 'Fraunces itálica (grande)'], ['Inter', 'Inter (texto)'], ['Georgia', 'Georgia'], ['Arial Black', 'Arial Black'], ['Impact', 'Impact']].concat(recs('fuente').map(r => ['rec:' + r.id, r.nombre]));
+      box.appendChild(formCampos([{ k: 'rotulo', label: 'Letra de neón (títulos)', tipo: 'select', opciones: fu, def: '' }, { k: 'grande', label: 'Letras grandes', tipo: 'select', opciones: fu, def: '' }, { k: 'texto', label: 'Texto normal', tipo: 'select', opciones: fu, def: '' }], A.fuentes, cambio));
+      const fondoF = formCampos([{ k: 'tipo', label: 'Fondo', tipo: 'select', def: '', opciones: [['', '— Como el tema —'], ['ciudad', 'Ciudad de neón'], ['degradado', 'Degradado de colores'], ['imagen', 'Imagen de la biblioteca'], ['video', 'Vídeo en bucle de la biblioteca'], ['transparente', 'Transparente']] }], A.fondo, () => { cambio(); pintaAspecto(); });
+      box.appendChild(fondoF);
+      if (A.fondo.tipo === 'imagen' || A.fondo.tipo === 'video') { const r = document.createElement('div'); r.className = 'fila'; r.innerHTML = '<span>Archivo:</span>'; r.appendChild(campoRecurso(A.fondo.recurso, A.fondo.tipo, v => { A.fondo.recurso = v; cambio(); })); box.appendChild(r); }
+    };
+    pintaAspecto();
+    $('#aspReset').onclick = () => { if (!confirm('¿Quitar el aspecto propio de esta plantilla y usar el del tema?')) return; delete pl.aspecto; cambio(); pintaAspecto(); };
     $('#fReg').appendChild(d.reglas.length ? formCampos(d.reglas, pl.reglas, cambio) : Object.assign(document.createElement('p'), { className: 'ayuda', textContent: 'Este concurso no tiene reglas configurables.' }));
     const tSon = $('#tSon'); tSon.innerHTML = '<tr><th>Momento</th><th>Sonido</th><th></th></tr>';
     const etiquetas = Object.assign({}, d.eventos, { suspense: 'Suspense (en bucle mientras se espera)', contador: 'Contador de la cifra (cada tic)' });
