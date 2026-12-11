@@ -1,6 +1,6 @@
 {
   "name": "en-que-orden-paso",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "¿En qué orden pasó? — concurso de fotos con paneles para vMix y OBS, con servidor local",
   "main": "servidor.js",
   "bin": "arranque.js",

@@ -19,11 +19,20 @@ QUÉ CAMBIA RESPECTO A LA VERSIÓN DE UN SOLO ARCHIVO
     las direcciones con la IP (http://IP:8780/?modo=pantalla y ?modo=control). Se recuerda.
   · El aviso azul «Windows protegió su PC» sale solo la primera vez (Más información →
     Ejecutar de todas formas): al arrancar, el programa se quita la marca de «descargado».
-  · PREPARAR guarda config.js directamente (y deja una copia de la versión anterior en config.anterior.js).
-    Las pantallas abiertas se recargan solas con las fotos nuevas.
+  · GUARDAR LA CONFIGURACIÓN (Preparar → «Guardar» o Ctrl + S): pide un nombre la primera vez y la guarda
+    dentro del programa, con las fotos. Puedes tener tantas como quieras (una por programa o por tema).
+      - «Guardar como…»: copia con otro nombre (Ctrl + Mayús + S).
+      - «Configuraciones»: abrir, duplicar, exportar a un archivo, borrar y elegir cuál sale en el concurso.
+      - «Usar en el concurso»: pone la que tienes abierta en las pantallas y en vMix u OBS.
+      - Mientras editas, cada 15 segundos se guarda un borrador. Si se cierra el navegador o se va la luz,
+        al volver a Preparar te ofrece recuperarlo.
+      - «Exportar» crea un archivo .concurso.json con todo dentro; «Importar archivo…» lo abre en otro PC.
+    La que está en el concurso se escribe también en config.js (con copia de la anterior en config.anterior.js)
+    y las pantallas abiertas se recargan solas.
 
 DÓNDE SE GUARDA
-  En la carpeta «Concurso», junto al programa. Si Windows no deja escribir ahí (Escritorio o Documentos con
+  En la carpeta «Concurso», junto al programa (las configuraciones, en «Concurso\configuraciones»; las
+  borradas van a «configuraciones\papelera» por si te arrepientes). Si Windows no deja escribir ahí (Escritorio o Documentos con
   protección de carpetas), se guarda en %LOCALAPPDATA%\EnQueOrdenPaso\Concurso; la ventana negra lo indica.
 
 SI NO ARRANCA

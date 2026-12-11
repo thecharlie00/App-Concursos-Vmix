@@ -8,7 +8,7 @@
  */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const NOMBRE = '¿En qué orden pasó?';
 const APP = path.join(__dirname, 'app');                       // archivos de la app (dentro del ejecutable)
 const BASE = process.pkg ? path.dirname(process.execPath) : __dirname;
@@ -57,6 +57,23 @@ function enviar(res, ruta) {
 }
 const json = (res, cod, o) => { res.writeHead(cod, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
 function leer(req, max = 120 * 1024 * 1024) { return new Promise((ok, ko) => { const p = []; let n = 0; req.on('data', c => { n += c.length; if (n > max) { ko(new Error('Demasiado grande')); req.destroy(); } else p.push(c); }); req.on('end', () => ok(Buffer.concat(p).toString('utf8'))); req.on('error', ko); }); }
+// Configuraciones guardadas: una por archivo en DATOS/configuraciones
+const CONFIGS = path.join(DATOS, 'configuraciones'); try { fs.mkdirSync(CONFIGS, { recursive: true }); } catch (e) { }
+const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ñ/g, 'n').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+// Escribe primero a un temporal y luego lo cambia de nombre: si se corta la luz a mitad, no se pierde el archivo bueno
+function escribirSeguro(f, txt) { const t = f + '.tmp'; fs.writeFileSync(t, txt); fs.renameSync(t, f); }
+function listarConfigs() {
+  let enDirecto = ''; try { const m = /"configId":\s*"([a-z0-9-]+)"/.exec(fs.readFileSync(path.join(DATOS, 'config.js'), 'utf8').slice(0, 400000)); if (m) enDirecto = m[1]; } catch (e) { }
+  return fs.readdirSync(CONFIGS).filter(n => n.endsWith('.json') && !n.endsWith('.tmp')).map(n => {
+    const f = path.join(CONFIGS, n), id = n.slice(0, -5);
+    try {
+      const kb = Math.round(fs.statSync(f).size / 1024), mf = path.join(CONFIGS, id + '.meta');
+      const m = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : (j => ({ nombre: j.nombre, guardado: j.guardado, fotos: ((j.datos || {}).fotos || []).length, titulo: (j.datos || {}).titulo || '' }))(JSON.parse(fs.readFileSync(f, 'utf8')));
+      return { id, nombre: m.nombre || id, guardado: m.guardado || fs.statSync(f).mtimeMs, fotos: m.fotos || 0, titulo: m.titulo || '', kb, enDirecto: id === enDirecto };
+    }
+    catch (e) { return null; }
+  }).filter(Boolean).sort((a, b) => b.guardado - a.guardado);
+}
 // Dentro de una carpeta, sin salir de ella
 const dentro = (dir, rel) => { const r = path.normalize(path.join(dir, rel)); return r.startsWith(dir + path.sep) || r === dir ? r : null; };
 
@@ -89,8 +106,38 @@ const servidor = http.createServer(async (req, res) => {
       if (!/^\s*\/\*[\s\S]*?\*\/\s*window\.CONCURSO\s*=/.test(txt) && !/^\s*window\.CONCURSO\s*=/.test(txt)) return json(res, 400, { error: 'No parece un config.js del concurso' });
       const f = path.join(DATOS, 'config.js');
       try { if (fs.existsSync(f)) fs.copyFileSync(f, path.join(DATOS, 'config.anterior.js')); } catch (e) { }
-      fs.writeFileSync(f, txt); emitir('config', Date.now());
+      escribirSeguro(f, txt); emitir('config', Date.now());
       return json(res, 200, { ok: true, ruta: f });
+    }
+    /* ---- Configuraciones guardadas con nombre (cada una con sus fotos dentro) y borrador automático ---- */
+    if (ruta === '/api/configs' && M === 'GET') return json(res, 200, { configs: listarConfigs() });
+    if (ruta === '/api/configs' && M === 'POST') {
+      const b = JSON.parse(await leer(req) || '{}'), nombre = String(b.nombre || '').trim().slice(0, 80);
+      if (!nombre) return json(res, 400, { error: 'Ponle un nombre a la configuración' });
+      if (!b.datos || typeof b.datos !== 'object' || !Array.isArray(b.datos.fotos)) return json(res, 400, { error: 'No parece una configuración del concurso' });
+      let id = String(b.id || '').replace(/[^a-z0-9-]/g, '');
+      if (!id || !fs.existsSync(path.join(CONFIGS, id + '.json'))) { const base = slug(nombre) || 'concurso'; id = base; for (let i = 2; fs.existsSync(path.join(CONFIGS, id + '.json')); i++) id = base + '-' + i; }
+      const f = path.join(CONFIGS, id + '.json'), guardado = Date.now();
+      try { if (fs.existsSync(f)) fs.copyFileSync(f, path.join(CONFIGS, id + '.anterior.json.bak')); } catch (e) { }
+      const datos = Object.assign({}, b.datos, { configId: id, configNombre: nombre });
+      escribirSeguro(f, JSON.stringify({ nombre, guardado, datos }));
+      escribirSeguro(path.join(CONFIGS, id + '.meta'), JSON.stringify({ nombre, guardado, fotos: datos.fotos.length, titulo: String(datos.titulo || '') })); // para listar rápido sin leer las fotos
+      return json(res, 200, { ok: true, id, nombre, guardado });
+    }
+    if (ruta.startsWith('/api/configs/')) {
+      const id = ruta.slice(13).replace(/[^a-z0-9-]/g, ''), f = path.join(CONFIGS, id + '.json');
+      if (!id || !fs.existsSync(f)) return json(res, 404, { error: 'Esa configuración ya no existe' });
+      if (M === 'GET') { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res); }
+      if (M === 'DELETE') { // a la papelera, por si acaso
+        const pap = path.join(CONFIGS, 'papelera'); fs.mkdirSync(pap, { recursive: true });
+        fs.renameSync(f, path.join(pap, id + '-' + Date.now() + '.json')); try { fs.unlinkSync(path.join(CONFIGS, id + '.meta')); } catch (e) { } return json(res, 200, { ok: true });
+      }
+    }
+    if (ruta === '/api/borrador') {
+      const f = path.join(DATOS, 'borrador.json');
+      if (M === 'GET') { if (!fs.existsSync(f)) return json(res, 200, { borrador: null }); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.write('{"borrador":'); const st = fs.createReadStream(f); st.on('end', () => res.end('}')); return st.pipe(res, { end: false }); }
+      if (M === 'POST') { const txt = await leer(req); JSON.parse(txt); escribirSeguro(f, txt); return json(res, 200, { ok: true }); }
+      if (M === 'DELETE') { try { fs.unlinkSync(f); } catch (e) { } return json(res, 200, { ok: true }); }
     }
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('No encontrado');
   } catch (e) { console.error('Error:', e.message); try { json(res, 500, { error: e.message }); } catch (_) { } }

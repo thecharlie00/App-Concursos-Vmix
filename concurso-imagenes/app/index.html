@@ -355,6 +355,20 @@
   .seg button { flex: 1; padding: 8px; font-size: 13px; }
   .checks div { padding: 4px 0; font-size: 14px; }
   .dirty { font-size: 13px; font-weight: 800; color: #ffcc66; }
+  /* --- configuraciones guardadas --- */
+  .cfgname { font-weight: 700; color: #dfe4ee; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cfgname .nuevo { color: #8b93a5; font-weight: 600; }
+  .envivo { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; background: #c8203d; border-radius: 999px; padding: 2px 9px; vertical-align: 1px; }
+  .abiertaT { display: inline-block; font-size: 12px; font-weight: 800; color: #1b1200; background: var(--gold); border-radius: 999px; padding: 2px 9px; vertical-align: 1px; }
+  .cfgs { display: grid; gap: 8px; max-height: 52vh; overflow: auto; margin: 12px 0; }
+  .cfg { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: #1b2130; border: 1px solid #2a3244; }
+  .cfg.abierta { border-color: var(--gold); }
+  .cfg-t { display: grid; gap: 2px; min-width: 0; } .cfg-t small { color: #8b93a5; font-size: 13px; }
+  .cfg-b { display: flex; gap: 6px; flex-wrap: wrap; } .cfg-b button, .cfg-pie button { padding: 7px 11px; font-size: 14px; }
+  .cfg-pie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .modal .box:has(.cfgs) { max-width: 820px; width: calc(100vw - 40px); }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 30; background: #19824a; color: #fff; font-weight: 700; padding: 12px 20px; border-radius: 12px; box-shadow: 0 10px 30px #0008; transition: opacity .5s, transform .5s; max-width: calc(100vw - 40px); }
+  .toast.mal { background: #b3263a; } .toast.fuera { opacity: 0; transform: translate(-50%, 12px); }
   .modal { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 20; }
   .modal.on { display: flex; }
   .modal .box { max-width: 620px; font-size: 15px; line-height: 1.6; }
@@ -1125,21 +1139,28 @@
   /* =================================================================
      PREPARAR  ·  cargar fotos y generar config.js
      ================================================================= */
-  function preparar() {
+  function preparar(inicial, opc = {}) {
     document.body.className = "app preparar";
-    const D = norm(CFG0 ? JSON.parse(JSON.stringify(CFG0)) : {});
+    const D = norm(inicial ? JSON.parse(JSON.stringify(inicial)) : CFG0 ? JSON.parse(JSON.stringify(CFG0)) : {});
     let dirty = false, previewMode = "0";
+    // Al abrir otra configuración se vuelve a montar el editor: se quitan los oyentes del anterior
+    if (window.__prepAC) window.__prepAC.abort();
+    const AC = window.__prepAC = new AbortController(), SIG = { signal: AC.signal };
 
     app.innerHTML = `
     <div class="bar">
       <a class="navback" href="?">← Inicio</a>
       <div class="t">Preparar fotos <span>· antes del programa</span></div>
+      <span class="cfgname" id="cfgName"></span>
       <span class="dirty" id="dirty"></span>
-      <button class="b-green big" id="save">💾 Guardar config.js</button>
+      ${SERVIDOR ? `<button id="cfgList" title="Abrir, duplicar, exportar o borrar configuraciones guardadas">📂 Configuraciones</button><button id="saveAs" title="Guardar una copia con otro nombre">Guardar como…</button><button id="cfgLive" class="b-blue" title="Poner esta configuración en el concurso (pantallas y vMix u OBS)" hidden>📺 Usar en el concurso</button>`
+        : `<button id="cfgImport" title="Abrir una configuración exportada (.concurso.json) o un config.js">📂 Abrir archivo…</button><button id="cfgExport" title="Guardar esta configuración, con sus fotos, en un archivo">Exportar…</button>`}
+      <button class="b-green big" id="save" title="Ctrl + S">💾 ${SERVIDOR ? "Guardar" : "Guardar config.js"}</button>
+      <input type="file" id="cfgFile" accept=".json,.js,application/json,text/javascript" hidden>
     </div>
     <div class="steps">
       <div><b>1</b>Arrastra las fotos</div><div><b>2</b>Ordénalas: arriba la más antigua</div>
-      <div><b>3</b>Escribe título y fecha</div><div><b>4</b>Revisa el previo</div><div><b>5</b>Guarda config.js en la carpeta del concurso</div>
+      <div><b>3</b>Escribe título y fecha</div><div><b>4</b>Revisa el previo</div><div><b>5</b>${SERVIDOR ? "Guarda la configuración (Ctrl + S)" : "Guarda config.js en la carpeta del concurso"}</div>
     </div>
     <div class="prep">
       <div>
@@ -1243,8 +1264,9 @@
       else { el.value = D[k]; el.oninput = () => { D[k] = el.value; changed(false); }; }
     });
 
-    function changed(rerender = true) { dirty = true; $("dirty").textContent = "● Cambios sin guardar"; if (rerender) renderList(); else updateMeta(); schedulePreview(); }
-    addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+    let version = 0;
+    function changed(rerender = true) { dirty = true; version++; $("dirty").textContent = "● Cambios sin guardar"; if (rerender) renderList(); else updateMeta(); schedulePreview(); }
+    addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } }, SIG);
 
     let pt = null;
     function schedulePreview() { clearTimeout(pt); pt = setTimeout(sendPreview, 250); }
@@ -1346,13 +1368,13 @@
       try { const it = D.fotos[replaceIdx]; it.imagen = await readImage(f); bad.delete(it); if (!it.titulo) it.titulo = niceTitle(f.name); changed(); } catch (err) { alert("No se ha podido leer la imagen."); }
     };
     const drop = $("drop");
-    addEventListener("dragover", e => { if (dragFrom == null && e.dataTransfer.types.includes("Files")) { e.preventDefault(); drop.classList.add("over"); } });
-    addEventListener("dragleave", e => { if (!e.relatedTarget) drop.classList.remove("over"); });
-    addEventListener("drop", e => { drop.classList.remove("over"); if (dragFrom != null || !e.dataTransfer.files.length) return; e.preventDefault(); addFiles(e.dataTransfer.files); });
+    addEventListener("dragover", e => { if (dragFrom == null && e.dataTransfer.types.includes("Files")) { e.preventDefault(); drop.classList.add("over"); } }, SIG);
+    addEventListener("dragleave", e => { if (!e.relatedTarget) drop.classList.remove("over"); }, SIG);
+    addEventListener("drop", e => { drop.classList.remove("over"); if (dragFrom != null || !e.dataTransfer.files.length) return; e.preventDefault(); addFiles(e.dataTransfer.files); }, SIG);
     $("clear").onclick = () => { if (D.fotos.length && confirm("¿Quitar TODAS las fotos de la lista?")) { D.fotos = []; D.ordenTablero = null; changed(); } };
 
     /* guardar */
-    $("save").onclick = async () => {
+    const guardarArchivo = async () => {
       const rows = renderChecks();
       if (!D.fotos.length) { alert("No hay fotos para guardar."); return; }
       const errs = rows.filter(r => r[0] === 0).map(r => "• " + r[1]);
@@ -1390,7 +1412,109 @@
       $("modal").classList.add("on"); $("mOk").onclick = () => $("modal").classList.remove("on");
     };
 
-    renderList(); renderPH(); setPL(previewL); dirty = false; $("dirty").textContent = ""; renderChecks();
+    /* ---- Configuraciones guardadas (con el programa abierto) ---- */
+    const aviso = (t, mal) => { const el = document.createElement("div"); el.className = "toast" + (mal ? " mal" : ""); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.classList.add("fuera"), 2600); setTimeout(() => el.remove(), 3200); };
+    const pedir = async (url, o = {}) => { const r = await fetch(url, Object.assign({ cache: "no-store" }, o, o.body && typeof o.body !== "string" ? { method: o.method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o.body) } : {})); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "Error " + r.status); return j; };
+    const textoConfig = d => `/* Configuración del concurso «${String(d.configNombre || d.titulo || "").replace(/\*\//g, "")}» — guardada con PREPARAR el ${new Date().toLocaleString()}.\n   No hace falta editar este archivo a mano: abre index.html → PREPARAR. */\n` + "window.CONCURSO = " + JSON.stringify(d, null, 2) + ";\n";
+    let vivoId = opc.vivoId !== undefined ? opc.vivoId : ((CFG0 || {}).configId || "");
+    const pintaNombre = () => {
+      $("cfgName").innerHTML = D.configNombre ? `«${esc(D.configNombre)}»${SERVIDOR && D.configId && D.configId === vivoId ? ' <span class="envivo">en el concurso</span>' : ""}` : '<span class="nuevo">Sin guardar todavía</span>';
+      if ($("cfgLive")) $("cfgLive").hidden = !D.configId || D.configId === vivoId;
+    };
+    async function ponerEnConcurso(d) { const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "text/javascript" }, body: textoConfig(d) }).then(x => x.json()); if (r.error) throw new Error(r.error); vivoId = d.configId || ""; pintaNombre(); }
+    async function guardar(comoNuevo) {
+      if (!SERVIDOR) return guardarArchivo();
+      if (!D.fotos.length) { alert("No hay fotos para guardar."); return; }
+      const errs = renderChecks().filter(r => r[0] === 0).map(r => "• " + r[1]);
+      if (errs.length && !confirm("Hay problemas:\n" + errs.join("\n") + "\n\n¿Guardar igualmente?")) return;
+      let nombre = D.configNombre;
+      if (!nombre || comoNuevo) { nombre = prompt(comoNuevo ? "Nombre de la copia:" : "Nombre de esta configuración (para encontrarla luego):", comoNuevo ? (D.configNombre || D.titulo || "Concurso") + " (copia)" : (D.titulo || "Concurso")); if (!nombre || !nombre.trim()) return; nombre = nombre.trim(); }
+      try {
+        const r = await pedir("/api/configs", { body: { id: comoNuevo ? "" : D.configId, nombre, datos: D } });
+        const eraVivo = !vivoId || vivoId === D.configId;
+        D.configId = r.id; D.configNombre = r.nombre; D.configGuardado = r.guardado;
+        // Si es la que está en el concurso (o no había ninguna), las pantallas se actualizan solas
+        if (eraVivo && !comoNuevo) { await ponerEnConcurso(D); nombreVivo = r.nombre; }
+        dirty = false; $("dirty").textContent = ""; renderChecks(); pintaNombre();
+        fetch("/api/borrador", { method: "DELETE" }).catch(() => { });
+        aviso(eraVivo && !comoNuevo ? `Guardado «${r.nombre}». Las pantallas se han actualizado.` : `Guardado «${r.nombre}». El concurso sigue con ${nombreVivo ? `«${nombreVivo}»` : "la configuración anterior"} hasta que pulses «Usar en el concurso».`);
+      } catch (e) { alert("No se ha podido guardar: " + e.message); }
+    }
+    let nombreVivo = "";
+    if (SERVIDOR) pedir("/api/configs").then(r => { const v = r.configs.find(c => c.enDirecto); nombreVivo = v ? v.nombre : ""; }).catch(() => { });
+    $("save").onclick = () => guardar(false);
+    if ($("saveAs")) $("saveAs").onclick = () => guardar(true);
+    if ($("cfgLive")) $("cfgLive").onclick = async () => {
+      if (dirty && !confirm("Hay cambios sin guardar. Se pondrá en el concurso tal como está ahora y se guardará. ¿Seguir?")) return;
+      if (dirty) { await guardar(false); if (dirty) return; }
+      try { await ponerEnConcurso(D); nombreVivo = D.configNombre; aviso(`«${D.configNombre}» está ahora en el concurso`); } catch (e) { alert("No se ha podido: " + e.message); }
+    };
+    addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); guardar(e.shiftKey); } }, SIG);
+
+    // Exportar e importar (un archivo con todo dentro, fotos incluidas)
+    const descargar = (nombre, txt) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    const nombreArchivo = n => (String(n || "concurso").replace(/[^\p{L}\p{N} ._-]+/gu, "").trim() || "concurso") + ".concurso.json";
+    const exportar = d => descargar(nombreArchivo(d.configNombre || d.titulo), JSON.stringify({ app: "En qué orden pasó", nombre: d.configNombre || d.titulo || "", guardado: Date.now(), datos: d }));
+    function leerArchivoConfig(txt) {
+      txt = String(txt).replace(/^\uFEFF/, "").trim();
+      let j; const m = /window\.CONCURSO\s*=\s*([\s\S]*?);?\s*$/.exec(txt);
+      j = JSON.parse(m ? m[1] : txt);
+      const d = j && j.datos ? j.datos : j;
+      if (!d || !Array.isArray(d.fotos)) throw new Error("no tiene la lista de fotos");
+      return { datos: d, nombre: (j && j.nombre) || d.configNombre || d.titulo || "" };
+    }
+    $("cfgFile").onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      try {
+        const { datos, nombre } = leerArchivoConfig(await f.text());
+        if (dirty && !confirm("Hay cambios sin guardar que se perderán. ¿Abrir el archivo?")) return;
+        delete datos.configId; datos.configNombre = SERVIDOR ? "" : nombre; // en el programa se guarda como una nueva
+        preparar(datos, { vivoId, sucio: true, sinBorrador: true });
+        aviso(`Abierto «${nombre || f.name}». ${SERVIDOR ? "Pulsa Guardar para añadirlo a tus configuraciones." : ""}`);
+      } catch (err) { alert("Ese archivo no es una configuración del concurso (" + err.message + ")."); }
+    };
+    if ($("cfgImport")) $("cfgImport").onclick = () => $("cfgFile").click();
+    if ($("cfgExport")) $("cfgExport").onclick = () => exportar(D);
+    if ($("cfgList")) $("cfgList").onclick = abrirLista;
+    async function abrirLista() {
+      let lista = []; try { lista = (await pedir("/api/configs")).configs; } catch (e) { return alert("No se puede leer la lista: " + e.message); }
+      const fecha = t => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      $("modalBox").innerHTML = `<h2>Configuraciones guardadas</h2>
+        <p class="help">Cada una lleva sus fotos dentro. La marcada <span class="envivo">en el concurso</span> es la que ven las pantallas y vMix u OBS.</p>
+        <div class="cfgs">${lista.length ? lista.map(c => `<div class="cfg${c.id === D.configId ? " abierta" : ""}" data-id="${esc(c.id)}"><div class="cfg-t"><div><b>${esc(c.nombre)}</b>${c.enDirecto ? ' <span class="envivo">en el concurso</span>' : ""}${c.id === D.configId ? ' <span class="abiertaT">abierta</span>' : ""}</div><small>${c.fotos} fotos · ${fecha(c.guardado)} · ${c.kb > 1024 ? (c.kb / 1024).toFixed(1) + " MB" : c.kb + " KB"}${c.titulo && c.titulo !== c.nombre ? " · " + esc(c.titulo) : ""}</small></div>
+          <div class="cfg-b"><button class="b-blue" data-a="abrir">Abrir</button>${c.enDirecto ? "" : '<button data-a="vivo">Usar en el concurso</button>'}<button data-a="dup">Duplicar</button><button data-a="exp">Exportar</button><button data-a="del" title="Se mueve a la papelera de la carpeta de datos">Borrar</button></div></div>`).join("") : '<p class="help">Todavía no hay ninguna. Pulsa <b>Guardar</b> para guardar la que tienes abierta.</p>'}</div>
+        <div class="cfg-pie"><button data-a="nueva">＋ Nueva vacía</button><button data-a="imp">Importar archivo…</button><span style="flex:1"></span><button class="b-blue" id="mOk">Cerrar</button></div>`;
+      $("modal").classList.add("on"); $("mOk").onclick = () => $("modal").classList.remove("on");
+      $("modalBox").onclick = async e => {
+        const b = e.target.closest("[data-a]"); if (!b) return; const id = (b.closest("[data-id]") || {}).dataset ? b.closest("[data-id]") && b.closest("[data-id]").dataset.id : "", a = b.dataset.a;
+        const cargar = async () => (await pedir("/api/configs/" + encodeURIComponent(id))).datos;
+        try {
+          if (a === "imp") { $("modal").classList.remove("on"); return $("cfgFile").click(); }
+          if (a === "nueva") { if (dirty && !confirm("Hay cambios sin guardar que se perderán. ¿Empezar una nueva?")) return; $("modal").classList.remove("on"); return preparar({ fotos: [] }, { vivoId, sinBorrador: true }); }
+          if (a === "abrir") { if (dirty && !confirm("Hay cambios sin guardar que se perderán. ¿Abrir otra?")) return; const d = await cargar(); $("modal").classList.remove("on"); preparar(d, { vivoId, sinBorrador: true }); return; }
+          if (a === "vivo") { const d = await cargar(); await ponerEnConcurso(d); nombreVivo = d.configNombre; aviso(`«${d.configNombre}» está ahora en el concurso`); return abrirLista(); }
+          if (a === "dup") { const d = await cargar(), n = prompt("Nombre de la copia:", d.configNombre + " (copia)"); if (!n) return; await pedir("/api/configs", { body: { nombre: n.trim(), datos: Object.assign({}, d, { configId: "" }) } }); aviso("Duplicada"); return abrirLista(); }
+          if (a === "exp") return exportar(await cargar());
+          if (a === "del") { const c = lista.find(x => x.id === id); if (c.enDirecto) return alert("Es la que está en el concurso. Pon otra en el concurso antes de borrarla."); if (!confirm(`¿Borrar «${c.nombre}»? (se guarda una copia en la papelera de la carpeta de datos)`)) return; await pedir("/api/configs/" + encodeURIComponent(id), { method: "DELETE" }); if (id === D.configId) { delete D.configId; D.configNombre = ""; pintaNombre(); } aviso("Borrada"); return abrirLista(); }
+        } catch (err) { alert(err.message); }
+      };
+    }
+
+    // Borrador automático: cada 15 s, si hay cambios, se guarda una copia por si se cierra el navegador o se va la luz
+    let versionGuardada = 0;
+    const tBorr = SERVIDOR ? setInterval(() => {
+      if (!dirty || version === versionGuardada) return; versionGuardada = version;
+      fetch("/api/borrador", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ guardado: Date.now(), nombre: D.configNombre || D.titulo || "", datos: D }) }).catch(() => { });
+    }, 15000) : null;
+    AC.signal.addEventListener("abort", () => clearInterval(tBorr));
+
+    renderList(); renderPH(); setPL(previewL); dirty = !!opc.sucio; $("dirty").textContent = dirty ? "● Cambios sin guardar" : ""; renderChecks(); pintaNombre();
+    if (SERVIDOR && !opc.sinBorrador) pedir("/api/borrador").then(({ borrador: b }) => {
+      if (!b || !b.datos || !(b.guardado > (Number(D.configGuardado) || 0))) return;
+      const cuando = new Date(b.guardado).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      if (confirm(`Hay cambios sin guardar de ${cuando}${b.nombre ? ` («${b.nombre}»)` : ""}: se quedaron a medias al cerrar.\n\n¿Recuperarlos?`)) preparar(b.datos, { vivoId, sucio: true, sinBorrador: true });
+      else fetch("/api/borrador", { method: "DELETE" }).catch(() => { });
+    }).catch(() => { });
   }
 
   /* =================================================================
@@ -1404,7 +1528,7 @@
       <div class="sub">Paneles para vMix. Elige qué quieres hacer:</div>
       <div class="views">
         <a class="view v1" href="?modo=preparar"><span class="k">1 · Antes del programa</span><h3>Preparar fotos</h3>
-          <p>Arrastra las fotos, ponlas en orden cronológico, escribe título y fecha, y guarda <b>config.js</b>.</p><div class="when">Lo usa: producción / técnico. No en directo.</div></a>
+          <p>Arrastra las fotos, ponlas en orden cronológico, escribe título y fecha, y guarda la configuración.</p><div class="when">Lo usa: producción / técnico. No en directo.</div></a>
         <div class="view v3"><span class="k">2 · Montaje en vMix</span><h3>Pantalla (sale al aire)</h3>
           <p>Es la vista que se pone en vMix como entrada <b>Web Browser</b>. No se toca con el ratón: se controla desde el panel de control.</p>
           <div class="urlbox"><input type="text" readonly value="${esc(SCREEN_URL)}" id="u"><button class="b-blue" id="cp">Copiar</button></div>
@@ -1462,7 +1586,7 @@
         <li>Ordénalas con <b>⠿</b> o con <b>▲▼</b>: <b>arriba la que pasó primero</b>. El número dorado de cada fila es la posición que saldrá al revelar.</li>
         <li>Escribe el <b>título</b> y la <b>fecha</b> de cada una.</li>
         <li>Mira el <b>previo</b> (botones Tapado / Revelado / Ordenado). Si el tablero da pistas, pulsa <b>Barajar otra vez</b>.</li>
-        <li>Pulsa <b>Guardar config.js</b> y guárdalo <b>en la carpeta del concurso</b>, junto a index.html, sustituyendo el anterior.</li>
+        <li>${SERVIDOR ? "Pulsa <b>Guardar</b> (o <b>Ctrl + S</b>) y ponle un nombre. Se guarda dentro del programa y, si es la que está en el concurso, las pantallas se actualizan solas. Con <b>Guardar como…</b> haces una copia con otro nombre; en <b>Configuraciones</b> abres, duplicas, exportas o borras las guardadas, y eliges cuál sale en el concurso." : "Pulsa <b>Guardar config.js</b> y guárdalo <b>en la carpeta del concurso</b>, junto a index.html, sustituyendo el anterior."}</li>
       </ol>
       <div class="note">Si el navegador lo descarga en «Descargas», muévelo a la carpeta. Si lo ha llamado <code>config (1).js</code>, renómbralo a <code>config.js</code>. Para cambiar algo más tarde, vuelve a Preparar: carga lo que ya hay.</div>
 
