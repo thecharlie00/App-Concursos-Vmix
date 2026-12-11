@@ -1,4 +1,4 @@
-PLATÓLIVE · versión 3.3 · Guía rápida
+PLATÓLIVE · versión 3.4 · Guía rápida
 (antes «Estudio de Concursos»)
 ===================================================
 
@@ -19,6 +19,11 @@ concursos de televisión y emitirlos en vMix, OBS o cualquier mezclador:
   · Escalera de premios con comodines y escalones asegurados (nuevo en 3.3)
   · Ahorcado (nuevo en 3.3)
   · Duelo cara a cara con dos relojes (nuevo en 3.3)
+Y 25 más en la 3.4 (42 en total): cadena de palabras, palabra que falta,
+categorías, el intruso, lista oculta, conexiones, pregunta con apuesta, caras
+mezcladas, zoom, silueta, logo borroso, diferencias, mapa, voz misteriosa,
+intro musical, sonido misterioso, cajas, bomba, tres en raya, hundir la flota,
+doble o nada, dados, encuesta en directo, público contra concursante y mímica.
 Además (3.3): música y efectos en la salida, torneo por eliminatorias con
 cuadro y podio, pulsadores con tiempo para responder y castigo al que se
 adelanta, y la página «Resultados» para exportar a Excel o PDF.

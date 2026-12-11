@@ -116,6 +116,7 @@
     const f = document.createElement('div');
     defs.forEach(d => {
       const v = obj[d.k] !== undefined ? obj[d.k] : d.def;
+      if (d.tipo === 'imagen' || d.tipo === 'audio') { const l = document.createElement('label'); l.className = 'c'; l.textContent = d.label; l.appendChild(campoRecurso(v, d.tipo, x => { obj[d.k] = x; alCambiar(); })); f.appendChild(l); return; }
       if (d.tipo === 'bool') { const l = document.createElement('label'); l.className = 'ch'; l.innerHTML = `<input type="checkbox" ${v ? 'checked' : ''}> ${esc(d.label)}`; l.querySelector('input').onchange = e => { obj[d.k] = e.target.checked; alCambiar(); }; f.appendChild(l); return; }
       const l = document.createElement('label'); l.className = 'c'; l.textContent = d.label; let inp;
       if (d.tipo === 'select') { inp = document.createElement('select'); inp.innerHTML = d.opciones.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); inp.value = v; }
@@ -380,7 +381,7 @@
         const tr = document.createElement('tr'); tr.innerHTML = `<td><b>${i + 1}</b></td>`;
         d.campos.forEach(c => {
           const td = document.createElement('td');
-          if (c.tipo === 'imagen') td.appendChild(campoRecurso(it[c.k], 'imagen', v => { it[c.k] = v; cambio(); }));
+          if (c.tipo === 'imagen' || c.tipo === 'audio') td.appendChild(campoRecurso(it[c.k], c.tipo, v => { it[c.k] = v; cambio(); }));
           else if (c.tipo === 'select') { const s = document.createElement('select'); s.innerHTML = c.opciones.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join(''); s.value = it[c.k] || c.opciones[0][0]; s.onchange = () => { it[c.k] = s.value; cambio(); }; td.appendChild(s); }
           else if (c.tipo === 'color') { const x = document.createElement('input'); x.type = 'color'; x.value = it[c.k] || '#ff3d63'; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); const b = document.createElement('button'); b.className = 'peq'; b.textContent = 'auto'; b.title = 'Color automático'; b.onclick = () => { delete it[c.k]; cambio(); }; td.appendChild(b); }
           else if (c.tipo === 'area') { const x = document.createElement('textarea'); x.rows = 5; x.style.width = '100%'; x.style.minWidth = '260px'; x.value = it[c.k] || ''; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); }
@@ -397,7 +398,7 @@
     $('#iPeg').onclick = () => pegarHoja(d, ep, () => { cambio(); pintaItems(); });
     $('#iCsv').onclick = () => {
       const q = v => { v = v == null ? '' : String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-      const filas = [d.campos.map(c => c.label)].concat(ep.contenido.items.map(it => d.campos.map(c => c.tipo === 'imagen' ? ((P.recursos.find(r => r.id === it[c.k]) || {}).nombre || '') : c.tipo === 'area' ? String(it[c.k] || '').split(/\r?\n/).filter(Boolean).join('; ') : it[c.k])));
+      const filas = [d.campos.map(c => c.label)].concat(ep.contenido.items.map(it => d.campos.map(c => c.tipo === 'imagen' || c.tipo === 'audio' ? ((P.recursos.find(r => r.id === it[c.k]) || {}).nombre || '') : c.tipo === 'area' ? String(it[c.k] || '').split(/\r?\n/).filter(Boolean).join('; ') : it[c.k])));
       const blob = new Blob(['\ufeff' + filas.map(f => f.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (ep.nombre || 'contenido') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
@@ -449,7 +450,7 @@
         v = String(v == null ? '' : v).trim();
         if (col.tipo === 'numero') { if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) return Number(v.replace(/\./g, '').replace(',', '.')); return Number(v.replace(',', '.')) || 0; } // «1.706» = mil setecientos seis; «172,5» y «172.5» = decimales
         if (col.tipo === 'select') { const o = col.opciones.find(o => o[0].toLowerCase() === v.toLowerCase() || o[1].toLowerCase() === v.toLowerCase()); return o ? o[0] : col.opciones[0][0]; }
-        if (col.tipo === 'imagen') { const r = P.recursos.find(r => r.nombre.toLowerCase() === v.toLowerCase() || r.nombre.replace(/\.[^.]+$/, '').toLowerCase() === v.toLowerCase()); return r ? r.id : ''; }
+        if (col.tipo === 'imagen' || col.tipo === 'audio') { const r = P.recursos.find(r => r.nombre.toLowerCase() === v.toLowerCase() || r.nombre.replace(/\.[^.]+$/, '').toLowerCase() === v.toLowerCase()); return r ? r.id : ''; }
         if (col.tipo === 'area') return v.split(/\s*;\s*|\r?\n/).filter(Boolean).join('\n');
         return v;
       };
@@ -924,6 +925,7 @@
     INFO.directo = id; toast(r.recuperada ? 'Recuperada la partida donde se quedó' : 'Episodio cargado en directo');
   }
   const enviarVivo = a => { if (!LIVE_CON.enviar({ t: 'accion', a })) toast('Sin conexión con el programa', true); };
+  window.__enviarVivo = enviarVivo;
 
   /* botones del módulo (sirve para directo y para la prueba) */
   // Teclas de cada acción, para enseñarlas en el propio botón (como en los mezcladores)
@@ -936,7 +938,7 @@
     if (!ctx || !ctx.plantilla || !e) { cont.innerHTML = '<p class="ayuda">Sin partida.</p>'; return; }
     const mod = ctx.plantilla.modulo, d = ctx.modulo, items = ctx.episodio.contenido.items || [], m = e.mod;
     const accion = (a, args) => enviar({ m: 'mod', a, args: args || {} });
-    const kb = compacto ? {} : (TECLAS_MOD[mod] || {});
+    const kb = compacto ? {} : (TECLAS_MOD[mod] || (window.PL_TECLAS || {})[mod] || {});
     let html = `<div class="botonera" style="margin-bottom:10px">${(st.acciones || []).map(b => `<button class="${b.estilo || ''}" data-acc="${b.id}" ${b.activo === false ? 'disabled' : ''}>${esc(b.label)}${kb[b.id] ? ` <span class="kb">${esc(kb[b.id])}</span>` : ''}</button>`).join('')}<button data-acc="reiniciar">↺ Reiniciar</button></div>`;
     if (mod === 'paneles') {
       const BP = []; (m.perm || items.map((_, i) => i)).forEach((ci, bp) => BP[ci] = bp);
@@ -1030,7 +1032,9 @@
           return `<button data-it="voltear" data-i="${p}" ${hecha || m.fin ? 'disabled' : ''} style="min-height:52px;${hecha ? 'background:var(--ok);border-color:var(--ok);color:#fff' : ab ? 'border-color:var(--amb);box-shadow:0 0 0 2px var(--amb)' : ''}"><b style="opacity:.6">${p + 1}</b> ${esc(cara(k) || '')}</button>`; }).join('')}</div>`;
       if (!compacto) html += '<p class="atajos">Atajo: <kbd>Espacio</kbd> tapa las dos cartas levantadas.</p>';
     }
+    const X = (window.PL_CTL || {})[mod]; if (X) html += X.html({ m, e, items, ctx, js: ctx.episodio.jugadores || [], compacto, esc });
     cont.innerHTML = html;
+    if (X && X.bind) X.bind(cont, accion, { m, e, items, ctx, $, $$ });
     $$('[data-acc]', cont).forEach(b => b.onclick = () => b.dataset.acc === 'reiniciar' ? (compacto || confirm('¿Reiniciar el concurso? Se tapa todo (se puede deshacer).')) && enviar({ m: 'reiniciar' }) : accion(b.dataset.acc));
     $$('[data-it]', cont).forEach(b => b.onclick = () => accion(b.dataset.it, { i: Number(b.dataset.i) }));
     $$('[data-elegir]', cont).forEach(b => b.onclick = () => accion('elegir', { k: b.dataset.elegir }));
@@ -1300,6 +1304,7 @@
     if (mod === 'pistas') { if (ev.key === ' ') A('pista'); else if (ev.key === 'Enter') A('acierto'); else if (k === 'F') A('fallo'); else if (ev.key === 'ArrowRight') A('siguiente'); else if (ev.key === 'ArrowLeft') A('anterior'); return; }
     if (mod === 'vf') { if (k === 'V') A('verdadero'); else if (k === 'F') A('falso'); else if (k === 'P') A('pasar'); return; }
     if (mod === 'cifra') { if (ev.key === 'Enter') A('revelar'); else if (ev.key === 'ArrowRight') A('siguiente'); return; }
+    if ((window.PL_KEYS || {})[mod]) { window.PL_KEYS[mod](ev, m, A, k); return; }
     if (mod === 'parejas') { if (ev.key === ' ') A('tapar'); return; }
     if (mod === 'ordena') {
       if (/^[A-H]$/.test(k)) { const bar = (m.baraja || [])[m.r] || [], i = bar[k.charCodeAt(0) - 65]; if (i !== undefined) A('colocar', { i }); return; }

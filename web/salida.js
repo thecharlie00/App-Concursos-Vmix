@@ -1396,6 +1396,9 @@
     }
   }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
   window.__salida = { aplicar: (s, e) => aplicar(s, e) };
+  // Lo que necesitan los renderizadores que viven en otros archivos (salida34.js)
+  window.PLS = { RENDER, W, H, stage, world, snd, CON, esc, bigText, later, fx, reflow, $$, recursoUrl, tocar, sparkle, chispasEn, confetti, shake, suspense, TX, fmtNum, bannerTexto, normL, mulberry32,
+    get CTX() { return CTX; }, get curL() { return curL; }, get ST() { return ST; } };
   // En el navegador interno de vMix el audio arranca solo; en un navegador normal hace falta un clic
   addEventListener('pointerdown', () => snd.desbloquear());
 })();

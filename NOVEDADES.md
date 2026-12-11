@@ -1,5 +1,14 @@
 # Novedades
 
+## 3.4.0 (diciembre 2026)
+**Veinticinco concursos nuevos: ya son 42.** Cada uno tiene su pantalla, su panel de control con chuleta, atajos de teclado, un paquete en la Galería y ayuda de la IA:
+- **De preguntas:** Cadena de palabras · Palabra que falta · Categorías encadenadas · El intruso · Lista oculta (top 10) · Conexiones (4 grupos de 4) · Pregunta con apuesta.
+- **De imagen:** Caras mezcladas · Zoom · Silueta · Logo o escudo borroso · Las diferencias · Mapa (gana el más cercano).
+- **De audio, para la radio:** ¿De quién es esta voz? (distorsionada) · Intro musical (fragmentos cada vez más largos) · Sonido misterioso. Suenan en la salida de vMix u OBS, con tus propios archivos.
+- **De estrategia y azar:** Cajas con ofertas de la banca · Bomba de relojería · Tres en raya de preguntas · Hundir la flota · Doble o nada · Dados.
+- **Con el público:** Encuesta en directo (adivina el porcentaje) · El público contra el concursante · Mímica o dibujo.
+- Las tablas de contenido admiten **columnas de audio**, y las reglas pueden llevar imagen (el mapa).
+
 ## 3.3.0 (diciembre 2026)
 **Cuatro concursos nuevos** (17 en total), con su paquete en la Galería, atajos de teclado y ayuda de la IA:
 - **Ordena (¿en qué orden pasó?)**: tarjetas barajadas, con foto o sin ella, que el concursante coloca en orden. Se comprueba hueco a hueco, con puntos por cada acierto, un extra si está todo bien y la solución animada. Con la columna «Ronda» caben varias rondas.

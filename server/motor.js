@@ -71,7 +71,7 @@ class Partida {
     const c = this.estado.crono;
     if (c.corriendo) { c.restante = Math.max(0, (c.finEn - Date.now()) / 1000); if (c.restante <= 0) { c.corriendo = false; c.restante = 0; } else this.programarCrono(); }
   }
-  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: Date.now(), jugadores: this.jugadores }; }
+  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: Date.now(), jugadores: this.jugadores, votacion: this.estado && this.estado.votacion }; }
   comodinesPlantilla() { return String((this.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean); }
   guardar() {
     try { this.almacen.escribirJSON(this.almacen.rutaPartida(this.episodio.id), { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: Date.now() }); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
@@ -175,7 +175,7 @@ class Partida {
       default: return;
     }
     // Eventos internos de puntos (desde los módulos)
-    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - Date.now() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
+    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacion') { const ev2 = []; this.votacion(e, ev2); if (e.a === 'abrir') this.estado.votacion.visible = !!e.visible; return ev2; } /* el propio concurso enseña los resultados */ if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - Date.now() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
     if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); }
     this.guardar();
     this.alEmitir(this.estado, eventos);

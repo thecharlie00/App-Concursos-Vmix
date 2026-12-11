@@ -957,6 +957,10 @@ const MODULOS = {
   }
 };
 
+// 3.4: veinticinco concursos más (en su propio archivo)
+const M34 = require('./modulos34')({ clone, barajar, mulberry32, normLetra });
+Object.assign(MODULOS, M34.modulos);
+
 // Eventos comunes a todas las plantillas
 const EVENTOS_COMUNES = {
   presentar: 'Presentar tablero (entrada)', escena: 'Cambio de escena', puntos: 'Cambio de puntos', tiempoAviso: 'Aviso de tiempo (10 s)',
@@ -1024,6 +1028,8 @@ const EJEMPLOS = {
     { pregunta: 'Idioma oficial de Brasil', respuesta: 'Portugués', imagen: '' }, { pregunta: 'Montaña más alta de España', respuesta: 'Teide', imagen: '' }] },
   letras: { items: [{ frase: 'Descubriendo leyendas', pista: 'El programa', categoria: 'Televisión' }, { frase: 'Antes o después', pista: 'Una sección', categoria: 'Concursos' }] }
 };
+
+Object.assign(EJEMPLOS, M34.ejemplos);
 
 function definiciones() {
   const out = {};
