@@ -61,6 +61,7 @@ const post = (u, body) => j(u, { body });
 
   // Automatizaciones: un acierto del concurso cambia de escena y, con retardo, vuelve
   const P = await j('/api/proyecto'), ep = P.episodios.find(x => x.nombre === 'Ejemplo · Preguntas con opciones');
+  P.ajustes.mezclador = 'obs'; await fetch(B + '/api/proyecto', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(P) }); // las órdenes de OBS solo van si el proyecto usa OBS
   await j('/atajo/cargar/' + encodeURIComponent(ep.id)); await espera(250);
   await post('/api/obs', { automatizaciones: [{ evento: 'correcta', hacer: 'obs/escena/Pausa' }, { evento: 'correcta', hacer: 'obs/escena/Juego', retardo: 300 }, { evento: '', hacer: 'x' }] });
   assert.strictEqual((await j('/api/obs')).automatizaciones.length, 2, 'se descartan las incompletas');

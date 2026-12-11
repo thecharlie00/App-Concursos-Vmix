@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.9.0';
+const VERSION = '3.10.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -54,14 +54,14 @@ let partida = null;
 // Licencia: prueba de 30 días, Gratis (con marca de agua) o Pro / Estudio / Pase de evento
 function licencia() { const nuevo = !almacen.ajustes.primerUso, e = LIC.estado(almacen.ajustes); if (nuevo) almacen.guardarAjustes(); return e; }
 const esPro = f => LIC.puede(licencia(), f);
-const sinPro = (res, que) => json(res, 402, { error: `${que} es una función de PlatóLive Pro. Actívala en «Salidas y vMix → Licencia».`, pro: true });
+const sinPro = (res, que) => json(res, 402, { error: `${que} es una función de PlatóLive Pro. Actívala en «Salidas y mezclador → Licencia».`, pro: true });
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.bmp': 'image/bmp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.ogv': 'video/ogg', '.ico': 'image/x-icon' };
 
 // Dirección para móviles: la del túnel de internet si está activo; si no, la IP de la red local
 function urlPublica() { return tunel.url || `http://${(enRed() && ipsLocales()[0]) || 'localhost'}:${PUERTO}`; }
 // Sin «modo red», el programa solo escucha en este ordenador (127.0.0.1) y Windows no enseña el aviso del firewall.
-// Para pulsadores en móviles, tablets o vMix en otro PC se activa en «Salidas y vMix → Red local» (Windows pregunta una vez).
+// Para pulsadores en móviles, tablets o vMix en otro PC se activa en «Salidas y mezclador → Red local» (Windows pregunta una vez).
 const enRed = () => !!(almacen.ajustes.red || process.argv.includes('--red') || process.env.PLATOLIVE_RED);
 const HOST = () => enRed() ? '0.0.0.0' : '127.0.0.1';
 function cambiarRed(red, listo) {
@@ -385,19 +385,41 @@ function alEventos(eventos) {
   if (eventos.some(e => e.tipo === 'votacionAbierta' || e.tipo === 'votacionCerrada')) encuestaTwitch(eventos);
   try { registrar(eventos); } catch (e) { console.error('Registro:', e.message); }
   // Automatizaciones: «cuando pasa X, haz Y» con cualquier atajo (OBS, sonidos, tienda, comodines…). En ensayo no se disparan.
-  if (partida && !partida.estado.ensayo) for (const e of eventos) for (const r of ajObs().automatizaciones || []) if (r.evento === e.tipo && r.hacer) setTimeout(() => ejecutarOrden(r.hacer), Number(r.retardo) || 0);
+  if (partida && !partida.estado.ensayo) for (const e of eventos) for (const r of ajObs().automatizaciones || []) if (r.evento === e.tipo && r.hacer && (!/^\/?(atajo\/)?obs\//.test(r.hacer) || ['obs', 'ambos'].includes(mezclador()))) setTimeout(() => ejecutarOrden(r.hacer), Number(r.retardo) || 0);
   const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
-  const { ip, puerto } = p.ajustes.vmix;
+  const { ip, puerto } = p.ajustes.vmix || {}, mez = mezclador();
   if (partida.estado.ensayo) return;
   for (const e of eventos) for (const regla of pl.vmix) {
-    if (regla.evento === e.tipo && regla.funcion) {
-      // {camara} = la entrada de vMix del jugador del evento (quien pulsa, a quien le toca, quien acierta…)
-      let input = String(regla.input || '');
-      if (input.includes('{camara}')) { const jug = partida.jugadores[e.j !== undefined ? e.j : partida.estado.marcador.turno]; if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
-      setTimeout(() => vmix.funcion(ip, puerto, regla.funcion, { Input: input, Value: regla.valor, Duration: regla.duracion })
-        .catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control')), Number(regla.retardo) || 0);
+    if (regla.evento !== e.tipo || !regla.funcion) continue;
+    const jug = partida.jugadores[e.j !== undefined ? e.j : partida.estado.marcador.turno];
+    if (regla.mezclador === 'obs') {
+      // Acciones de OBS: {camara} = la escena o la fuente de OBS del jugador del evento
+      if (mez !== 'obs' && mez !== 'ambos') continue;
+      const ord = ordenObs(regla, jug); if (!ord) continue;
+      setTimeout(() => obs.orden(ord).catch(err => avisoObs(err.message)), Number(regla.retardo) || 0);
+      continue;
     }
+    if (mez !== 'vmix' && mez !== 'ambos') continue;
+    // {camara} = la entrada de vMix del jugador del evento (quien pulsa, a quien le toca, quien acierta…)
+    let input = String(regla.input || '');
+    if (input.includes('{camara}')) { if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
+    setTimeout(() => vmix.funcion(ip, puerto, regla.funcion, { Input: input, Value: regla.valor, Duration: regla.duracion })
+      .catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control')), Number(regla.retardo) || 0);
   }
+}
+// Mezclador del proyecto: vmix, obs, ambos o ninguno (los proyectos de antes de la 3.10 son de vMix)
+const mezclador = () => { const m = ((almacen.proyecto || {}).ajustes || {}).mezclador; return ['vmix', 'obs', 'ambos', 'ninguno'].includes(m) ? m : 'vmix'; };
+// Regla de OBS → orden para obs.orden(). funcion: escena | mostrar | ocultar | alternar | media | repeticion | grabar | pararGrabacion
+function ordenObs(r, jug) {
+  const cam = (txt, campo) => { txt = String(txt || ''); if (!txt.includes('{camara}')) return txt; return jug && jug[campo] ? txt.split('{camara}').join(jug[campo]) : null; };
+  const f = r.funcion;
+  if (f === 'escena') { const n = cam(r.input, 'escenaObs'); return n ? ['escena', n] : null; }
+  if (f === 'mostrar' || f === 'ocultar' || f === 'alternar') { const n = cam(r.input, 'fuenteObs'); return n ? ['fuente', r.valor || '*', n, f === 'mostrar' ? 'on' : f === 'ocultar' ? 'off' : ''] : null; }
+  if (f === 'media') { const n = cam(r.input, 'fuenteObs'); return n ? ['media', n, 'reiniciar'] : null; }
+  if (f === 'repeticion') return ['repeticion'];
+  if (f === 'grabar') return ['grabar', 'on'];
+  if (f === 'pararGrabacion') return ['grabar', 'off'];
+  return null;
 }
 /* --------------------------- Programa: rondas encadenadas --------------------------- */
 // Con el programa activado, los mismos jugadores pasan de un concurso a otro de la escaleta llevando sus puntos,
@@ -869,6 +891,7 @@ async function rutas(req, res) {
         if (b.accion === 'desconectar') { a.auto = false; obs.desconectar(); }
         if (b.accion === 'orden') await obs.orden(String(b.orden || '').replace(/^\/?(atajo\/)?obs\//, '').split('/'));
         if (b.accion === 'refrescar') await obs.refrescar();
+        if (b.accion === 'encajar') { const r = await obs.encajar(String(b.escena || ''), (Array.isArray(b.items) ? b.items : []).slice(0, 16).map(x => ({ fuente: String(x.fuente || ''), x: Number(x.x) || 0, y: Number(x.y) || 0, w: Number(x.w) || 480, h: Number(x.h) || 270 })).filter(x => x.fuente), 'PlatóLive · Grafismo (transparente)'); return json(res, 200, Object.assign(infoObs(), r)); }
         if (b.accion === 'anadir') {
           const base = 'http://localhost:' + PUERTO, quiere = Array.isArray(b.salidas) ? b.salidas : ['capa'];
           const NOMBRES = { capa: ['PlatóLive · Grafismo (transparente)', '/salida/capa'], principal: ['PlatóLive · Concurso completo', '/salida/principal'] };
@@ -1018,7 +1041,7 @@ function listo() {
   console.log(`  Pantalla del recinto: http://${ips[0] || 'localhost'}:${PUERTO}/recinto`);
   console.log(`  Panel remoto:        http://${ips[0] || 'localhost'}:${PUERTO}/control`);
   if (PUERTO !== 8770 && !process.env.PUERTO && !process.env.PORT) console.log(`  OJO: el puerto 8770 no estaba libre y uso el ${PUERTO}. Cambia las direcciones en vMix u OBS.`);
-  if (!enRed()) console.log('  Solo en este ordenador. Para móviles, tablets u otro PC: «Salidas y vMix → Red local».');
+  if (!enRed()) console.log('  Solo en este ordenador. Para móviles, tablets u otro PC: «Salidas y mezclador → Red local».');
   if (ELEGIDO.aviso) console.log(ELEGIDO.aviso);
   console.log(`  Proyectos en:        ${DATOS}\n  Deja esta ventana abierta mientras uses el programa.\n`);
   if (!sinNavegador()) abrirNavegador(`http://localhost:${PUERTO}/`);

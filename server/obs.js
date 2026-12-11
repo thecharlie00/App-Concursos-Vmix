@@ -81,6 +81,20 @@ function crearObs({ leer, alEstado }) {
     }
     return hechas;
   }
-  return { conectar, desconectar, orden, anadirSalidas, refrescar, pedir, estado: () => estado };
+  // Encaja las cámaras de OBS en los huecos de la salida (coordenadas de 1920×1080) y deja el grafismo de PlatóLive por encima
+  async function encajar(escena, items, capa) {
+    escena = escena || estado.escena; if (!escena) throw new Error('Elige una escena');
+    let lz = { baseWidth: 1920, baseHeight: 1080 }; try { lz = await pedir('GetVideoSettings'); } catch (e) { }
+    const sx = (lz.baseWidth || 1920) / 1920, sy = (lz.baseHeight || 1080) / 1080, hechas = [], faltan = [];
+    for (const it of items) {
+      let id; try { id = await itemId(escena, it.fuente); } catch (e) { faltan.push(it.fuente); continue; }
+      await pedir('SetSceneItemTransform', { sceneName: escena, sceneItemId: id, sceneItemTransform: { alignment: 5, positionX: Math.round(it.x * sx), positionY: Math.round(it.y * sy), rotation: 0,
+        boundsType: 'OBS_BOUNDS_SCALE_OUTER', boundsAlignment: 0, boundsWidth: Math.max(2, Math.round(it.w * sx)), boundsHeight: Math.max(2, Math.round(it.h * sy)), cropToBounds: true, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } });
+      hechas.push(it.fuente);
+    }
+    if (capa) try { const l = (await pedir('GetSceneItemList', { sceneName: escena })).sceneItems || [], c = l.find(x => x.sourceName === capa); if (c) await pedir('SetSceneItemIndex', { sceneName: escena, sceneItemId: c.sceneItemId, sceneItemIndex: l.length - 1 }); } catch (e) { }
+    return { hechas, faltan };
+  }
+  return { encajar, conectar, desconectar, orden, anadirSalidas, refrescar, pedir, estado: () => estado };
 }
 module.exports = { crearObs, sha };

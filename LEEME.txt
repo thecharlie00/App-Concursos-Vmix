@@ -34,7 +34,7 @@ ARRANCAR
    NO cierres la ventana negra mientras lo uses.
 2. Windows ya no pregunta por el firewall: de entrada el programa solo funciona en
    este ordenador (vale con vMix u OBS en el mismo PC, y con el enlace por internet).
-   Para móviles en la wifi, tablet de control o vMix en otro PC: «Salidas y vMix →
+   Para móviles en la wifi, tablet de control o vMix en otro PC: «Salidas y mezclador →
    Red local → Activar». Solo entonces Windows pregunta UNA vez: «Redes privadas» → «Permitir».
    El aviso azul «Windows protegió su PC» sale solo la primera vez que abres el .exe
    descargado (Más información → Ejecutar de todas formas); después ya no vuelve.
@@ -48,7 +48,7 @@ PREPARAR UN CONCURSO
    añadirlo al proyecto (plantilla, aspecto y episodio de muestra).
 1. Inicio → «Nueva plantilla»: elige el tipo de concurso.
 2. Plantillas: título, reglas, pantalla completa o dividida, sonidos de
-   cada momento y órdenes automáticas a vMix. A la derecha tienes una
+   cada momento y órdenes automáticas a vMix u OBS. A la derecha tienes una
    prueba que funciona de verdad y no toca el directo.
 3. Inicio → «Nuevo episodio» y en Contenido escribe las filas
    (fotos, preguntas, frases…). Puedes soltar varias fotos a la vez
@@ -72,11 +72,20 @@ Para traer el concurso anterior (Concurso2026): Inicio → Importar
 «Antes o después» y selecciona a la vez el config.js y las fotos.
 
 EN VMIX
-1. Salidas y vMix: copia la dirección «Concurso completo».
+1. Salidas y mezclador: copia la dirección «Concurso completo».
 2. vMix → Add Input → Web Browser → pega la dirección, 1920×1080.
 3. Para controlar vMix desde el programa: vMix → Settings →
    Web Controller activado, sin contraseña. Escribe la IP en
-   «Salidas y vMix» y pulsa «Probar».
+   «Salidas y mezclador» y pulsa «Probar».
+
+EN OBS STUDIO
+1. Salidas y mezclador → «¿Con qué mezclas?» → OBS Studio.
+2. En OBS: Herramientas → Ajustes del servidor WebSocket → activar.
+   Copia la contraseña.
+3. En PlatóLive, apartado OBS Studio: pega la contraseña y pulsa «Conectar».
+4. Elige la escena y pulsa «Añadir a la escena»: crea la fuente de
+   navegador con el grafismo, ya colocada y con el sonido por OBS.
+Si usas los dos (vMix en el plató y OBS para emitir), elige «Los dos».
 
 EN DIRECTO
 Pestaña Directo (o http://IP:8770/control desde una tablet):
@@ -104,7 +113,7 @@ PULSADORES
 · Cortar a la cámara de quien pulsa: pon la «Cámara vMix» de cada jugador
   en Contenido y en Plantillas → Acciones en vMix pulsa «Cortar a la
   cámara de quien pulsa».
-· Ensayar sin vMix: Salidas y vMix → «Usar el simulador».
+· Ensayar sin vMix: Salidas y mezclador → «Usar el simulador».
 
 VOTACIÓN DEL PÚBLICO
 Directo → Votación del público: escribe la pregunta y las opciones (o
@@ -112,7 +121,7 @@ Directo → Votación del público: escribe la pregunta y las opciones (o
 vota desde el móvil y los resultados se ven en barras.
 
 POR INTERNET (concursantes en vMix Call, público con datos)
-Salidas y vMix → «Encender el enlace por internet». Crea una dirección
+Salidas y mezclador → «Encender el enlace por internet». Crea una dirección
 pública temporal (Cloudflare, gratis). Por ella SOLO se abren el
 pulsador personal de cada jugador y la votación.
 
@@ -127,7 +136,7 @@ Lo mejor: el módulo propio de Companion, el archivo
 «estudio-concursos-2.1.0.tgz» que va junto al programa. En Companion:
 Modules → Import module package. Trae botones hechos (pulsadores con el
 color de quien pulsa, marcador, cronómetro, escaleta, votación…).
-Sin módulo: en «Salidas y vMix» tienes una dirección para cada botón
+Sin módulo: en «Salidas y mezclador» tienes una dirección para cada botón
 (módulo «Generic HTTP», acción GET).
 
 LA INTERFAZ
@@ -158,7 +167,7 @@ restaurar. «Guardar proyecto entero (.estudio)» crea un archivo con
 todo, para guardarlo o llevarlo a otro ordenador.
 
 PIN
-En «Salidas y vMix» puedes poner un PIN: las tablets y otros
+En «Salidas y mezclador» puedes poner un PIN: las tablets y otros
 ordenadores lo pedirán para controlar. Este ordenador y vMix, nunca.
 
 El manual completo con capturas está en «Manual PlatoLive 3.2.pdf». En la app: pestaña Ayuda, o tecla ? para ver los atajos.
@@ -166,7 +175,7 @@ El manual completo con capturas está en «Manual PlatoLive 3.2.pdf». En la app
 PROBLEMAS
 · La salida no aparece en vMix: comprueba que la ventana negra está
   abierta y que la IP es la del ordenador del programa. En la página
-  «Salidas y vMix» → «Conectados ahora» debe salir la salida.
+  «Salidas y mezclador» → «Conectados ahora» debe salir la salida.
 · No suena: en vMix, la entrada Web Browser tiene su propio audio;
   súbelo en el mezclador. En el navegador normal hace falta un clic.
 · Va lento: Tema → «Modo ligero».
@@ -204,4 +213,4 @@ LICENCIA
   30 días de prueba con todo. Después, edición Gratis (todo funciona, con una
   marca de agua pequeña en la salida). Con una clave Pro (empieza por PL1-)
   desaparece y se activan chat, IA, pantalla del recinto y piezas propias:
-  Salidas y vMix → Licencia → pega la clave → Activar. No necesita internet.
+  Salidas y mezclador → Licencia → pega la clave → Activar. No necesita internet.

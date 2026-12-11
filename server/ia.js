@@ -81,7 +81,7 @@ function extraerItems(txt, def) {
 }
 async function generar(def, opciones, { proveedor = 'anthropic', clave, modelo } = {}) {
   const P = PROVEEDORES[proveedor]; if (!P) throw new Error('Proveedor de IA desconocido');
-  if (!clave) throw new Error('Falta la clave de API (ponla en «Salidas y vMix → Inteligencia artificial»)');
+  if (!clave) throw new Error('Falta la clave de API (ponla en «Salidas y mezclador → Inteligencia artificial»)');
   const n = Math.max(1, Math.min(40, Number(opciones.n) || 8)), prompt = instrucciones(def, Object.assign({}, opciones, { n }));
   const cab = { 'Content-Type': 'application/json' }; let cuerpo;
   if (proveedor === 'anthropic') { Object.assign(cab, { 'x-api-key': clave, 'anthropic-version': '2023-06-01' }); cuerpo = { model: modelo || P.modelo, max_tokens: 8000, messages: [{ role: 'user', content: prompt }] }; }

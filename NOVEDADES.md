@@ -1,5 +1,13 @@
 # Novedades
 
+## 3.10.0 (diciembre 2026) — vMix y OBS por igual
+- **¿Con qué mezclas?** En «Salidas y mezclador» (antes «Salidas y vMix») eliges vMix, OBS Studio, los dos u otro. PlatóLive enseña solo lo que te sirve y manda las acciones automáticas a ese mezclador. Se guarda en el proyecto; los proyectos de antes siguen con vMix.
+- **Acciones en el mezclador por concurso:** las reglas de cada plantilla sirven para vMix y para OBS. En OBS pueden cambiar de escena, mostrar u ocultar una fuente, reiniciar un vídeo, guardar la repetición o grabar. Con «Los dos», cada regla dice a qué mezclador va.
+- **Cámaras de los jugadores en OBS:** en Contenido → Jugadores, además de la entrada de vMix, cada jugador puede tener su escena y su fuente de OBS. «Pasar a la cámara de quien pulsa» funciona en los dos mezcladores.
+- **Encajar en OBS:** en el editor visual coloca y recorta la fuente de cámara de cada jugador en su marco, ajustado al lienzo de OBS, y deja el grafismo de PlatóLive encima. La ficha de cada cámara da los valores para vMix y para OBS.
+- Las automatizaciones con órdenes de OBS solo se lanzan si el proyecto usa OBS, y el panel OBS del Directo solo aparece entonces.
+- Ayuda, guía de inicio y LEEME explican los dos mezcladores.
+
 ## 3.9.0 (diciembre 2026) — OBS Studio
 - **OBS conectado:** PlatóLive se conecta a OBS por su servidor WebSocket (viene de serie en OBS 28 o posterior: Herramientas → Ajustes del servidor WebSocket). Admite contraseña y se reconecta solo cuando abres OBS.
 - **Añadir a OBS en un clic:** crea las fuentes de navegador de PlatóLive (grafismo transparente o concurso completo) en la escena que elijas, ajustadas al lienzo y con el audio por OBS. Si ya existen, solo las actualiza.

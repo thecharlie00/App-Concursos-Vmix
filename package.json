@@ -1,6 +1,6 @@
 {
   "name": "platolive",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "description": "PlatóLive: concursos de televisión en directo para vMix, OBS y cualquier mezclador (pulsadores, votación por móvil y chat, IA, clasificación animada, galería de formatos)",
   "main": "server/index.js",
   "bin": "server/arranque.js",

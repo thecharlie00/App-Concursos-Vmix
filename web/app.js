@@ -265,7 +265,7 @@
         <div class="tarj"><h2 style="margin-top:0">Posición y tamaño</h2><p class="ayuda">Activa el ajuste y arrastra en la vista de arriba el letrero, el concurso, el marcador o el cronómetro. El círculo de la esquina cambia el tamaño. Se ajusta por separado para pantalla completa y dividida. Mantén Mayús para moverlo sin saltos de 10 px.</p>
           <div class="botonera"><button id="ajOn" class="${UI.editar ? 'on oro' : ''}">${UI.editar ? '✓ Ajustando' : I('vista') + ' Ajustar posiciones'}</button><button data-ajd="completo">Pantalla completa</button><button data-ajd="dividido">Pantalla dividida</button><button id="ajReset">Restablecer</button><button id="ajEd" class="rosa">${I('galeria')} Editor visual</button></div></div>
         <div class="tarj"><h2 style="margin-top:0">Sonidos por momento</h2><table class="t" id="tSon"></table></div>
-        <div class="tarj"><h2 style="margin-top:0">Acciones en vMix</h2><p class="ayuda">Cuando pase algo en el concurso, el programa puede mandar una orden a vMix (por ejemplo, un <i>Stinger</i> al ordenar o subir una cámara al acertar). No se envían en modo ensayo.</p><table class="t" id="tVmix"></table><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
+        <div class="tarj"><h2 style="margin-top:0">Acciones en el mezclador</h2><p class="ayuda">Cuando pase algo en el concurso, el programa manda una orden a vMix o a OBS: un <i>Stinger</i> al ordenar, pasar a la cámara de quien pulsa, mostrar una fuente al acertar… El mezclador se elige en <a href="#salidas">Salidas y mezclador</a>. No se envían en modo ensayo.</p><div id="tVmix" class="reglas-mez"></div><button id="vAdd" class="peq" style="margin-top:8px">＋ Añadir acción</button></div>
       </div></div></div>`;
     $('#lpl').innerHTML = P.plantillas.map(p => `<div class="it ${p.id === pl.id ? 'sel' : ''}" data-id="${p.id}">${I('capas')} <span style="flex:1">${esc(p.nombre)}<br><small>${esc((MODS[p.modulo] || {}).nombre || p.modulo)}</small></span></div>`).join('');
     $$('#lpl .it').forEach(el => el.onclick = () => { UI.plantilla = el.dataset.id; ir('plantillas'); });
@@ -310,21 +310,36 @@
       const sel = selectSonido(pl.sonidos[k] || d.sonidos[k], v => { if (v === d.sonidos[k]) delete pl.sonidos[k]; else pl.sonidos[k] = v; cambio(); });
       tr.children[1].appendChild(sel); tr.querySelector('button').onclick = () => probarSonido(sel.value); tSon.appendChild(tr);
     });
+    const FN_OBS = [['escena', 'Cambiar a la escena'], ['mostrar', 'Mostrar fuente'], ['ocultar', 'Ocultar fuente'], ['alternar', 'Mostrar u ocultar fuente'], ['media', 'Reiniciar vídeo o audio'], ['repeticion', 'Guardar repetición'], ['grabar', 'Empezar a grabar'], ['pararGrabacion', 'Parar la grabación']];
+    const mezDe = r => r.mezclador === 'obs' ? 'obs' : 'vmix';
     const pintaVmix = () => {
-      const t = $('#tVmix'); t.innerHTML = pl.vmix.length ? '<tr><th>Cuando</th><th>Función vMix</th><th>Input</th><th>Valor</th><th>Retardo ms</th><th></th></tr>' : '<tr><td class="ayuda">Ninguna acción.</td></tr>';
+      const t = $('#tVmix'), MZ = mezcladorP(), dos = MZ === 'ambos';
+      t.innerHTML = pl.vmix.length ? '' : '<p class="ayuda">Ninguna acción.</p>';
       pl.vmix.forEach((r, i) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td><select>${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></td><td><input type="text" list="fnVmix" placeholder="Stinger1"></td><td><input type="text" placeholder="nº, nombre o {camara}" title="{camara} = la cámara del jugador que pulsa o tiene el turno (se pone en Contenido → Jugadores)"></td><td><input type="text"></td><td><input type="number" style="width:80px"></td><td><button class="peq">${I('papelera')}</button></td>`;
-        const [s, fn, inp, val, ret] = $$('select,input', tr); s.value = r.evento; fn.value = r.funcion || ''; inp.value = r.input || ''; val.value = r.valor || ''; ret.value = r.retardo || 0;
-        s.onchange = () => { r.evento = s.value; cambio(); }; fn.oninput = () => { r.funcion = fn.value.trim(); cambio(); }; inp.oninput = () => { r.input = inp.value; cambio(); }; val.oninput = () => { r.valor = val.value; cambio(); }; ret.oninput = () => { r.retardo = Number(ret.value) || 0; cambio(); };
+        const tr = document.createElement('div'), obs = mezDe(r) === 'obs', apagada = (obs && !usaObs()) || (!obs && !usaVmix());
+        tr.className = 'regla-mez' + (apagada ? ' apagada' : '');
+        const campo = (et, html, cls = '') => `<label class="c ${cls}">${et}${html}</label>`;
+        tr.innerHTML = `${dos ? campo('Mezclador', '<select data-f="mez"><option value="vmix">vMix</option><option value="obs">OBS</option></select>') : `<span class="tag">${obs ? 'OBS' : 'vMix'}</span>`}
+          ${campo('Cuando', `<select data-f="ev">${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`, 'crece')}
+          ${campo('Acción', obs ? `<select data-f="fn">${FN_OBS.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>` : '<input data-f="fn" type="text" list="fnVmix" placeholder="Stinger1">', 'crece')}
+          ${campo(obs ? 'Escena o fuente' : 'Entrada', `<input data-f="in" type="text" placeholder="${obs ? 'nombre o {camara}' : 'nº, nombre o {camara}'}" title="{camara} = ${obs ? 'la escena (al cambiar de escena) o la fuente de OBS' : 'la entrada de vMix'} del jugador que pulsa o tiene el turno (Contenido → Jugadores)">`, 'crece')}
+          ${campo(obs ? 'En la escena' : 'Valor', `<input data-f="val" type="text" placeholder="${obs ? 'vacío: la actual' : ''}">`)}
+          ${campo('Retardo ms', '<input data-f="ret" type="number" min="0" style="width:90px">')}
+          <button class="peq" title="Quitar">${I('papelera')}</button>${apagada ? `<p class="ayuda" style="flex-basis:100%;margin:0">Es de ${obs ? 'OBS' : 'vMix'} y el proyecto usa ${({ vmix: 'vMix', obs: 'OBS', ninguno: 'otro mezclador' })[MZ]}: no se envía.</p>` : ''}`;
+        const g = k => $(`[data-f="${k}"]`, tr);
+        if (dos) { g('mez').value = mezDe(r); g('mez').onchange = () => { r.mezclador = g('mez').value; r.funcion = r.mezclador === 'obs' ? 'escena' : 'Cut'; cambio(); pintaVmix(); }; }
+        g('ev').value = r.evento; g('fn').value = r.funcion || ''; g('in').value = r.input || ''; g('val').value = r.valor || ''; g('ret').value = r.retardo || 0;
+        g('ev').onchange = () => { r.evento = g('ev').value; cambio(); }; g('fn').oninput = g('fn').onchange = () => { r.funcion = g('fn').value.trim(); cambio(); };
+        g('in').oninput = () => { r.input = g('in').value; cambio(); }; g('val').oninput = () => { r.valor = g('val').value; cambio(); }; g('ret').oninput = () => { r.retardo = Number(g('ret').value) || 0; cambio(); };
         tr.querySelector('button').onclick = () => { pl.vmix.splice(i, 1); cambio(); pintaVmix(); }; t.appendChild(tr);
       });
     };
-    if (!$('#fnVmix')) document.body.insertAdjacentHTML('beforeend', `<datalist id="fnVmix">${['Cut', 'Fade', 'Stinger1', 'Stinger2', 'Merge', 'OverlayInput1In', 'OverlayInput1Out', 'OverlayInput2In', 'OverlayInput2Out', 'PreviewInput', 'ActiveInput', 'Play', 'Pause', 'Restart', 'SetText', 'SetImage', 'StartRecording', 'ReplayMarkInOut'].map(x => `<option value="${x}">`).join('')}</datalist>`);
+    if (!$('#fnVmix')) document.body.insertAdjacentHTML('beforeend', `<datalist id="fnVmix">${['Cut', 'Fade', 'Stinger1', 'Stinger2', 'Merge', 'OverlayInput1In', 'OverlayInput1Out', 'OverlayInput2In', 'OverlayInput2Out', 'PreviewInput', 'ActiveInput', 'Play', 'Pause', 'Restart', 'SetText', 'SetImage', 'StartRecording', 'StopRecording', 'ReplayMarkIn', 'ReplayMarkOut'].map(f => `<option value="${f}">`).join('')}</datalist>`);
     pintaVmix();
-    $('#vAdd').insertAdjacentHTML('afterend', ' <button id="vCam" class="peq" title="Cuando alguien pulsa primero, vMix corta a su cámara (se pone en Contenido → Jugadores)">＋ Cortar a la cámara de quien pulsa</button>');
-    $('#vCam').onclick = () => { pl.vmix.push({ evento: 'pulsado', funcion: 'Cut', input: '{camara}', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
-    $('#vAdd').onclick = () => { pl.vmix.push({ evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
+    const mezNuevo = () => usaVmix() ? 'vmix' : 'obs';
+    $('#vAdd').insertAdjacentHTML('afterend', ' <button id="vCam" class="peq" title="Cuando alguien pulsa primero, el mezclador pasa a su cámara (se pone en Contenido → Jugadores)">＋ Pasar a la cámara de quien pulsa</button>');
+    $('#vCam').onclick = () => { if (usaVmix()) pl.vmix.push({ evento: 'pulsado', funcion: 'Cut', input: '{camara}', valor: '', retardo: 0 }); if (usaObs()) pl.vmix.push({ mezclador: 'obs', evento: 'pulsado', funcion: 'escena', input: '{camara}', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
+    $('#vAdd').onclick = () => { const z = mezNuevo(); pl.vmix.push(z === 'obs' ? { mezclador: 'obs', evento: Object.keys(d.eventos)[0], funcion: 'escena', input: '', valor: '', retardo: 0 } : { evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     const ep = P.episodios.find(e => e.plantillaId === pl.id);
     vistaPrevia($('#prev'), pl.id, ep ? ep.id : '', true, UI.editar);
     $('#ajOn').onclick = () => { UI.editar = !UI.editar; ir('plantillas'); };
@@ -418,7 +433,7 @@
     });
     const pintaJug = () => {
       const f = $('#fJug'); f.innerHTML = ep.jugadores.length ? '' : '<p class="ayuda">Sin marcador.</p>';
-      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}"><input style="width:110px" placeholder="Cámara vMix" title="Número o nombre de la entrada de vMix con la cámara de este jugador (para {camara} en las acciones de vMix)" value="${esc(j.camara || '')}"><button class="peq">${I('papelera')}</button>`; const [c, n, cam] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; cam.oninput = () => { j.camara = cam.value.trim(); cambio(); }; r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
+      ep.jugadores.forEach((j, i) => { const r = document.createElement('div'); r.className = 'fila'; r.style.marginBottom = '6px'; r.innerHTML = `<input type="color" value="${esc(j.color || '#ff3d63')}"><input class="crece" value="${esc(j.nombre || '')}">${usaVmix() ? `<input data-cam="camara" style="width:110px" placeholder="Cámara vMix" title="Número o nombre de la entrada de vMix con la cámara de este jugador (para {camara} en las acciones de vMix)" value="${esc(j.camara || '')}">` : ''}${usaObs() ? `<input data-cam="escenaObs" style="width:130px" placeholder="Escena OBS" title="Escena de OBS con la cámara de este jugador (para {camara} al cambiar de escena)" value="${esc(j.escenaObs || '')}"><input data-cam="fuenteObs" style="width:130px" placeholder="Fuente OBS" title="Fuente de OBS con la cámara de este jugador (para mostrarla u ocultarla y para encajarla en su marco)" value="${esc(j.fuenteObs || '')}">` : ''}<button class="peq">${I('papelera')}</button>`; const [c, n] = $$('input', r); c.oninput = () => { j.color = c.value; cambio(); }; n.oninput = () => { j.nombre = n.value; cambio(); }; $$('[data-cam]', r).forEach(x => x.oninput = () => { j[x.dataset.cam] = x.value.trim(); cambio(); }); r.querySelector('button').onclick = () => { ep.jugadores.splice(i, 1); cambio(); pintaJug(); }; f.appendChild(r); });
     };
     pintaJug(); $('#jAdd').onclick = () => { ep.jugadores.push({ nombre: 'Jugador ' + (ep.jugadores.length + 1), color: ['#ff3d63', '#3d6bff', '#2f9e5f', '#f5b82e'][ep.jugadores.length % 4] }); cambio(); pintaJug(); };
     $('#cS').value = ep.crono.segundos || 30; $('#cS').oninput = e => { ep.crono.segundos = Number(e.target.value) || 30; cambio(); };
@@ -518,7 +533,7 @@
         <div class="tarj" style="margin:0"><h2 style="margin-top:0">Piezas</h2><div id="edLista"></div>
           <div class="botonera" style="margin-top:8px" title="Piezas propias (Pro)"><button class="peq" data-npz="texto">＋ Texto</button><button class="peq" data-npz="imagen">＋ Imagen o logo</button><button class="peq" data-npz="qr">＋ QR</button><button class="peq" data-npz="reloj">＋ Reloj</button><button class="peq" data-npz="chat">＋ Chat</button></div>
           <div class="botonera" style="margin-top:6px"><button class="peq oro" data-npz="camara">＋ Cámara</button><button class="peq oro" id="edCamJ" title="Una ventana de cámara por jugador, con su nombre, su color y el piloto rojo cuando pulsa">＋ Cámaras de los jugadores</button></div>
-          <div class="fila" style="margin-top:6px"><select id="edCamDisp" class="crece" title="Recoloca todas las cámaras de una vez"><option value="">Colocar las cámaras…</option><option value="abajo">En fila abajo</option><option value="arriba">En fila arriba</option><option value="izquierda">En columna a la izquierda</option><option value="derecha">En columna a la derecha</option><option value="lados">A los dos lados</option><option value="cuadricula">En cuadrícula (pantalla completa)</option><option value="podios">Podios de concurso</option></select><button class="peq" id="edCamVmix" title="Pone Zoom y Pan en las entradas de cámara de vMix de cada jugador para que encajen en su marco">Encajar en vMix</button></div>
+          <div class="fila" style="margin-top:6px"><select id="edCamDisp" class="crece" title="Recoloca todas las cámaras de una vez"><option value="">Colocar las cámaras…</option><option value="abajo">En fila abajo</option><option value="arriba">En fila arriba</option><option value="izquierda">En columna a la izquierda</option><option value="derecha">En columna a la derecha</option><option value="lados">A los dos lados</option><option value="cuadricula">En cuadrícula (pantalla completa)</option><option value="podios">Podios de concurso</option></select>${usaVmix() ? '<button class="peq" id="edCamVmix" title="Pone Zoom y Pan en las entradas de cámara de vMix de cada jugador para que encajen en su marco">Encajar en vMix</button>' : ''}${usaObs() ? '<button class="peq" id="edCamObs" title="Coloca y recorta en OBS la fuente de cámara de cada jugador para que encaje en su marco, con el grafismo de PlatóLive encima">Encajar en OBS</button>' : ''}</div>
           ${INFO.licencia && !INFO.licencia.pro ? '<p class="ayuda" style="color:var(--pgm)">Las piezas propias son de PlatóLive Pro: en la edición Gratis solo salen las cámaras.</p>' : ''}
           <div id="edProp" style="margin-top:12px"></div></div></div>`;
     $('#edVol').onclick = () => ir('plantillas');
@@ -537,7 +552,17 @@
     const nJug = () => { const ep = P.episodios.find(e => e.plantillaId === pl.id); return Math.max(1, Math.min(8, ((ep && ep.jugadores) || []).length || 3)); };
     const nuevaCam = (j, x, y, w) => ({ id: 'c' + Math.random().toString(36).slice(2, 8), tipo: 'camara', nombre: j === '' ? 'Cámara' : 'Cámara ' + (Number(j) + 1), fuente: 'hueco', jugador: String(j), x, y, ancho: w, alto: Math.round(w * 9 / 16), forma: 'redondeada', marco: true, placa: true, tam: 30, visible: true });
     $('#edCamDisp').onchange = e => { if (e.target.value) colocarCamaras(e.target.value); e.target.value = ''; };
-    $('#edCamVmix').onclick = async () => {
+    if ($('#edCamObs')) $('#edCamObs').onclick = async () => {
+      const ep = P.episodios.find(e => e.plantillaId === pl.id), js = (ep && ep.jugadores) || [], cams = PZ().filter(x => x.tipo === 'camara');
+      const L = cams.map(c => ({ c, j: js[Number(c.jugador)] })).filter(x => x.j && x.j.fuenteObs);
+      if (!L.length) return toast('Ninguna cámara tiene jugador con fuente de OBS. Ponla en Contenido → Jugadores («Fuente OBS»).', true);
+      const o = await api('/api/obs'); if (!o.conectado) return toast('Conecta OBS en Salidas y mezclador → OBS Studio', true);
+      const escena = o.escenas.length > 1 ? prompt('¿En qué escena de OBS están las cámaras?', o.escena) : o.escena; if (!escena) return;
+      const x = await api('/api/obs', { method: 'POST', body: { accion: 'encajar', escena, items: L.map(({ c, j }) => { const G = camGeo(c); return { fuente: j.fuenteObs, x: G.x, y: G.y, w: G.w, h: G.h }; }) } });
+      if (x.error) return toast('OBS: ' + x.error, true);
+      toast(`${x.hechas.length} cámaras encajadas en OBS${x.faltan.length ? `. No están en «${escena}»: ${x.faltan.join(', ')}` : ''}.`, !!x.faltan.length);
+    };
+    if ($('#edCamVmix')) $('#edCamVmix').onclick = async () => {
       const ep = P.episodios.find(e => e.plantillaId === pl.id), js = (ep && ep.jugadores) || [], cams = PZ().filter(x => x.tipo === 'camara');
       const L = cams.map(c => ({ c, j: js[Number(c.jugador)] })).filter(x => x.j && x.j.camara);
       if (!L.length) return toast('Ninguna cámara tiene jugador con entrada de vMix. Ponla en Contenido → Jugadores («Cámara en vMix»).', true);
@@ -602,7 +627,7 @@
           <div class="fila"><label class="c">Al pulsar o tener el turno<select data-pp="resalte">${[['piloto', 'Brilla y piloto EN DIRECTO'], ['crecer', 'Brilla, piloto y se agranda'], ['ninguno', 'Nada']].map(([v, t]) => `<option value="${v}" ${(pz.resalte || 'piloto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
           <label class="ch"><input type="checkbox" data-pp="soloTurno" ${pz.soloTurno ? 'checked' : ''}> Atenuar cuando no es su turno</label>
           ${(pz.fuente || 'hueco') === 'hueco' && !['rect', 'redondeada', 'pastilla'].includes(pz.forma || 'redondeada') ? '<p class="ayuda" style="color:var(--amb)">vMix y OBS ponen la cámara rectangular: para esta forma, en OBS añade a la cámara el filtro «Máscara de imagen» con la máscara de abajo.</p>' : ''}
-          <div class="tarj" style="padding:8px 10px;margin:8px 0"><b style="font-size:12px">vMix · posición de la cámara</b><div class="ayuda" id="edVmx" style="margin:4px 0 6px"></div>
+          <div class="tarj" style="padding:8px 10px;margin:8px 0"><b style="font-size:12px">Posición de la cámara en el mezclador</b><div class="ayuda" id="edVmx" style="margin:4px 0 6px"></div>
             <div class="botonera"><button class="peq" id="edVmxC">Copiar valores</button><button class="peq" id="edMask" title="PNG para el filtro «Máscara de imagen» de OBS">Máscara PNG para OBS</button><button class="peq" id="edCamTodas">Este estilo a todas las cámaras</button></div></div>` : ''}
         <div class="fila">${pz.tipo !== 'imagen' && pz.tipo !== 'camara' ? `<label class="c">Letra (px)<input type="number" data-pp="tam" value="${esc(pz.tam || 48)}" style="width:80px"></label><label class="c">Color<input type="color" data-pp="color" value="${esc(pz.color || '#ffffff')}"></label>` : ''}
           ${['imagen', 'qr', 'chat', 'camara'].includes(pz.tipo) ? `<label class="c">Ancho (px)<input type="number" data-pp="ancho" value="${esc(pz.ancho || '')}" style="width:90px"></label>` : ''}</div>
@@ -639,7 +664,7 @@
         });
         if (pzSel.tipo === 'camara') {
           const G = camGeo(pzSel);
-          $('#edVmx').innerHTML = `Imagen en X ${G.x}, Y ${G.y}, ${G.w}×${G.h} px. En vMix (Posición de la entrada de la cámara): <b>Zoom ${G.zoom}</b> · <b>Pan X ${G.panX}</b> · <b>Pan Y ${G.panY}</b>${G.cropY ? ' · recorta arriba y abajo (Crop Y) porque el hueco es más bajo que 16:9' : ''}.`;
+          $('#edVmx').innerHTML = `Imagen en X ${G.x}, Y ${G.y}, ${G.w}×${G.h} px.${usaVmix() ? ` En vMix (Posición de la entrada de la cámara): <b>Zoom ${G.zoom}</b> · <b>Pan X ${G.panX}</b> · <b>Pan Y ${G.panY}</b>${G.cropY ? ' · recorta arriba y abajo (Crop Y) porque el hueco es más bajo que 16:9' : ''}.` : ''}${usaObs() ? ` En OBS (Transformar → Editar transformación, con lienzo de 1920×1080): posición <b>${G.x}, ${G.y}</b>, caja delimitadora «Escalar hasta los límites exteriores» de <b>${G.w}×${G.h}</b> y «Recortar a la caja delimitadora». O pulsa «Encajar en OBS».` : ''}`;
           $('#edVmxC').onclick = () => { navigator.clipboard.writeText(`${pzSel.nombre}: Zoom ${G.zoom} · Pan X ${G.panX} · Pan Y ${G.panY} · ${G.x},${G.y} ${G.w}x${G.h}`).then(() => toast('Copiado')); };
           $('#edCamTodas').onclick = () => { const k = ['forma', 'marco', 'grosor', 'placa', 'tam', 'resalte', 'soloTurno']; let n = 0; PZ().filter(x => x.tipo === 'camara' && x !== pzSel).forEach(x => { k.forEach(c => { x[c] = pzSel[c]; }); n++; }); cambiado(true); toast(n ? `Estilo copiado a ${n} cámaras` : 'No hay más cámaras'); };
           $('#edMask').onclick = () => {
@@ -739,13 +764,18 @@
     INFO = await api('/api/info');
     const ip = (INFO.ips || [])[0] || 'localhost', base = `http://${ip}:${INFO.puerto}`;
     const v = P.ajustes.vmix = P.ajustes.vmix || { ip: '127.0.0.1', puerto: 8088 };
-    m.innerHTML = `<h1>Salidas y vMix</h1><p class="sub">Qué poner en vMix y cómo comprobar que todo está conectado.</p>
+    const MZ = mezcladorP();
+    m.dataset.mez = MZ;
+    m.innerHTML = `<h1>Salidas y mezclador</h1><p class="sub">Qué poner en vMix u OBS y cómo comprobar que todo está conectado.</p>
+      <div class="tarj mez-elige"><h2 style="margin-top:0">¿Con qué mezclas?</h2><p class="ayuda">Elige el programa con el que emites. PlatóLive enseña solo lo que te sirve y manda las acciones automáticas a ese mezclador. Se guarda en el proyecto.</p>
+        <div class="mez-ops">${[['vmix', 'vMix', 'Entradas Web Browser, Web Controller, vMix Call y simulador.'], ['obs', 'OBS Studio', 'Fuentes de navegador, escenas y WebSocket. Lo que usan casi todos los streamers.'], ['ambos', 'Los dos', 'Por ejemplo, vMix en el plató y OBS para emitir en Twitch.'], ['ninguno', 'Otro o ninguno', 'Wirecast, ATEM o solo el navegador. Sin acciones automáticas.']].map(([k, t, d]) => `<button class="mez-op${MZ === k ? ' on' : ''}" data-mez="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div></div>
       <div class="col2"><div>
-        <div class="tarj"><h2 style="margin-top:0">Direcciones para vMix</h2>
-          <p class="ayuda">En vMix: <b>Add Input → Web Browser</b>, pega la dirección, tamaño <b>1920×1080</b>. Usa la IP si vMix está en otro ordenador.</p>
+        <div class="tarj"><h2 style="margin-top:0">Direcciones de las salidas</h2>
+          <p class="ayuda solo-vmix">En vMix: <b>Add Input → Web Browser</b>, pega la dirección, tamaño <b>1920×1080</b>. Usa la IP si vMix está en otro ordenador.</p>
+          <p class="ayuda solo-obs">En OBS: lo más rápido es <b>OBS Studio → Añadir a la escena</b>, más abajo. A mano: Fuentes → ＋ → <b>Navegador</b>, pega la dirección, 1920×1080 y marca «Controlar el audio mediante OBS».</p>
           <h3>Concurso completo (con fondo)</h3><div class="fila"><span class="url">${base}/salida/principal</span><button class="peq" data-c="${base}/salida/principal">Copiar</button></div>
           <h3>Solo grafismo (fondo transparente)</h3><div class="fila"><span class="url">${base}/salida/capa</span><button class="peq" data-c="${base}/salida/capa">Copiar</button></div>
-          <p class="ayuda">Para poner encima de cámaras o de otro fondo: en vMix ponla en una capa (Layers / Overlay).</p>
+          <p class="ayuda">Para poner encima de cámaras o de otro fondo<span class="solo-vmix">: en vMix ponla en una capa (Layers / Overlay)</span><span class="solo-obs">${MZ === 'ambos' ? '; ' : ': '}en OBS déjala la primera de la lista de fuentes, encima de la cámara</span>.</p>
           <h3>Vista para presentadores (tablet o móvil)</h3><div class="fila"><span class="url">${base}/presentador</span><button class="peq" data-c="${base}/presentador">Copiar</button></div>
           <p class="ayuda">Solo lectura y letra grande: lo que hay en pantalla y la respuesta correcta, el marcador y el tiempo.</p>
           <h3>Pantalla del recinto (público en el plató o la sala) <span class="tag">Pro</span></h3><div class="fila"><span class="url">${base}/recinto</span><button class="peq" data-c="${base}/recinto">Copiar</button></div>
@@ -762,7 +792,7 @@
         <div class="tarj"><h2 style="margin-top:0">PIN para otros equipos</h2>${INFO.local ? `<p class="ayuda">Con PIN, una tablet u otro ordenador de la red necesitan escribirlo para editar o controlar. Este ordenador y las salidas de vMix nunca lo piden. Vacío = sin PIN.</p><div class="fila"><input id="pinSet" class="crece" placeholder="Sin PIN" value="${esc(INFO.pin || '')}" maxlength="20"><button id="pinGu">Guardar</button></div>` : '<p class="ayuda">Solo se puede cambiar en el ordenador del programa.</p>'}</div>
         <div class="tarj"><h2 style="margin-top:0">Datos</h2><p class="ayuda">Proyectos guardados en:<br><code>${esc(INFO.datos)}</code><br>Versión ${esc(INFO.version)}</p></div>
       </div><div>
-        <div class="tarj"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
+        <div class="tarj solo-vmix"><h2 style="margin-top:0">Conexión con vMix</h2><p class="ayuda">Activa en vMix <b>Settings → Web Controller</b> (sin contraseña). Puerto por defecto 8088.</p>
           <div class="fila"><label class="c crece">IP del ordenador de vMix<input id="vIp"></label><label class="c">Puerto<input id="vPu" type="number" style="width:90px"></label><button class="rosa" id="vTest">Probar</button></div>
           <div id="vRes"></div></div>
         <div class="tarj"><h2 style="margin-top:0">Concursantes y público por internet</h2><p class="ayuda">Para concursantes que entran por vMix Call desde casa y para que vote el público con datos móviles. Crea un enlace público temporal con Cloudflare (gratis, sin cuenta). Por ese enlace <b>solo</b> se abren el pulsador personal de cada jugador y la votación; el resto pide el PIN. Los enlaces de pulsador y el QR de la votación pasan a usar la dirección de internet.</p>
@@ -772,9 +802,9 @@
         <div class="tarj" id="jgCard"></div>
         <div class="tarj" id="comCard"></div>
         <div class="tarj" id="twCard"></div>
-        <div class="tarj" id="obsCard"></div>
+        <div class="tarj solo-obs" id="obsCard"></div>
         <div class="tarj" id="iaCard"></div>
-        <div class="tarj"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
+        <div class="tarj solo-vmix"><h2 style="margin-top:0">Simulador de vMix</h2><p class="ayuda">Para ensayar sin vMix: el programa manda las órdenes a un vMix de mentira y aquí ves qué haría el de verdad (qué cámara sale, qué overlay entra). Al apagarlo vuelve la conexión real.</p>
           <div class="fila"><button id="simB"></button><span class="ayuda crece" id="simE"></span></div><div id="simL" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
       </div></div>
         <div class="tarj"><h2 style="margin-top:0">Stream Deck, Companion y mando MIDI</h2><p class="ayuda"><b>Lo mejor con Companion:</b> el módulo propio <b>PlatóLive</b> (archivo <code>platolive-*.tgz</code>, junto al programa). En Companion: Modules → <b>Import module package</b>, y añade la conexión con la IP de este ordenador y el puerto ${location.port || 8770}. Trae botones ya hechos, el color de quien pulsa, el marcador y el cronómetro en las teclas. Sin módulo, cada botón puede ser una petición web: <b>Generic HTTP</b>, acción <b>GET</b> con la dirección. Sirve igual para cualquier mando que pueda abrir una URL. Con un mando <b>MIDI</b> (pads, teclado, APC, nanoKONTROL…) conectado a este ordenador, pulsa «Asignar» y luego el botón del mando.</p>
@@ -783,6 +813,7 @@
     if ($('#pinGu')) $('#pinGu').onclick = async () => { await api('/api/ajustes/pin', { method: 'POST', body: { pin: $('#pinSet').value } }); toast($('#pinSet').value.trim() ? 'PIN guardado' : 'PIN quitado'); ir('salidas'); };
     $$('[data-c]', m).forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.c).then(() => toast('Copiado')).catch(() => toast('Selecciona y copia a mano', true)); });
     tarjetasPro();
+    $$('[data-mez]', m).forEach(b => b.onclick = () => { P.ajustes.mezclador = b.dataset.mez; cambiado(true); ir('salidas'); });
     $('#vIp').value = v.ip; $('#vPu').value = v.puerto;
     $('#vIp').oninput = e => { v.ip = e.target.value.trim(); cambiado(); }; $('#vPu').oninput = e => { v.puerto = Number(e.target.value) || 8088; cambiado(); };
     $('#vTest').onclick = async () => {
@@ -899,18 +930,19 @@
           <li><b>Plantillas:</b> el tipo de concurso, sus reglas, sonidos y aspecto. Prueba a la derecha sin tocar el directo.</li>
           <li><b>Contenido:</b> las fotos, preguntas o frases de cada episodio. Suelta varias fotos de golpe.</li>
           <li><b>Tema:</b> colores, letras, fondo y efectos de todo el programa.</li>
-          <li><b>Salidas y vMix:</b> copia la dirección y añádela en vMix como <i>Web Browser</i> 1920×1080. Pulsa «Probar» para ver si vMix responde.</li>
+          <li><b>Salidas y mezclador:</b> elige vMix u OBS. En vMix, copia la dirección y añádela como <i>Web Browser</i> 1920×1080; en OBS, pulsa «Añadir a la escena». Pulsa «Probar» para ver si vMix responde.</li>
           <li><b>Directo → Escaleta:</b> pon los concursos de la emisión en orden.</li>
-          <li><b>Ensayo:</b> en Directo activa «Ensayo» para practicar sin mandar órdenes a vMix.</li></ol></div>
+          <li><b>Ensayo:</b> en Directo activa «Ensayo» para practicar sin mandar órdenes al mezclador.</li></ol></div>
         <div class="tarj"><h2 style="margin-top:0">Durante el programa</h2><ol class="check">
           <li>Deja abierta la ventana negra del programa.</li>
           <li>Carga el episodio (o «Siguiente» en la escaleta) y pulsa <b>Presentar</b> para la entrada animada.</li>
           <li>Cualquier error se arregla con <b>Deshacer</b> (Ctrl + Z).</li>
           <li>Si el ordenador o el programa se cierran, al volver a cargar el episodio sigue donde estaba.</li>
-          <li>Desde una tablet: <code>http://IP:8770/control</code>. Desde un Stream Deck o un mando MIDI: «Salidas y vMix».</li></ol></div>
+          <li>Desde una tablet: <code>http://IP:8770/control</code>. Desde un Stream Deck o un mando MIDI: «Salidas y mezclador».</li></ol></div>
         <div class="tarj"><h2 style="margin-top:0">Si algo falla</h2><ul class="check">
-          <li><b>vMix no muestra nada:</b> mira en «Salidas y vMix → Conectados ahora». Si no sale, revisa la dirección y la IP, y que la ventana negra siga abierta. En vMix, clic derecho en la entrada → <i>Reload</i>.</li>
+          <li><b>vMix no muestra nada:</b> mira en «Salidas y mezclador → Conectados ahora». Si no sale, revisa la dirección y la IP, y que la ventana negra siga abierta. En vMix, clic derecho en la entrada → <i>Reload</i>.</li>
           <li><b>No se oye:</b> la entrada Web Browser de vMix tiene su propio canal de audio; súbelo en el mezclador.</li>
+          <li><b>En OBS no se ve o no se oye:</b> en «Salidas y mezclador → OBS Studio» pulsa «Añadir a la escena»: crea la fuente bien configurada. Si la pusiste a mano, revisa que sea de 1920×1080, que esté la primera de la lista de fuentes y que tenga marcado «Controlar el audio mediante OBS»; luego sube su canal en el mezclador de audio.</li>
           <li><b>Va a tirones:</b> Tema → «Modo ligero» y, si hace falta, quita polvo y focos.</li>
           <li><b>He borrado algo:</b> Inicio → «Copias automáticas» → Restaurar.</li>
           <li><b>El programa no arranca porque el puerto está ocupado:</b> ya está abierto en otra ventana; se abre el navegador solo.</li>
@@ -1182,7 +1214,7 @@
   }
   async function enlacesPulsador() {
     const base = (LIVE.ctx.enlaces || {}).base || location.origin, r = await api('/api/pulsadores/enlaces?base=' + encodeURIComponent(base));
-    modal('Enlaces de pulsador para móviles', `<p class="ayuda">Cada concursante abre <b>su</b> enlace en el móvil (o escanea su QR). Es personal: solo sirve para pulsar y no pide PIN. Los móviles tienen que estar en la misma red que este ordenador, o usa el enlace por internet de «Salidas y vMix».</p>
+    modal('Enlaces de pulsador para móviles', `<p class="ayuda">Cada concursante abre <b>su</b> enlace en el móvil (o escanea su QR). Es personal: solo sirve para pulsar y no pide PIN. Los móviles tienen que estar en la misma red que este ordenador, o usa el enlace por internet de «Salidas y mezclador».</p>
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${r.enlaces.map(x => `<div class="rec" style="padding:10px;text-align:center"><b>${esc(x.nombre)}</b><img src="/api/qr?texto=${encodeURIComponent(x.url)}" style="width:100%;background:#fff;border-radius:8px;margin:8px 0"><div class="fila"><span class="url" style="font-size:11px">${esc(x.url)}</span><button class="peq" data-cp="${esc(x.url)}">Copiar</button></div></div>`).join('')}</div>`,
       c => $$('[data-cp]', c).forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.cp).then(() => toast('Copiado'))));
   }
@@ -1305,7 +1337,7 @@
   function pintaChecks() {
     const el = $('#dChk'); if (!el) return; const e = LIVE.estado;
     const items = [[CONEX.salidas.length > 0, CONEX.salidas.length ? `Salida conectada (${CONEX.salidas.map(s => s.salida).join(', ')})` : 'Ninguna salida conectada: añade la entrada Web Browser en vMix'],
-      [!!e, e ? 'Episodio cargado' : 'Ningún episodio cargado'], [!(e && e.ensayo), e && e.ensayo ? 'Modo ensayo activado: no se mandan órdenes a vMix' : 'Modo directo'], [!(e && e.guias), e && e.guias ? 'Las guías están visibles en la salida' : 'Guías ocultas']];
+      [!!e, e ? 'Episodio cargado' : 'Ningún episodio cargado'], [!(e && e.ensayo), e && e.ensayo ? 'Modo ensayo activado: no se mandan órdenes al mezclador' : 'Modo directo'], [!(e && e.guias), e && e.guias ? 'Las guías están visibles en la salida' : 'Guías ocultas']];
     el.innerHTML = items.map(([ok, t]) => `<li><span class="${ok ? 'bien' : 'mal'}">${ok ? '✓' : '✗'}</span> ${esc(t)}</li>`).join('');
   }
   addEventListener('keydown', ev => {
@@ -1602,7 +1634,7 @@
       : fase === 'jugando' ? `<div class="fila"><span class="crece">Quedan <b>${V.vivos}</b> de ${V.total} · ronda ${V.ronda + 1} · ${V.respondido} han respondido</span><button class="peq" data-co="superv:terminar">Terminar</button></div>`
       : `<div class="fila"><span class="crece">${V.ganador ? `Gana <b>${esc(V.ganador)}</b>` : `Quedan ${V.vivos}`}</span><button class="peq" data-co="superv:ocultar">Quitar de pantalla</button></div>`;
     const meta = `<div class="fila"><label class="ch crece"><input type="checkbox" id="jMeV" ${M && M.visible ? 'checked' : ''}> ${esc((M && M.titulo) || 'Meta')} ${M ? `<b>${M.actual} / ${M.objetivo}</b>` : ''}</label><button class="peq" data-co="meta:-1">−1</button><button class="peq" data-co="meta:1">+1</button></div>`;
-    c.innerHTML = `<h2 style="margin-top:0">Juegos del chat</h2><h3>Sorteo</h3>${sorteo}<h3>Apuesta con monedas</h3>${apuesta}<h3>Último en pie</h3>${ultimo}<h3>Meta</h3>${meta}<p class="ayuda" style="margin-top:8px">Se configuran en <a href="#salidas">Salidas y vMix → Comunidad del chat</a>.</p>`;
+    c.innerHTML = `<h2 style="margin-top:0">Juegos del chat</h2><h3>Sorteo</h3>${sorteo}<h3>Apuesta con monedas</h3>${apuesta}<h3>Último en pie</h3>${ultimo}<h3>Meta</h3>${meta}<p class="ayuda" style="margin-top:8px">Se configuran en <a href="#salidas">Salidas y mezclador → Comunidad del chat</a>.</p>`;
     c.onclick = async ev => {
       const b = ev.target.closest('[data-co]'); if (!b) return; const [q, a, i] = b.dataset.co.split(':');
       if (q === 'sorteo') return postCom({ accion: 'sorteo', a, titulo: ($('#jSoT', c) || {}).value || 'Sorteo', coste: Number(($('#jSoC', c) || {}).value) || 0, soloSubs: !!($('#jSoS', c) || {}).checked });
@@ -1646,6 +1678,9 @@
     $('#cmCsv', c).onclick = () => { location.href = '/api/comunidad/monedas.csv'; };
     $('#cmRe', c).onclick = async () => { if (confirm('¿Poner a cero las monedas de todo el mundo?')) { await postCom({ accion: 'reiniciarMonedas' }); pintaComunidad(); } };
   }
+  /* Mezclador del proyecto: vmix, obs, ambos o ninguno (los proyectos de antes son de vMix) */
+  const mezcladorP = () => { const x = P && P.ajustes && P.ajustes.mezclador; return ['vmix', 'obs', 'ambos', 'ninguno'].includes(x) ? x : 'vmix'; };
+  const usaVmix = () => ['vmix', 'ambos'].includes(mezcladorP()), usaObs = () => ['obs', 'ambos'].includes(mezcladorP());
   /* OBS Studio */
   let OBS = null;
   const EVENTOS_AUTO = [['pulsado', 'Alguien pulsa'], ['acierto', 'Acierto'], ['fallo', 'Fallo'], ['correcta', 'Respuesta correcta revelada'], ['cambio', 'Siguiente prueba'], ['tiempoFin', 'Se acaba el tiempo'], ['chatAcierta', 'Acierta alguien del chat'], ['alerta', 'Aviso de Twitch (bits, subs, raid…)'], ['votacionAbierta', 'Se abre una votación'], ['votacionCerrada', 'Se cierra una votación'], ['sorteoGanador', 'Sale el ganador del sorteo'], ['apuestaResuelta', 'Se resuelve una apuesta'], ['supervGanan', 'Hay último en pie'], ['metaLograda', 'Se consigue la meta'], ['rankingChatEntra', 'Entra el ranking del chat'], ['clasificacionEntra', 'Entra la clasificación']];
@@ -1670,9 +1705,10 @@
   }
   function pintaObsDirecto() {
     const c = $('#dObs'); if (!c) return;
+    const tj = c.closest('[data-panel]') || c; tj.style.display = usaObs() ? '' : 'none'; if (!usaObs()) return;
     if (!OBS) { api('/api/obs').then(o => { OBS = o; pintaObsDirecto(); }).catch(() => { }); return; }
     const o = OBS;
-    c.innerHTML = !o.conectado ? `<h2 style="margin-top:0">OBS</h2><p class="ayuda">${o.auto ? esc(o.error || 'Conectando con OBS…') : 'Conecta OBS en <a href="#salidas">Salidas y vMix → OBS Studio</a> para cambiar escenas desde aquí.'}</p>`
+    c.innerHTML = !o.conectado ? `<h2 style="margin-top:0">OBS</h2><p class="ayuda">${o.auto ? esc(o.error || 'Conectando con OBS…') : 'Conecta OBS en <a href="#salidas">Salidas y mezclador → OBS Studio</a> para cambiar escenas desde aquí.'}</p>`
       : `<h2 style="margin-top:0">OBS <span class="tag vivo">${esc(o.escena)}</span></h2><div class="obs-esc">${o.escenas.map(n => `<button class="peq${n === o.escena ? ' on' : ''}" data-esc="${esc(n)}">${esc(n)}</button>`).join('')}</div>
         <div class="fila" style="margin-top:8px"><button class="peq" data-or="repeticion">Guardar repetición</button><button class="peq" data-or="grabar/on">Grabar</button><button class="peq" data-or="grabar/off">Parar grabación</button></div>`;
     c.onclick = async e => {
@@ -1745,7 +1781,7 @@
     const rk = LIVE.estado && LIVE.estado.chat && LIVE.estado.chat.ranking; $('#dChR', c).classList.toggle('on', !!rk); $('#dChR', c).textContent = rk ? 'Quitar ranking del chat' : 'Ranking del chat';
     pintaPrediccion();
     $('#dChE', c).innerHTML = est('Twitch', I2.twitch || {}) + ' ' + est('YouTube', I2.youtube || {}) + ' ' + est('Kick', I2.kick || {});
-    $('#dChA', c).innerHTML = (I2.twitch || {}).activo || (I2.youtube || {}).activo || (I2.kick || {}).activo ? (V && V.abierta ? 'Votación abierta: el chat vota con A, B, C… o 1, 2, 3.' : 'Abre una votación y el chat podrá votar.') : 'Sin conectar. Configúralo en <a href="#salidas">Salidas y vMix → Chat en directo</a>.';
+    $('#dChA', c).innerHTML = (I2.twitch || {}).activo || (I2.youtube || {}).activo || (I2.kick || {}).activo ? (V && V.abierta ? 'Votación abierta: el chat vota con A, B, C… o 1, 2, 3.' : 'Abre una votación y el chat podrá votar.') : 'Sin conectar. Configúralo en <a href="#salidas">Salidas y mezclador → Chat en directo</a>.';
     pintaChatLista();
   }
   function pintaChatLista() { const l = $('#dChL'); if (!l) return; const abajo = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.innerHTML = CHAT.lista.slice(-40).map(m => `<div class="${m.voto >= 0 ? 'voto' : ''}${m.acierta ? ' acierta' : ''}"><span class="pl ${esc(m.plataforma)}">${esc(m.plataforma)}</span><b>${esc(m.nombre)}</b> ${esc(m.texto)}${m.voto >= 0 ? ` <span class="tag">voto ${String.fromCharCode(65 + m.voto)}</span>` : ''}${m.acierta ? ' <span class="tag vivo">¡acierto!</span>' : ''}</div>`).join('') || '<span class="ayuda">Aún no hay mensajes.</span>'; if (abajo) l.scrollTop = l.scrollHeight; }
