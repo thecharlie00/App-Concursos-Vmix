@@ -1296,7 +1296,7 @@
 
   /* ---------------- el chat juega: acierto del chat, ranking del chat y avisos de Twitch ---------------- */
   let rankEl = null, rankSig = '', ganaEl = null, alertaEl = null;
-  const ALERTAS = { recompensa: 'Puntos de canal', bits: 'Bits', sub: 'Nueva suscripción', regalo: 'Suscripciones regaladas', raid: 'Raid', texto: '' };
+  const ALERTAS = { canje: 'Canje de la tienda', seguidor: 'Nuevo seguidor', recompensa: 'Puntos de canal', bits: 'Bits', sub: 'Nueva suscripción', regalo: 'Suscripciones regaladas', raid: 'Raid', texto: '' };
   function lanzarCartel(el, html, color, ms) {
     el.style.setProperty('--c', color || CTX.tema.colores.oro); el.innerHTML = html;
     el.classList.remove('on'); reflow(el); el.classList.add('on');
@@ -1316,6 +1316,7 @@
         }
       }
     }
+    actualizarComunidad(C, ev, anim);
     if (!anim) return;
     ev.forEach(e => {
       if (e.tipo === 'chatAcierta' && ganaEl && C.gana) {
@@ -1323,12 +1324,82 @@
         snd.tocar('synth:fanfarria', null, recursoUrl); confetti();
       }
       if (e.tipo === 'alerta' && alertaEl && C.alerta) {
-        const A = C.alerta, titulo = A.tipo === 'bits' ? `${A.cantidad} bits` : A.tipo === 'raid' ? `${TX('Raid')} · ${A.cantidad}` : A.tipo === 'regalo' ? `${A.cantidad} ${TX('subs regaladas')}` : TX(ALERTAS[A.tipo] || '');
+        const A = C.alerta, titulo = A.tipo === 'canje' ? `${TX('Canje de la tienda')} · ${A.cantidad}` : A.tipo === 'bits' ? `${A.cantidad} bits` : A.tipo === 'raid' ? `${TX('Raid')} · ${A.cantidad}` : A.tipo === 'regalo' ? `${A.cantidad} ${TX('subs regaladas')}` : TX(ALERTAS[A.tipo] || '');
         lanzarCartel(alertaEl, `<i class="tw-ico tw-${esc(A.tipo)}"></i><div>${titulo ? `<small>${esc(titulo)}</small>` : ''}<b>${esc(A.quien || '')}</b>${A.texto ? `<span>${esc(A.texto)}</span>` : ''}</div>`, '', 6000);
         snd.tocar(A.tipo === 'raid' || A.tipo === 'regalo' ? 'synth:fanfarria' : 'synth:ding', null, recursoUrl);
         if (A.tipo === 'raid' || A.tipo === 'regalo') confetti();
       }
     });
+  }
+
+  /* ---------------- comunidad: meta, apuesta, «Último en pie» y sorteo ---------------- */
+  let metaEl = null, apEl = null, svEl = null, soEl = null, soSig = '';
+  const fmtM = n => Number(n || 0).toLocaleString(window.IDIOMA === 'en' ? 'en' : 'es');
+  function actualizarComunidad(C, ev, anim) {
+    const tiene = t => anim && ev.some(e => e.tipo === t);
+    // Meta con barra
+    const M = C.meta;
+    if (metaEl) {
+      metaEl.classList.toggle('on', !!(M && M.visible));
+      if (M && M.visible) {
+        const pct = Math.min(100, 100 * M.actual / Math.max(1, M.objetivo));
+        if (!metaEl.firstChild) metaEl.innerHTML = '<div class="mt-t"></div><div class="mt-b"><i></i></div><div class="mt-n"></div>';
+        metaEl.querySelector('.mt-t').textContent = M.titulo || ''; metaEl.querySelector('.mt-b i').style.width = pct + '%';
+        metaEl.querySelector('.mt-n').textContent = `${fmtM(M.actual)} / ${fmtM(M.objetivo)}`; metaEl.classList.toggle('lograda', M.actual >= M.objetivo);
+        if (tiene('metaSube')) { metaEl.classList.remove('pulso'); reflow(metaEl); metaEl.classList.add('pulso'); }
+        if (tiene('metaLograda')) { confetti(); snd.tocar('synth:fanfarria', null, recursoUrl); }
+      }
+    }
+    // Apuesta con monedas
+    const A = C.apuesta;
+    if (apEl) {
+      apEl.classList.toggle('on', !!(A && A.visible));
+      if (A && A.visible) {
+        const tot = Math.max(1, A.bote);
+        apEl.innerHTML = `<div class="ap-t">${esc(A.titulo)}</div>${A.opciones.map((o, i) => `<div class="ap-o${A.ganadora === i ? ' gana' : A.ganadora >= 0 ? ' pierde' : ''}"><span class="ap-k">${i + 1}</span><span class="ap-n">${esc(o.t)}</span><span class="ap-v">${fmtM(o.total)}</span><span class="ap-b"><i style="width:${100 * o.total / tot}%"></i></span></div>`).join('')}
+          <div class="ap-p">${A.abierta ? `${esc(TX('Apuesta'))}: <b>${esc(A.pre || '!')}apostar 50 1</b>` : A.ganadora >= 0 ? esc(TX('Resuelta')) : esc(TX('Apuestas cerradas'))} · ${esc(TX('Bote'))} ${fmtM(A.bote)} ${esc(A.moneda || '')}</div>`;
+        if (tiene('apuestaResuelta')) { confetti(); snd.tocar('synth:fanfarria', null, recursoUrl); }
+      }
+    }
+    // «Último en pie»
+    const V = C.superv;
+    if (svEl) {
+      const ver = !!(V && V.fase && V.fase !== 'off'); svEl.classList.toggle('on', ver);
+      if (ver) {
+        const cab = V.fase === 'inscripcion' ? `<b>${fmtM(V.vivos)}</b><span>${esc(TX('apuntados'))} · ${esc(TX('escribe'))} ${esc(V.pre || '!')}jugar</span>`
+          : V.fase === 'fin' ? `<b>👑</b><span>${esc(V.ganador || TX('Fin'))}</span>`
+          : `<b>${fmtM(V.vivos)}</b><span>${esc(TX('de'))} ${fmtM(V.total)} ${esc(TX('siguen'))} · ${esc(TX('ronda'))} ${V.ronda + 1}${V.respondido ? ` · ${fmtM(V.respondido)} ${esc(TX('han respondido'))}` : ''}</span>`;
+        svEl.innerHTML = `<div class="sv-t">${esc(TX('Último en pie'))}</div><div class="sv-c">${cab}</div>${V.nombres && V.nombres.length && V.fase !== 'fin' ? `<div class="sv-l">${V.nombres.map(n => `<i>${esc(n)}</i>`).join('')}</div>` : ''}`;
+        if (tiene('supervCaen')) { shake(); svEl.classList.remove('pulso'); reflow(svEl); svEl.classList.add('pulso'); bannerTexto(`${TX('Caen')} ${V.caidos}`); }
+        if (tiene('supervGanan') && V.ganador) { lanzarCartel(ganaEl, `<small>${esc(TX('Último en pie'))}</small><b>${esc(V.ganador)}</b>`, '', 7000); confetti(); snd.tocar('synth:fanfarria', null, recursoUrl); }
+        if (tiene('supervEmpieza')) tocar('presentar');
+      }
+    }
+    // Sorteo a pantalla completa con ruleta
+    const So = C.sorteo;
+    if (soEl) {
+      const ver = !!(So && So.visible); soEl.classList.toggle('on', ver);
+      if (!ver) soSig = '';
+      else {
+        const sig = (So.ganador ? 'g' + So.t : 'a') + So.titulo;
+        if (sig !== soSig) {
+          soSig = sig;
+          soEl.innerHTML = `<div class="cl-t">${bigText(So.titulo || TX('Sorteo'))}</div>` + (So.ganador
+            ? `<div class="so-ru"><div class="so-pista">${So.ruleta.map(n => `<div>${esc(n)}</div>`).join('')}</div></div><div class="so-gana"></div>`
+            : `<div class="so-in"><span>${esc(TX('Escribe'))}</span><b>${esc(So.pre || '!')}participar</b>${So.coste ? `<span>${fmtM(So.coste)} ${esc(TX('monedas'))}</span>` : ''}</div><div class="so-n"><b></b> ${esc(TX('participantes'))}</div>`);
+          if (So.ganador && anim) {
+            const p = soEl.querySelector('.so-pista'); p.style.transition = 'none'; p.style.transform = 'translateY(0)'; reflow(p);
+            p.style.transition = 'transform 5.4s cubic-bezier(.12,.75,.12,1)'; p.style.transform = `translateY(${-(So.ruleta.length - 1) * 120}px)`;
+            if (So.ganador.c) soEl.style.setProperty('--gana', So.ganador.c); else soEl.style.removeProperty('--gana');
+            fx(() => { soEl.querySelector('.so-gana').textContent = TX('¡Enhorabuena!'); soEl.classList.add('hay'); confetti(); snd.tocar('synth:fanfarria', null, recursoUrl); }, 5600);
+            soEl.classList.remove('hay');
+          } else if (So.ganador) { const p = soEl.querySelector('.so-pista'); p.style.transform = `translateY(${-(So.ruleta.length - 1) * 120}px)`; soEl.querySelector('.so-gana').textContent = TX('¡Enhorabuena!'); soEl.classList.add('hay'); }
+          else soEl.classList.remove('hay');
+          if (tiene('sorteoAbierto')) tocar('presentar');
+        }
+        const nn = soEl.querySelector('.so-n b'); if (nn) nn.textContent = fmtM(So.n);
+      }
+    }
   }
 
   /* ---------------- construcción y aplicación ---------------- */
@@ -1365,6 +1436,10 @@
     rankEl = document.createElement('div'); rankEl.className = 'clasificacion ranking-chat'; world.appendChild(rankEl); rankSig = '';
     ganaEl = document.createElement('div'); ganaEl.className = 'chat-gana'; world.appendChild(ganaEl);
     alertaEl = document.createElement('div'); alertaEl.className = 'tw-alerta'; world.appendChild(alertaEl);
+    metaEl = document.createElement('div'); metaEl.className = 'meta-bar'; world.appendChild(metaEl);
+    apEl = document.createElement('div'); apEl.className = 'ap-panel'; world.appendChild(apEl);
+    svEl = document.createElement('div'); svEl.className = 'sv-panel'; world.appendChild(svEl);
+    soEl = document.createElement('div'); soEl.className = 'clasificacion sorteo'; world.appendChild(soEl); soSig = '';
     marcaAgua();
     primero = true;
   }

@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.7.0';
+const VERSION = '3.8.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -166,7 +166,10 @@ const chat = crearChat({
   alMensaje: m => {
     let voto = -1; const c = ajChat(), V = partida && partida.estado.votacion;
     if (c.votos && V && V.abierta) { voto = leerVoto(m.texto, V.opciones.length); if (voto >= 0 && !partida.votar(voto, m.plataforma + ':' + m.usuario, V.id)) voto = -1; }
-    const acierta = voto < 0 && chatAdivina(m);
+    const comando = comunidad.mensaje(m);
+    if (voto >= 0) comunidad.voto(m);
+    const acierta = !comando && voto < 0 && chatAdivina(m);
+    if (acierta) comunidad.acierto(m);
     difundir(JSON.stringify({ t: 'chat', m: Object.assign({}, m, { voto, acierta }) }), c2 => !esMovil(c2) && c2.rol !== 'demo');
   },
   alEstado: s => difundir(JSON.stringify({ t: 'chatEstado', chat: s }), c => c.rol === 'control')
@@ -187,9 +190,31 @@ function chatAdivina(m) {
   if (!obj) return false;
   const pts = Math.max(0, Number(J.puntos) || 0);
   CJ.sumarRanking(rankingChat(), m.plataforma + ':' + m.usuario, m.nombre || m.usuario, m.color, pts); guardarRanking();
+  comunidad.decir(`🎉 {usuario} lo ha acertado: ${obj.respuesta}${pts ? ` (+${pts} en el ranking)` : ''}`, m);
   partida.ejecutar({ m: 'chatGana', accion: obj.accion, args: obj.args, nombre: m.nombre || m.usuario, color: m.color, respuesta: obj.respuesta, puntos: pts, top: topChat() });
   return true;
 }
+
+/* --------------------------- Comunidad: monedas, comandos, tienda, sorteos, apuestas, «Último en pie» y metas --------------------------- */
+const { crearComunidad, CFG_DEF: COM_DEF } = require('./comunidad');
+const ajCom = () => { const c = almacen.ajustes.comunidad = Object.assign(JSON.parse(JSON.stringify(COM_DEF)), almacen.ajustes.comunidad); c.meta = Object.assign({}, COM_DEF.meta, c.meta); return c; };
+const rutaCom = () => path.join(almacen.raiz, 'comunidad.json');
+let DATOS_COM = null, tCom = null;
+const comunidad = crearComunidad({
+  cfg: ajCom,
+  datos: () => DATOS_COM || (DATOS_COM = almacen.leerJSON(rutaCom()) || { u: {} }),
+  guardar: ajustesTambien => { if (ajustesTambien) almacen.guardarAjustes(); clearTimeout(tCom); tCom = setTimeout(() => { if (DATOS_COM) almacen.escribirJSON(rutaCom(), DATOS_COM, true); }, 1500); },
+  // Respuestas del «bot»: por el chat de Twitch si la cuenta está conectada; siempre se ven en el Directo
+  responder: (texto, m) => {
+    const bot = { plataforma: 'bot', usuario: 'platolive', nombre: 'PlatóLive', color: '', texto: String(texto).slice(0, 480), voto: -1 };
+    difundir(JSON.stringify({ t: 'chat', m: bot }), c => c.rol === 'control');
+    if (twitch.estado().conectado && (!m || ['twitch', 'prueba'].includes(m.plataforma))) twitch.enviarChat(texto).catch(e => avisoTwitch('No se pudo escribir en el chat de Twitch: ' + e.message));
+  },
+  orden: o => ejecutarOrden(o),
+  pantalla: (parte, v, evento) => { if (!partida) return; if (parte === 'alerta') partida.ejecutar(Object.assign({ m: 'alerta' }, v)); else partida.ejecutar({ m: 'comunidad', parte, v, evento }, { interna: true }); },
+  partida: () => partida
+});
+process.on('exit', () => { if (DATOS_COM) try { almacen.escribirJSON(rutaCom(), DATOS_COM, true); } catch (e) { } });
 
 /* --------------------------- Twitch con la cuenta del streamer (encuestas, predicciones, puntos de canal) --------------------------- */
 const { crearTwitch } = require('./twitchapi');
@@ -199,11 +224,11 @@ const twitch = crearTwitch({
   alEstado: s => difundir(JSON.stringify({ t: 'twitchEstado', twitch: infoTwitch() }), c => c.rol === 'control'),
   alEvento: e => alTwitch(e)
 });
-const normTxt = t => CJ.normalizar(t);
+const normTxt = t => CJ.normalizar(t), normalizar = CJ.normalizar;
 function infoTwitch() { const a = ajTw(); return Object.assign({}, twitch.estado(), { clientId: a.clientId, encuestas: a.encuestas, avisos: a.avisos, reglas: a.reglas || [], prediccion: PRED.actual ? { titulo: PRED.actual.title, estado: PRED.actual.status, resultados: (PRED.actual.outcomes || []).map(o => o.title) } : null }); }
 // Un evento de Twitch: aviso en pantalla y, si hay reglas, la acción que el streamer haya elegido (con la misma sintaxis que los atajos)
 function alTwitch(e) {
-  const A = ajTw(); if (!partida) return;
+  const A = ajTw(); try { comunidad.eventoTwitch(e); } catch (er) { console.error('Comunidad:', er.message); } if (!partida) return;
   if (A.avisos) partida.ejecutar({ m: 'alerta', tipo: e.tipo, quien: e.quien, texto: e.tipo === 'recompensa' ? e.recompensa + (e.texto ? ': ' + e.texto : '') : e.texto, cantidad: e.cantidad });
   for (const r of A.reglas || []) {
     if (r.cuando !== e.tipo || !r.hacer) continue;
@@ -212,7 +237,7 @@ function alTwitch(e) {
     ejecutarOrden(r.hacer);
   }
 }
-// Ejecuta una orden de atajo («crono/iniciar», «sfx/aplauso»…) sin petición HTTP de por medio
+// Ejecuta una orden de atajo («crono/iniciar», «sfx/aplausos»…) sin petición HTTP de por medio
 function ejecutarOrden(orden) {
   const [ruta, qs] = String(orden || '').replace(/^\/?(atajo\/)?/, '').split('?');
   const nulo = { writeHead() { }, setHeader() { }, end() { } };
@@ -349,6 +374,7 @@ function informeHTML() {
     <h2>Lo que pasó</h2><table class="ev"><tr><th>Hora</th><th>Concurso</th><th>Qué</th><th>Jugador</th><th>Puntos</th></tr>${R.eventos.filter(x => !x.ensayo).slice(-800).map(x => `<tr><td>${e(new Date(x.t).toLocaleTimeString('es-ES', { hour12: false }))}</td><td>${e(x.episodio)}</td><td>${e(x.que)}</td><td>${e(x.jugador)}</td><td>${x.delta !== undefined ? (x.delta > 0 ? '+' : '') + e(x.delta) : ''}</td></tr>`).join('')}</table></body></html>`;
 }
 function alEventos(eventos) {
+  if (partida && partida.plantilla.modulo === 'preguntas') for (const e of eventos) { if ((e.tipo === 'correcta' || e.tipo === 'fallo') && e.k) comunidad.correcta(e.k); if (e.tipo === 'cambio') comunidad.nuevaPregunta(); }
   if (eventos.some(e => e.tipo === 'votacionAbierta' || e.tipo === 'votacionCerrada')) encuestaTwitch(eventos);
   try { registrar(eventos); } catch (e) { console.error('Registro:', e.message); }
   const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
@@ -447,6 +473,7 @@ function cargarPartida(epId, { paso } = {}) {
   try { registrar([{ tipo: 'cargado' }]); } catch (e) { }
   p.ajustes.directo = epId; almacen.guardar(p);
   refrescarTodo();
+  setTimeout(() => { try { comunidad.repintar(); } catch (e) { } }, 50);
   return partida;
 }
 
@@ -605,6 +632,10 @@ function atajo(partes, q, res) {
     case 'pieza': acc = { m: 'pieza', id: v1, v: v2 === undefined || v2 === 'alternar' ? undefined : alt(v2) }; break;
     case 'comodin': acc = { m: 'comodin', j: Number(v1), nombre: decodeURIComponent(v2 || '') }; break;
     case 'apuesta': acc = { m: 'apuesta', j: Number(v1), v: Number(v2) }; break;
+    case 'sorteo': try { comunidad.sorteo(v1 || 'sacar', { titulo: v2 ? decodeURIComponent(v2) : undefined }); return json(res, 200, { ok: true }); } catch (er) { return json(res, 409, { error: er.message }); }
+    case 'apuestachat': try { comunidad.apuesta(v1, v1 === 'resolver' ? { i: Number(v2) } : v1 === 'abrir' && v2 ? { titulo: decodeURIComponent(v2) } : {}); return json(res, 200, { ok: true }); } catch (er) { return json(res, 409, { error: er.message }); }
+    case 'ultimo': try { comunidad.superv(v1); return json(res, 200, { ok: true }); } catch (er) { return json(res, 409, { error: er.message }); }
+    case 'meta': { const c = ajCom(); if (v1 === 'sumar') { c.meta.actual = (Number(c.meta.actual) || 0) + (Number(v2) || 1); } else c.meta.activa = alt(v1, c.meta.activa); almacen.guardarAjustes(); comunidad.pintarMeta(); return json(res, 200, { ok: true }); }
     case 'sfx': acc = { m: 'sfx', nombre: /^(synth|rec):/.test(v1 || '') ? v1 : 'synth:' + (v1 || 'ding') }; break;
     case 'rankingchat': acc = { m: 'chatRanking', v: alt(v1, e.chat && e.chat.ranking), top: topChat() }; break;
     case 'alerta': acc = { m: 'alerta', tipo: 'texto', texto: decodeURIComponent(v1 || ''), quien: decodeURIComponent(v2 || '') }; break;
@@ -794,6 +825,8 @@ async function rutas(req, res) {
       try {
         if (b.accion === 'twitch') { c.canal = String(b.canal || ''); chat.twitch(c.canal); }
         if (b.accion === 'youtube') { if (!esPro('chat')) return sinPro(res, 'El chat en directo'); c.video = String(b.video || ''); await chat.youtube(c.video, c.ytClave); }
+        if (b.accion === 'kick') { c.kick = String(b.canal || ''); c.kickSala = String(b.sala || ''); await chat.kick(c.kick, c.kickSala); }
+        if (b.accion === 'pararKick') chat.pararKick();
         if (b.accion === 'pararTwitch') chat.pararTwitch(); if (b.accion === 'pararYoutube') chat.pararYoutube();
         if (b.accion === 'prueba') chat.simular({ plataforma: 'prueba', usuario: 'p' + Math.random().toString(36).slice(2, 7), nombre: String(b.nombre || 'Prueba'), texto: String(b.texto || '') });
       } catch (e) { almacen.guardarAjustes(); return json(res, 400, { error: e.message }); }
@@ -812,6 +845,34 @@ async function rutas(req, res) {
       const filas = [['Puesto', 'Nombre', 'Plataforma', 'Puntos', 'Aciertos']].concat(CJ.topRanking(rankingChat(), 100000).map((x, i) => [i + 1, x.n, x.k.split(':')[0], x.p, x.a]));
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ranking-chat.csv"' });
       return res.end('\ufeff' + filas.map(f => f.map(v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'));
+    }
+    if (ruta === '/api/comunidad' && M === 'GET') return json(res, 200, Object.assign(comunidad.info(), { ajustes: ajCom() }));
+    if (ruta === '/api/comunidad/monedas.csv' && M === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="monedas-chat.csv"' });
+      return res.end('\ufeff' + comunidad.csv().map(f => f.map(v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'));
+    }
+    if (ruta === '/api/comunidad' && M === 'POST') {
+      const b = await leerJSON(req), c = ajCom();
+      try {
+        if (b.ajustes && typeof b.ajustes === 'object') {
+          const a = b.ajustes, txt = (v, n) => String(v == null ? '' : v).slice(0, n), nume = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+          if (a.prefijo !== undefined) c.prefijo = txt(a.prefijo, 3).trim() || '!'; if (a.moneda !== undefined) c.moneda = txt(a.moneda, 20).trim() || 'monedas';
+          if (a.responder !== undefined) c.responder = !!a.responder;
+          ['porMensaje', 'cadaSeg', 'porVoto', 'porAcierto', 'porSub', 'porBit', 'porSeguir', 'inicial'].forEach(k => { if (a[k] !== undefined) c[k] = nume(a[k], 100000); });
+          const cmdOk = x => normalizar(String(x || '')).replace(/[^a-z0-9ñ]/g, '').slice(0, 24);
+          if (Array.isArray(a.comandos)) c.comandos = a.comandos.slice(0, 40).map(x => ({ cmd: cmdOk(x.cmd), texto: txt(x.texto, 400) })).filter(x => x.cmd && x.texto);
+          if (Array.isArray(a.tienda)) c.tienda = a.tienda.slice(0, 30).map(x => ({ cmd: cmdOk(x.cmd), nombre: txt(x.nombre, 50), coste: nume(x.coste, 1e7), hacer: txt(x.hacer, 120), espera: nume(x.espera, 3600) })).filter(x => x.cmd);
+          if (Array.isArray(a.programados)) c.programados = a.programados.slice(0, 10).map(x => ({ texto: txt(x.texto, 400), minutos: Math.max(2, Math.min(240, Number(x.minutos) || 15)) })).filter(x => x.texto);
+          if (a.meta) { const M2 = a.meta; c.meta = Object.assign(c.meta, { activa: !!M2.activa, tipo: ['subs', 'bits', 'seguidores', 'raids', 'manual'].includes(M2.tipo) ? M2.tipo : 'subs', titulo: txt(M2.titulo, 60), objetivo: Math.max(1, nume(M2.objetivo, 1e7)), actual: nume(M2.actual, 1e7) }); }
+          almacen.guardarAjustes(); comunidad.pintarMeta();
+        }
+        if (b.accion === 'sorteo') comunidad.sorteo(b.a, b);
+        if (b.accion === 'apuesta') comunidad.apuesta(b.a, b);
+        if (b.accion === 'superv') comunidad.superv(b.a);
+        if (b.accion === 'dar') { const k = String(b.k || ''); if (!k) throw new Error('Falta la persona'); comunidad.sumar(k, null, Math.round(Number(b.n) || 0)); }
+        if (b.accion === 'reiniciarMonedas') comunidad.reiniciar();
+      } catch (e) { return json(res, 400, { error: e.message }); }
+      return json(res, 200, Object.assign(comunidad.info(), { ajustes: ajCom() }));
     }
     if (ruta === '/api/twitch' && M === 'GET') return json(res, 200, Object.assign(infoTwitch(), { scopes: twitch.SCOPES, vuelta: 'http://localhost:' + PUERTO + '/twitch/vuelta' }));
     if (ruta === '/api/twitch' && M === 'POST') {

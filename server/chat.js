@@ -7,6 +7,12 @@ const WebSocket = require('ws');
 
 const TWITCH_WS = process.env.PLATOLIVE_TWITCH_WS || 'wss://irc-ws.chat.twitch.tv:443';
 const YT_API = process.env.PLATOLIVE_YT_API || 'https://www.googleapis.com/youtube/v3';
+// Kick: el chat va por Pusher (lectura pública, sin cuenta). La clave de la app de Kick puede cambiar: se puede pasar por variable de entorno.
+const KICK_WS = process.env.PLATOLIVE_KICK_WS || 'wss://ws-us2.pusher.com/app/' + (process.env.PLATOLIVE_KICK_CLAVE || '32cbd69e4b950bf97679') + '?protocol=7&client=js&version=8.4.0&flash=false';
+const KICK_API = process.env.PLATOLIVE_KICK_API || 'https://kick.com/api/v2/channels';
+const canalKick = s => String(s || '').trim().replace(/^https?:\/\/(www\.)?kick\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0].toLowerCase();
+// Mensaje de Kick: quita los emotes «[emote:123:nombre]» y deja el nombre
+const textoKick = t => String(t || '').replace(/\[emote:\d+:([^\]]*)\]/g, '$1').trim();
 
 // «A», «b», «!a», «!votar 2», «vote c», «2»… → índice de opción (o -1)
 function leerVoto(texto, nOpciones) {
@@ -27,16 +33,18 @@ function videoYouTube(s) {
 function leerIrc(linea) {
   const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/.exec(linea); if (!m) return null;
   const tags = {}; (m[1] || '').split(';').forEach(t => { const i = t.indexOf('='); if (i > 0) tags[t.slice(0, i)] = t.slice(i + 1).replace(/\\s/g, ' '); });
-  return { usuario: m[2], nombre: tags['display-name'] || m[2], color: tags.color || '', texto: m[3] };
+  const r = { usuario: m[2], nombre: tags['display-name'] || m[2], color: tags.color || '', texto: m[3] };
+  const b = tags.badges || ''; if (/broadcaster\/|moderator\//.test(b)) r.mod = true; if (/subscriber\/|founder\//.test(b)) r.sub = true;
+  return r;
 }
 
 function crearChat({ alMensaje, alEstado }) {
-  const st = { twitch: { activo: false, conectado: false, canal: '', error: '' }, youtube: { activo: false, conectado: false, video: '', error: '' }, mensajes: 0 };
+  const st = { twitch: { activo: false, conectado: false, canal: '', error: '' }, youtube: { activo: false, conectado: false, video: '', error: '' }, kick: { activo: false, conectado: false, canal: '', sala: '', error: '' }, mensajes: 0 };
   const recientes = [];
   const informar = () => alEstado && alEstado(info());
   function llega(plataforma, m) {
     st.mensajes++;
-    const msg = { plataforma, usuario: String(m.usuario || '').slice(0, 60), nombre: String(m.nombre || m.usuario || '').slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '', texto: String(m.texto || '').slice(0, 300), hora: Date.now() };
+    const msg = { plataforma, usuario: String(m.usuario || '').slice(0, 60), nombre: String(m.nombre || m.usuario || '').slice(0, 40), mod: !!m.mod, sub: !!m.sub, color: /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '', texto: String(m.texto || '').slice(0, 300), hora: Date.now() };
     recientes.push(msg); if (recientes.length > 50) recientes.shift();
     alMensaje && alMensaje(msg);
   }
@@ -95,9 +103,41 @@ function crearChat({ alMensaje, alEstado }) {
   }
   function pararYoutube() { ytGen++; clearTimeout(ytT); st.youtube.activo = false; st.youtube.conectado = false; }
 
-  function info() { return { twitch: Object.assign({}, st.twitch), youtube: Object.assign({}, st.youtube), mensajes: st.mensajes, recientes: recientes.slice(-20) }; }
-  function parar() { pararTwitch(); pararYoutube(); informar(); }
-  return { twitch, youtube, pararTwitch, pararYoutube, parar, info, simular: m => llega(m.plataforma || 'prueba', m) };
+  /* ---------------- Kick ---------------- */
+  let kk = null, kkReintento = null;
+  async function kick(canal, sala) {
+    pararKick(); canal = canalKick(canal); sala = String(sala || '').trim();
+    if (!canal && !sala) throw new Error('Escribe el canal de Kick');
+    if (!/^\d+$/.test(sala)) {
+      // El número de sala del chat se pide a la web de Kick; si Kick lo bloquea, se puede escribir a mano
+      try { const r = await fetch(KICK_API + '/' + encodeURIComponent(canal), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 PlatoLive' }, signal: AbortSignal.timeout(8000) }); const j = await r.json(); sala = String((j.chatroom || {}).id || ''); }
+      catch (e) { sala = ''; }
+      if (!sala) throw new Error('Kick no ha dejado leer el canal desde aquí. Escribe el número de sala del chat (en kick.com/api/v2/channels/' + (canal || 'tucanal') + ', campo «chatroom» → «id»).');
+    }
+    Object.assign(st.kick, { activo: true, canal, sala, error: '', conectado: false });
+    const abrir = () => {
+      const ws = kk = new WebSocket(KICK_WS);
+      ws.on('message', raw => {
+        let m; try { m = JSON.parse(raw); } catch (e) { return; }
+        if (m.event === 'pusher:connection_established') ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: 'chatrooms.' + sala + '.v2' } }));
+        else if (m.event === 'pusher:ping') ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+        else if (m.event === 'pusher_internal:subscription_succeeded') { st.kick.conectado = true; st.kick.error = ''; informar(); }
+        else if (m.event === 'App\\Events\\ChatMessageEvent') {
+          let d = m.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (e) { return; }
+          const se = d.sender || {}, id = se.identity || {}, bs = (id.badges || []).map(b => b.type);
+          llega('kick', { usuario: se.slug || se.username, nombre: se.username, color: id.color, texto: textoKick(d.content), mod: bs.includes('moderator') || bs.includes('broadcaster'), sub: bs.includes('subscriber') || bs.includes('founder') });
+        }
+      });
+      ws.on('error', e => { st.kick.error = 'Kick: ' + e.message; });
+      ws.on('close', () => { if (kk !== ws) return; st.kick.conectado = false; informar(); if (st.kick.activo) kkReintento = setTimeout(abrir, 4000); });
+    };
+    abrir(); informar();
+  }
+  function pararKick() { clearTimeout(kkReintento); st.kick.activo = false; st.kick.conectado = false; if (kk) { const w = kk; kk = null; try { w.close(); } catch (e) { } } }
+
+  function info() { return { twitch: Object.assign({}, st.twitch), youtube: Object.assign({}, st.youtube), kick: Object.assign({}, st.kick), mensajes: st.mensajes, recientes: recientes.slice(-20) }; }
+  function parar() { pararTwitch(); pararYoutube(); pararKick(); informar(); }
+  return { twitch, youtube, kick, pararTwitch, pararYoutube, pararKick, parar, info, simular: m => llega(m.plataforma || 'prueba', m) };
 }
 
-module.exports = { crearChat, leerVoto, canalTwitch, videoYouTube, leerIrc };
+module.exports = { crearChat, leerVoto, canalTwitch, videoYouTube, leerIrc, canalKick, textoKick };

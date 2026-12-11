@@ -154,6 +154,11 @@ class Partida {
         S.chat.alerta = { tipo: String(acc.tipo || ''), quien: String(acc.quien || '').slice(0, 40), texto: String(acc.texto || '').slice(0, 120), cantidad: Number(acc.cantidad) || 0, t: Date.now() };
         eventos.push({ tipo: 'alerta', k: S.chat.alerta.tipo }); this.guardar(); this.alEmitir(this.estado, eventos); this.alEventos(eventos); return;
       }
+      // Comunidad del chat: sorteo, apuesta, «Último en pie» y meta (lo calcula el servidor; aquí solo se guarda para pintarlo)
+      case 'comunidad': {
+        if (!['sorteo', 'apuesta', 'superv', 'meta'].includes(acc.parte)) break;
+        S.chat[acc.parte] = acc.v && typeof acc.v === 'object' ? acc.v : null; if (acc.evento) eventos.push({ tipo: String(acc.evento) }); break;
+      }
       // Votos de fuera (encuesta nativa de Twitch) que se suman a la votación de PlatóLive
       case 'votosExternos': {
         const V = S.votacion; if (!Array.isArray(acc.votos) || Number(acc.id) !== V.id) break;

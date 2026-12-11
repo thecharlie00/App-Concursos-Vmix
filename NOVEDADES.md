@@ -1,5 +1,20 @@
 # Novedades
 
+## 3.8.0 (diciembre 2026) — comunidad del chat
+Lo que dan por separado los bots y las extensiones de Twitch (Mix It Up, StreamElements, Crowd Control, Marbles, Jackbox, Streamlabs), dentro del concurso y en Twitch, YouTube y Kick a la vez.
+- **Chat de Kick:** se lee igual que el de Twitch (gratis). Vota, adivina y juega. Se pueden tener Twitch, YouTube y Kick conectados al mismo tiempo.
+- **Monedas del canal:** se ganan por escribir (una vez por minuto), votar, acertar, suscribirse, mandar bits o seguir el canal. Tú eliges cuántas y cómo se llaman. Se exportan en CSV.
+- **Comandos:** !monedas, !top, !tienda, !participar, !apostar y !jugar, más los comandos propios con respuesta. Los moderadores pueden dar o quitar monedas con !dar. Si la cuenta de Twitch está conectada, PlatóLive contesta en el chat. Las respuestas siempre se ven en el panel del chat del Directo.
+- **Tienda:** el chat gasta monedas en cosas que pasan en el plató (aplausos, un golpe de efecto, parar el crono, un comodín… cualquier atajo). Cada producto tiene su espera entre canjes y sale como aviso en pantalla.
+- **Sorteos:** con entrada gratis o de pago en monedas, y solo para suscriptores si quieres. El ganador sale en una ruleta a pantalla completa y no se repite al sacar otro.
+- **Apuestas con monedas:** como las predicciones de Twitch, pero sirven sin ser afiliado y en YouTube y Kick. El bote se reparte entre los que aciertan en proporción a lo que apostaron. Si nadie acierta, se devuelve todo.
+- **«Último en pie»:** con «Preguntas con opciones», el chat se apunta con !jugar y responde A, B, C o D. Al revelar la respuesta queda fuera quien falla o no contesta; si fallan todos, siguen todos. En pantalla se ve cuántos quedan y, al final, el ganador.
+- **Metas con barra:** de suscripciones, bits, seguidores, raids o a mano. Suben solas con los eventos de Twitch y lo celebran al llegar.
+- **Mensajes programados** en el chat de Twitch, solo si el chat se ha movido desde el anterior.
+- Cuando alguien acierta desde el chat, PlatóLive lo anuncia también en el chat.
+- Atajos nuevos: `sorteo/abrir|cerrar|sacar|ocultar`, `apuestachat/abrir|cerrar|resolver/<n>|cancelar|ocultar`, `ultimo/inscripcion|empezar|terminar|ocultar` y `meta/on|off|sumar/<n>`.
+- Al conectar la cuenta de Twitch se piden dos permisos más (escribir en el chat y ver seguidores). Si ya la tenías conectada, vuelve a conectarla.
+
 ## 3.7.0 (diciembre 2026) — para streamers de Twitch
 - **El chat adivina:** en 17 concursos de respuesta escrita (pistas, rosco, ahorcado, panel de letras, zoom, silueta, logo, voz, intro, sonido, Top 10, 100 personas dijeron, cadena, palabra que falta, mímica, revelado y caras mezcladas) el público escribe la respuesta en el chat. El primero que acierta resuelve la prueba y sale su nombre en un cartel con confeti. Se perdonan mayúsculas, tildes, artículos y, si quieres, una errata en respuestas largas. Los concursantes del plató no reciben esos puntos.
 - **Ranking del chat:** quien acierta suma puntos en un ranking que dura toda la temporada. Se enseña a pantalla completa con un botón en el Directo o con `/atajo/rankingchat` desde Stream Deck. Se puede exportar en CSV y empezar una temporada nueva.

@@ -11,7 +11,7 @@ const WebSocket = require('ws');
 const API = process.env.PLATOLIVE_TWITCH_API || 'https://api.twitch.tv/helix';
 const ID = process.env.PLATOLIVE_TWITCH_ID || 'https://id.twitch.tv/oauth2';
 const EVENTSUB = process.env.PLATOLIVE_TWITCH_EVENTSUB || 'wss://eventsub.wss.twitch.tv/ws';
-const SCOPES = ['channel:manage:polls', 'channel:manage:predictions', 'channel:read:redemptions', 'bits:read', 'channel:read:subscriptions'];
+const SCOPES = ['channel:manage:polls', 'channel:manage:predictions', 'channel:read:redemptions', 'bits:read', 'channel:read:subscriptions', 'moderator:read:followers', 'user:write:chat'];
 
 function crearTwitch({ alEvento, alEstado, leer, guardar }) {
   let ws = null, sesion = null, reintento = null, estado = { conectado: false, login: '', error: '', eventos: false };
@@ -66,16 +66,18 @@ function crearTwitch({ alEvento, alEstado, leer, guardar }) {
   }
   async function suscribir() {
     const c = cfg(), b = { broadcaster_user_id: c.userId };
-    const tipos = [['channel.channel_points_custom_reward_redemption.add', '1', b], ['channel.cheer', '1', b], ['channel.subscribe', '1', b], ['channel.subscription.gift', '1', b], ['channel.raid', '1', { to_broadcaster_user_id: c.userId }]];
+    const tipos = [['channel.channel_points_custom_reward_redemption.add', '1', b], ['channel.cheer', '1', b], ['channel.subscribe', '1', b], ['channel.subscription.gift', '1', b], ['channel.raid', '1', { to_broadcaster_user_id: c.userId }], ['channel.follow', '2', { broadcaster_user_id: c.userId, moderator_user_id: c.userId }]];
     for (const [type, version, condition] of tipos) await api('POST', '/eventsub/subscriptions', { type, version, condition, transport: { method: 'websocket', session_id: sesion } }).catch(() => { });
   }
   function traducir(tipo, e) {
     const quien = e.user_name || e.user_login || e.from_broadcaster_user_name || '';
-    if (tipo === 'channel.channel_points_custom_reward_redemption.add') alEvento({ tipo: 'recompensa', quien, recompensa: (e.reward || {}).title || '', texto: e.user_input || '' });
-    else if (tipo === 'channel.cheer') alEvento({ tipo: 'bits', quien: e.is_anonymous ? 'Anónimo' : quien, cantidad: e.bits || 0, texto: e.message || '' });
-    else if (tipo === 'channel.subscribe') { if (!e.is_gift) alEvento({ tipo: 'sub', quien, nivel: e.tier }); }
-    else if (tipo === 'channel.subscription.gift') alEvento({ tipo: 'regalo', quien: e.is_anonymous ? 'Anónimo' : quien, cantidad: e.total || 1 });
+    const login = e.user_login || '';
+    if (tipo === 'channel.channel_points_custom_reward_redemption.add') alEvento({ tipo: 'recompensa', quien, login, recompensa: (e.reward || {}).title || '', texto: e.user_input || '' });
+    else if (tipo === 'channel.cheer') alEvento({ tipo: 'bits', login: e.is_anonymous ? '' : login, quien: e.is_anonymous ? 'Anónimo' : quien, cantidad: e.bits || 0, texto: e.message || '' });
+    else if (tipo === 'channel.subscribe') { if (!e.is_gift) alEvento({ tipo: 'sub', login, quien, nivel: e.tier }); }
+    else if (tipo === 'channel.subscription.gift') alEvento({ tipo: 'regalo', login: e.is_anonymous ? '' : login, quien: e.is_anonymous ? 'Anónimo' : quien, cantidad: e.total || 1 });
     else if (tipo === 'channel.raid') alEvento({ tipo: 'raid', quien, cantidad: e.viewers || 0 });
+    else if (tipo === 'channel.follow') alEvento({ tipo: 'seguidor', login, quien });
   }
   /* ---- Encuestas ---- */
   const corto = (t, n) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -96,6 +98,14 @@ function crearTwitch({ alEvento, alEstado, leer, guardar }) {
     const c = cfg(), body = { broadcaster_id: c.userId, id, status }; if (status === 'RESOLVED') body.winning_outcome_id = ganador;
     const r = await api('PATCH', '/predictions', body); return (r.data || [])[0] || null;
   }
-  return { urlConectar, guardarToken, conectar, desconectar, crearEncuesta, terminarEncuesta, crearPrediccion, cambiarPrediccion, estado: () => estado, SCOPES };
+  /* ---- Mensajes en el chat con la cuenta del streamer (respuestas a comandos y mensajes programados) ---- */
+  let cola = Promise.resolve();
+  function enviarChat(texto) {
+    const c = cfg(); if (!estado.conectado || !c.userId) return Promise.resolve(false);
+    // en cola y con un segundo entre mensajes, para no pasar del límite de Twitch
+    const p = cola.then(() => api('POST', '/chat/messages', { broadcaster_id: c.userId, sender_id: c.userId, message: corto(texto, 480) })).then(() => new Promise(r => setTimeout(() => r(true), 1000)));
+    cola = p.catch(() => { }); return p;
+  }
+  return { enviarChat, urlConectar, guardarToken, conectar, desconectar, crearEncuesta, terminarEncuesta, crearPrediccion, cambiarPrediccion, estado: () => estado, SCOPES };
 }
 module.exports = { crearTwitch, SCOPES };
