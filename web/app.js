@@ -289,7 +289,9 @@
       { k: 'diseno', label: 'Diseño al cargar', tipo: 'select', opciones: [['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida (invitado · concurso · presentadores)']], def: 'completo' },
       { k: 'mostrarMarcador', label: 'Marcador visible al empezar', tipo: 'bool' }, { k: 'mostrarCrono', label: 'Cronómetro visible al empezar', tipo: 'bool' },
       { k: 'comodines', label: 'Comodines de cada jugador (separados por comas; «50:50» y «Público» funcionan solos en Preguntas)', tipo: 'texto' },
-      { k: 'turnoAlPulsar', label: 'Dar el turno a quien pulsa primero', tipo: 'bool', def: true }
+      { k: 'turnoAlPulsar', label: 'Dar el turno a quien pulsa primero', tipo: 'bool', def: true },
+      { k: 'tiempoRespuesta', label: 'Pulsadores: segundos para responder tras pulsar (0 = sin límite; sale una cuenta atrás)', tipo: 'numero', def: 0 },
+      { k: 'penalAdelanto', label: 'Pulsadores: segundos de castigo a quien pulsa antes de que se armen (0 = sin castigo)', tipo: 'numero', def: 0 }
     ], pl.escena, cambio));
     const fv = $('#fVen');
     [['invitado', 'Ventana izquierda'], ['presentadores', 'Ventana derecha']].forEach(([k, t]) => {
@@ -864,9 +866,27 @@
     revelado: [['Espacio', 'Descubrir una parte'], ['Intro', 'Resolver'], ['← / →', 'Imagen anterior / siguiente']],
     tablero: [['Intro', 'Mostrar respuesta / volver al tablero']],
     respuestas: [['1 … 8', 'Destapar esa respuesta'], ['X', 'Fallo (sale la X grande)'], ['Intro', 'Mostrar la pregunta']],
-    rosco: [['Intro', 'Acierto'], ['F o Supr', 'Fallo'], ['P', 'Pasapalabra'], ['Espacio', 'Empezar o seguir el tiempo']]
+    rosco: [['Intro', 'Acierto'], ['F o Supr', 'Fallo'], ['P', 'Pasapalabra'], ['Espacio', 'Empezar o seguir el tiempo']],
+    ordena: [['A … H', 'Colocar la tarjeta con esa letra'], ['Retroceso', 'Quitar la última'], ['Intro', 'Comprobar'], ['S', 'Enseñar la solución']],
+    escalera: [['A … D', 'Elegir respuesta'], ['Intro', 'Mostrar / revelar / subir'], ['5', 'Comodín 50 %'], ['P', 'Comodín del público'], ['L', 'Comodín de la llamada']],
+    ahorcado: [['A … Z, Ñ', 'Pedir esa letra'], ['Intro', 'Resuelve']],
+    duelo: [['Espacio', 'Empezar / pausa'], ['Intro', 'Acierto (cambia el reloj)'], ['P', 'Pasa']]
   };
   const tablaAtajos = mods => '<table class="t">' + mods.flatMap(k => (ATAJOS[k] || []).map(([t, d]) => `<tr><td style="width:160px"><kbd>${esc(t)}</kbd></td><td>${esc(d)}</td><td class="ayuda">${k === 'comunes' || k === 'interfaz' ? 'Siempre' : esc((MODS[k] || {}).nombre || '')}</td></tr>`)).join('') + '</table>';
+  // Resultados: lo que ha pasado en el directo, los puntos de cada concurso y exportar (CSV para Excel, informe imprimible en PDF)
+  PAGINAS.resultados = async m => {
+    m.innerHTML = '<h1>Resultados</h1><p class="sub">Cargando…</p>';
+    const r = await api('/api/registro?n=600'), res = Object.entries(r.resultados || {}).sort((a, b) => b[1].t - a[1].t), ev = (r.eventos || []).slice().reverse();
+    const hora = t => new Date(t).toLocaleTimeString('es-ES', { hour12: false }), filtro = PAGINAS.resultados.f || '';
+    m.innerHTML = `<h1>Resultados</h1><p class="sub">Todo lo que pasa en el directo queda apuntado: aciertos, fallos, puntos, pulsadores, comodines… Sirve para repasar el programa, resolver dudas («¿quién pulsó antes?») y mandar los resultados.</p>
+      <div class="botonera" style="margin-bottom:14px"><a class="btn rosa" href="/informe" target="_blank">${I('lista')} Informe para imprimir o PDF</a><a class="btn" href="/api/exportar/resultados.csv">Resultados (CSV para Excel)</a><a class="btn" href="/api/exportar/registro.csv">Todo el registro (CSV)</a>${INFO.local ? '<button id="reBorrar">Vaciar el registro</button>' : ''}</div>
+      <div class="dgrid"><div><div class="tarj"><h2 style="margin-top:0">Puntos de cada concurso</h2>${res.length ? res.map(([, x]) => `<div style="margin-bottom:10px"><b>${esc(x.episodio)}</b> <span class="ayuda">· ${hora(x.t)}</span>${x.jugadores.slice().sort((a, b) => b.puntos - a.puntos).map((j, k) => `<div class="fila"><span class="ayuda" style="width:18px">${k + 1}</span><span style="width:10px;height:10px;border-radius:50%;background:${esc(j.color || '#888')}"></span><span class="crece">${esc(j.nombre)}</span><b>${esc(String(j.puntos))}</b></div>`).join('')}</div>`).join('') : '<p class="ayuda">Todavía no se ha jugado ningún concurso.</p>'}</div></div>
+      <div><div class="tarj"><h2 style="margin-top:0">Lo que pasó <span class="ayuda" style="font-weight:400">(${r.total || 0})</span></h2><input id="reF" placeholder="Filtrar por jugador, concurso o evento…" value="${esc(filtro)}" style="width:100%;margin-bottom:8px">
+        <table class="t" id="reT">${ev.map(x => `<tr data-q="${esc((x.episodio + ' ' + x.que + ' ' + x.jugador).toLowerCase())}" style="${x.ensayo ? 'opacity:.5' : ''}"><td class="ayuda" style="width:70px">${hora(x.t)}</td><td>${esc(x.que)}${x.ensayo ? ' <span class="tag">ensayo</span>' : ''}<div class="ayuda">${esc(x.episodio)}</div></td><td>${esc(x.jugador || '')}</td><td style="text-align:right">${x.delta !== undefined && x.delta !== null ? `<b style="color:${x.delta > 0 ? 'var(--ok)' : 'var(--pgm)'}">${x.delta > 0 ? '+' : ''}${esc(String(x.delta))}</b>` : ''}</td></tr>`).join('') || '<tr><td class="ayuda">Nada todavía.</td></tr>'}</table></div></div></div>`;
+    const filtrar = () => { const q = $('#reF', m).value.trim().toLowerCase(); PAGINAS.resultados.f = q; $$('#reT tr[data-q]', m).forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); };
+    $('#reF', m).oninput = filtrar; filtrar();
+    if ($('#reBorrar', m)) $('#reBorrar', m).onclick = async () => { if (!confirm('¿Vaciar el registro y los resultados guardados? No se puede deshacer (exporta antes si los quieres).')) return; await api('/api/registro', { method: 'DELETE' }); ir('resultados'); };
+  };
   PAGINAS.ayuda = m => {
     m.innerHTML = `<h1>Ayuda</h1><p class="sub">PlatóLive ${esc(INFO.version || '')}. Guía rápida; el manual completo en PDF va junto al programa.</p>
       <div class="col2"><div>
@@ -909,7 +929,8 @@
   // Teclas de cada acción, para enseñarlas en el propio botón (como en los mezcladores)
   const TECLAS_MOD = { masomenos: { mas: '↑', menos: '↓', revelar: 'Intro', siguiente: '→' }, revelado: { descubrir: 'Espacio', resolver: 'Intro', siguiente: '→', anterior: '←' },
     respuestas: { fallo: 'X', mostrarPregunta: 'Intro' }, rosco: { acierto: 'Intro', fallo: 'F', pasa: 'P', empezar: 'Espacio' },
-    pistas: { pista: 'Espacio', acierto: 'Intro', fallo: 'F', siguiente: '→', anterior: '←' }, vf: { verdadero: 'V', falso: 'F', pasar: 'P' }, cifra: { revelar: 'Intro', siguiente: '→' }, parejas: { tapar: 'Espacio' } };
+    pistas: { pista: 'Espacio', acierto: 'Intro', fallo: 'F', siguiente: '→', anterior: '←' }, vf: { verdadero: 'V', falso: 'F', pasar: 'P' }, cifra: { revelar: 'Intro', siguiente: '→' }, parejas: { tapar: 'Espacio' },
+    ordena: { quitar: '⌫', comprobar: 'Intro', solucion: 'S' }, escalera: { c50: '5', publico: 'P', llamada: 'L' }, ahorcado: { resolver: 'Intro' }, duelo: { acierto: 'Intro', pasar: 'P' } };
   function controlesModulo(cont, st, enviar, compacto) {
     const ctx = st.ctx, e = st.estado;
     if (!ctx || !ctx.plantilla || !e) { cont.innerHTML = '<p class="ayuda">Sin partida.</p>'; return; }
@@ -975,6 +996,33 @@
       html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">${m.fin ? 'TERMINADA' : `${m.idx + 1} de ${items.length}`} · ${ok} aciertos · ${mal} fallos · respuesta: <b>${it.correcta === 'f' ? 'FALSO' : 'VERDADERO'}</b></div><b>${esc(it.afirmacion || '')}</b></div>
         <div class="botonera">${items.map((x, i) => `<button class="peq ${i === m.idx && !m.fin ? 'on' : ''}" style="min-width:34px;${m.res[i] === 1 ? 'background:var(--ok);border-color:var(--ok)' : m.res[i] === 2 ? 'background:var(--mal);border-color:var(--mal)' : ''}" data-it="ir" data-i="${i}" title="${esc(x.afirmacion || '')}">${i + 1}</button>`).join('')}</div>`;
       if (!compacto) html += '<p class="atajos">Atajos: <kbd>V</kbd> verdadero · <kbd>F</kbd> falso · <kbd>P</kbd> pasa. Pulsa un número para volver a esa afirmación.</p>';
+    } else if (mod === 'ordena') {
+      const R = [], pos = {}; items.forEach((it, i) => { const g = String(it.ronda || '').trim(); if (!(g in pos)) { pos[g] = R.length; R.push([]); } if (R[pos[g]].length < 8) R[pos[g]].push(i); });
+      const g = R[m.r] || [];
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">${R.length > 1 ? `Ronda ${m.r + 1} de ${R.length} · ` : ''}${m.fase === 'ordenando' ? `colocadas ${m.prop.length} de ${g.length}` : m.fase === 'comprobado' ? `comprobado: ${m.res.filter(x => x === 1).length} de ${g.length} bien` : 'solución en pantalla'}</div>
+        <div class="ayuda" style="margin-top:4px">Orden correcto: ${g.map((i, p) => `<b>${p + 1}.</b> ${esc(items[i].texto || '')} <span style="opacity:.7">(${esc(items[i].dato || '')})</span>`).join(' · ')}</div></div>
+        <div class="ayuda" style="margin-bottom:4px">Pulsa las tarjetas en el orden que diga el concursante (otra vez para quitarla):</div>
+        <div class="opcs">${(m.baraja[m.r] || []).map((i, k) => { const p = m.prop.indexOf(i); return `<button data-it="colocar" data-i="${i}" class="${p >= 0 ? 'on' : ''}" ${m.fase !== 'ordenando' ? 'disabled' : ''}><b>${p >= 0 ? p + 1 : String.fromCharCode(65 + k)}</b> ${esc(items[i].texto || '')}</button>`; }).join('')}</div>`;
+      if (!compacto) html += '<p class="atajos">Atajos: <kbd>A</kbd>…<kbd>H</kbd> colocar la tarjeta con esa letra · <kbd>Retroceso</kbd> quitar la última · <kbd>Intro</kbd> comprobar · <kbd>S</kbd> solución</p>';
+    } else if (mod === 'escalera') {
+      const r = ctx.reglas, P = String(r.premios || '').split(/[,;\n]/).map(x => Number(String(x).replace(/[^\d.-]/g, ''))).filter(x => isFinite(x) && String(x) !== ''), n = Math.min(items.length, P.length || items.length), q = items[m.nivel] || {};
+      const fmt = v => (r.prefijo || '') + Number(v || 0).toLocaleString('es-ES') + (r.sufijo || '');
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">Escalón ${m.nivel + 1} de ${n} · por ${esc(fmt(P[m.nivel]))}${m.fin ? ` · <b>${m.fin === 'gana' ? 'ESCALERA COMPLETA' : m.fin === 'planta' ? 'SE HA PLANTADO' : 'HA FALLADO'}: ${esc(fmt(m.ganado))}</b> <button class="peq" data-acc2="deshacerFin">volver atrás</button>` : ''}</div><b>${esc(q.pregunta || '')}</b></div>
+        <div class="opcs">${['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim()).map(k => `<button data-elegir="${k}" class="${k === q.correcta ? 'ok' : ''} ${m.elegida === k ? 'on' : ''}" ${m.quitadas.includes(k) || !['pregunta', 'elegida'].includes(m.fase) || m.fin ? 'disabled' : ''}><b>${k.toUpperCase()}</b> ${esc(q[k])}${k === q.correcta ? ' ✓' : ''}</button>`).join('')}</div>
+        <p class="ayuda">En verde la correcta (solo la ve realización). Comodines usados: ${m.usados.length ? m.usados.map(k => `${{ c50: '50 %', publico: 'público', llamada: 'llamada' }[k]} <button class="peq" data-devc="${k}" title="Devolver el comodín">↺</button>`).join(' ') : 'ninguno'}</p>`;
+      if (!compacto) html += `<div class="botonera">${Array.from({ length: n }, (_, i) => `<button class="peq ${i === m.nivel ? 'on' : ''}" data-it="ir" data-i="${i}" title="${esc((items[i] || {}).pregunta || '')}">${i + 1}</button>`).join('')}</div><p class="atajos">Atajos: <kbd>A</kbd>…<kbd>D</kbd> elegir · <kbd>Intro</kbd> mostrar / revelar / subir · <kbd>5</kbd> 50 % · <kbd>P</kbd> público · <kbd>L</kbd> llamada</p>`;
+    } else if (mod === 'ahorcado') {
+      const it = items[m.idx] || {}, norm = ch => ch.toUpperCase().replace('Ñ', '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace('\u0001', 'Ñ');
+      const en = new Set([...(it.palabra || '')].map(norm)), max = Math.max(1, Math.min(12, Number(ctx.reglas.fallos) || 7));
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px"><div class="ayuda">Palabra ${m.idx + 1} de ${items.length}${it.categoria ? ' · ' + esc(it.categoria) : ''} · fallos ${m.fallos} de ${max}${m.fallos ? ' <button class="peq" data-acc2="quitarFallo">quitar un fallo</button>' : ''}${m.fase !== 'jugando' ? ` · <b>${m.fase === 'resuelto' ? 'RESUELTA' : 'PERDIDA'}</b>` : ''}</div><b style="letter-spacing:2px">${esc(it.palabra || '')}</b></div>
+        <div class="teclado">${'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('').map(l => `<button data-l="${l}" class="${m.usadas.includes(l) ? (en.has(l) ? 'si' : 'no') : ''}" ${m.usadas.includes(l) || m.fase !== 'jugando' ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
+      if (!compacto) html += '<p class="atajos">Atajo: pulsa la letra en el teclado del ordenador · <kbd>Intro</kbd> resuelve.</p>';
+    } else if (mod === 'duelo') {
+      const it = items[m.idx] || {}, js = ctx.episodio.jugadores || [], nom = k => esc((js[m.js[k]] || {}).nombre || '?');
+      html += `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">${m.perdedor >= 0 ? `<b>GANA ${nom(1 - m.perdedor)}</b>` : m.corriendo ? `Responde <b>${nom(m.turno)}</b>` : m.empezado ? 'En pausa' : `Empieza <b>${nom(m.turno)}</b>`} · pregunta ${m.idx + 1} de ${items.length}</div><b>${esc(it.pregunta || '')}</b><div style="color:var(--ok);margin-top:4px">Respuesta: <b>${esc(it.respuesta || '')}</b></div></div>`;
+      if (!m.empezado && js.length > 2) html += `<div class="fila" style="margin-bottom:8px"><span class="ayuda">Se enfrentan:</span>${[0, 1].map(k => `<select data-dupar="${k}">${js.map((j, i) => `<option value="${i}" ${m.js[k] === i ? 'selected' : ''}>${esc(j.nombre || '')}</option>`).join('')}</select>`).join('<span>contra</span>')}</div>`;
+      if (!m.corriendo) html += `<div class="fila" style="margin-bottom:8px"><span class="ayuda">Corregir tiempos:</span>${[0, 1].map(k => `${nom(k)} <input data-duseg="${k}" type="number" min="0" step="0.5" value="${m.t[k]}" style="width:80px">`).join(' ')}</div>`;
+      if (!compacto) html += '<p class="atajos">Atajos: <kbd>Espacio</kbd> empezar / pausa · <kbd>Intro</kbd> acierto · <kbd>P</kbd> pasa</p>';
     } else if (mod === 'parejas') {
       const n = Math.min(12, items.length), cols = 2 * n <= 16 ? 4 : 2 * n <= 20 ? 5 : 6, cara = k => { const x = items[Math.floor(k / 2)] || {}; return k % 2 ? (String(x.b || '').trim() || x.a) : x.a; };
       html += `<div class="ayuda" style="margin-bottom:6px">${m.hechas.length} de ${n} parejas · ${m.intentos} intentos${m.fin ? ' · COMPLETADO' : ''}. Pulsa una carta para levantarla (tú ves lo que hay debajo).</div>
@@ -990,6 +1038,9 @@
     $$('[data-l]', cont).forEach(b => b.onclick = () => accion('letra', { l: b.dataset.l }));
     $$('[data-acc2]', cont).forEach(b => b.onclick = () => accion(b.dataset.acc2));
     $$('[data-dev]', cont).forEach(b => b.onclick = () => accion('devolver', { i: Number(b.dataset.dev) }));
+    $$('[data-devc]', cont).forEach(b => b.onclick = () => accion('devolverComodin', { k: b.dataset.devc }));
+    $$('[data-dupar]', cont).forEach(sl => sl.onchange = () => { const v = $$('[data-dupar]', cont).map(x => Number(x.value)); accion('pareja', { a: v[0], b: v[1] }); });
+    $$('[data-duseg]', cont).forEach(i => i.onchange = () => accion('segundos', { k: Number(i.dataset.duseg), v: Number(i.value) }));
     const fijar = k => { const i = $(`[data-cifj="${k}"]`, cont); if (i && i.value.trim() !== '') { accion('apuesta', { j: k, v: i.value }); i.blur(); } };
     $$('[data-cifok]', cont).forEach(b => b.onclick = () => fijar(Number(b.dataset.cifok)));
     $$('[data-cifj]', cont).forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); fijar(Number(i.dataset.cifj)); const sig = $(`[data-cifj="${Number(i.dataset.cifj) + 1}"]`, cont); if (sig) sig.focus(); } });
@@ -1005,6 +1056,7 @@
     { k: 'mon', t: 'Salida', col: 1, html: '<div class="tarj"><h2>Salida</h2><div class="monitor"><span class="rot">SALIDA</span><div class="prev"><iframe src="/salida/principal?preview=1&mute=1"></iframe></div></div><p class="ayuda" style="margin:6px 0 0">Copia de la salida (sin sonido). Lo que se ve aquí es lo que sale en vMix.</p></div>' },
     { k: 'com', t: 'Escena, marcador y cronómetro', col: 1, html: '<div class="tarj" id="dCom"></div>' },
     { k: 'gra', t: 'Clasificación y piezas', col: 1, html: '<div class="tarj" id="dGra"></div>' },
+    { k: 'son', t: 'Música y efectos', col: 1, html: '<div class="tarj" id="dSon"></div>' },
     { k: 'chk', t: 'Comprobaciones', col: 1, html: '<div class="tarj"><h2>Comprobaciones</h2><ul class="check ayuda" id="dChk"></ul></div>' }
   ];
   PAGINAS.directo = m => {
@@ -1044,7 +1096,7 @@
     if (!e || !ctx || !ctx.plantilla) { if ($('#dMod')) $('#dMod').innerHTML = '<p class="ayuda">Elige un episodio arriba y pulsa <b>Cargar</b>. Si el programa se cerró a mitad, al cargar se recupera donde estaba.</p>'; if ($('#dCom')) $('#dCom').innerHTML = ''; pintaChecks(); return; }
     if ($('#dModT')) $('#dModT').textContent = (MODS[ctx.plantilla.modulo] || {}).nombre || 'Concurso';
     if ($('#dMod') && !escribiendoEn($('#dMod'))) controlesModulo($('#dMod'), LIVE, enviarVivo, false);
-    pintaPulsadores(); pintaVotacion(); pintaChat(); pintaGrafismo();
+    pintaPulsadores(); pintaVotacion(); pintaChat(); pintaGrafismo(); pintaSonido();
     if (!$('#dCom') || escribiendoEn($('#dCom'))) { pintaChecks(); return; }
     const js = ctx.episodio.jugadores || [], r = e.rotulos, coms = String((ctx.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
     $('#dCom').innerHTML = `<h2 style="margin-top:0">Escena</h2>
@@ -1096,6 +1148,8 @@
     c.innerHTML = `<h2 style="margin-top:0">Pulsadores ${est}</h2>
       <div class="botonera"><button class="rosa" id="puA">${I('rayo')} Armar</button><button id="puD" ${Pu.armado ? '' : 'disabled'}>Desarmar</button><button id="puR" ${Pu.ganador >= 0 ? '' : 'disabled'} title="Tras un fallo: vuelve a armar sin quien ha fallado">✗ Fallo: rearmar sin ${Pu.ganador >= 0 ? nom(Pu.ganador) : '…'}</button><button id="puZ">↺ Todos otra vez</button></div>
       ${Pu.excluidos && Pu.excluidos.length ? `<p class="ayuda">Fuera en esta pregunta: ${Pu.excluidos.map(nom).join(', ')}</p>` : ''}
+      ${Object.entries(Pu.bloqueo || {}).filter(([, t]) => t > LIVE_CON.ahora()).length ? `<p class="ayuda" style="color:var(--pgm)">Castigados por adelantarse: ${Object.entries(Pu.bloqueo).filter(([, t]) => t > LIVE_CON.ahora()).map(([j]) => nom(+j)).join(', ')}</p>` : ''}
+      ${Pu.limite > LIVE_CON.ahora() ? `<p class="ayuda">⏱ Responde ${nom(Pu.ganador)}: <b id="puLim"></b></p>` : ''}
       ${Pu.orden && Pu.orden.length ? `<ol style="margin:8px 0 0;padding-left:22px">${Pu.orden.map((o, k) => `<li><b>${nom(o.j)}</b> ${k === 0 ? '· primero' : o.tarde ? '· después de decidir' : `· +${(o.ms / 1000).toFixed(3)} s`}</li>`).join('')}</ol>` : ''}
       <div class="fila" style="margin-top:10px;gap:6px">${js.map((j, i) => { const n = con.filter(x => x.j === i).length, t = teclas[i]; return `<span class="tag" style="${n ? 'background:#12301f;color:#bff5d6' : ''}" title="${n ? 'Móvil conectado' : 'Sin móvil'}">${n ? I('movil') : '○'} ${esc(j.nombre)}${t ? ' · ' + esc(nombreTecla(t)) : ''}</span>`; }).join('')}</div>
       <div class="botonera" style="margin-top:8px"><button class="peq" id="puEnl">${I('movil')} Enlaces para móviles</button><button class="peq" id="puTec">${I('teclado')} Teclas y mandos USB</button></div>`;
@@ -1195,10 +1249,15 @@
     div.innerHTML = `<label class="fila" style="gap:8px"><input type="checkbox" id="prA" ${pr.activo ? 'checked' : ''}> <b>Mismos jugadores en todo el programa</b></label>
       <p class="ayuda">Los concursantes pasan de un concurso al siguiente con sus puntos, y tras cada uno pueden seguir solo los mejores. Se usan estos jugadores en lugar de los de cada episodio.</p>
       ${pr.activo ? `<div id="prJ"></div><button class="peq" id="prJA">＋ Jugador</button>
+      <div class="fila" style="margin:10px 0"><label class="c">Tipo de torneo<select id="prT"><option value="liga">Liga: todos juegan y suman (se puede eliminar a los peores)</option><option value="eliminatorias">Eliminatorias: cuadro de partidos a dos</option></select></label></div>
+      ${pr.tipo === 'eliminatorias' ? `<p class="ayuda">Cada concurso de la escaleta es un partido: juegan los dos del cuadro y pasa quien tenga más puntos al darle a «Siguiente». Si hay empate no se cierra: repite o elige el ganador abajo. Si los jugadores no son potencia de 2 (4, 8…), los primeros pasan la primera ronda sin jugar. El cuadro y el podio salen en pantalla desde «Clasificación y piezas».</p>
+        ${info && info.cuadro ? `<div class="tarj" style="margin-top:10px;padding:10px"><b>Cuadro</b>${info.empate ? ' <span class="tag" style="background:var(--oro);color:#2a1300">EMPATE: elige ganador</span>' : ''}${info.campeon >= 0 ? ` · 🏆 <b>${esc(info.jugadores[info.campeon].nombre)}</b>` : ''}
+          ${info.cuadro.map((R, r) => `<div class="ayuda" style="margin-top:6px;font-weight:700">${r === info.cuadro.length - 1 ? 'Final' : r === info.cuadro.length - 2 ? 'Semifinales' : 'Ronda ' + (r + 1)}</div>${R.map((M, m) => M.a === -1 && M.b === -1 ? '' : `<div class="fila" style="margin:3px 0;${info.actual && info.actual.r === r && info.actual.m === m ? 'outline:2px solid var(--oro);border-radius:6px;padding:2px' : ''}">${[M.a, M.b].map(i => i >= 0 ? `<button class="peq ${M.g === i ? 'oro' : ''}" data-gan="${r}-${m}/${i}" title="Marcar como ganador">${esc(info.jugadores[i].nombre)}</button>` : `<span class="ayuda">${i === -1 ? 'pasa sin jugar' : 'por decidir'}</span>`).join(' <span class="ayuda">contra</span> ')}${M.g >= 0 && M.a >= 0 && M.b >= 0 ? ` <button class="peq" data-gan="${r}-${m}/nadie" title="Deshacer el resultado">↺</button>` : ''}</div>`).join('')}`).join('')}
+          <button class="peq" id="prR" style="margin-top:6px">↺ Empezar el torneo de nuevo</button></div>` : ''}` : `
       <div class="fila" style="margin:10px 0"><label class="c">Puntos al pasar de concurso<select id="prP"><option value="arrastrar">Se suman (se llevan)</option><option value="cero">Cada concurso empieza de cero</option></select></label></div>
       <p class="ayuda" style="margin-bottom:4px">Tras cada concurso, ¿cuántos siguen? (vacío = todos)</p>
-      ${es.map((id, i) => i < es.length - 1 ? `<div class="fila" style="margin-bottom:4px"><span class="crece">${i + 1}. ${esc(nom(id))}</span><label class="fila" style="gap:6px">pasan <input type="number" min="1" style="width:70px" data-pa="${id}" value="${pr.pasan[id] || ''}"></label></div>` : '').join('')}
-      ${info ? `<div class="tarj" style="margin-top:10px;padding:10px"><b>Clasificación del programa</b>${info.jugadores.map(j => `<div class="fila" style="${j.sigue ? '' : 'opacity:.45;text-decoration:line-through'}"><span style="width:12px;height:12px;border-radius:50%;background:${esc(j.color || '#888')}"></span><span class="crece">${esc(j.nombre)}</span><b>${j.puntos}</b></div>`).join('')}
+      ${es.map((id, i) => i < es.length - 1 ? `<div class="fila" style="margin-bottom:4px"><span class="crece">${i + 1}. ${esc(nom(id))}</span><label class="fila" style="gap:6px">pasan <input type="number" min="1" style="width:70px" data-pa="${id}" value="${pr.pasan[id] || ''}"></label></div>` : '').join('')}`}
+      ${info && info.tipo !== 'eliminatorias' ? `<div class="tarj" style="margin-top:10px;padding:10px"><b>Clasificación del programa</b>${info.jugadores.map(j => `<div class="fila" style="${j.sigue ? '' : 'opacity:.45;text-decoration:line-through'}"><span style="width:12px;height:12px;border-radius:50%;background:${esc(j.color || '#888')}"></span><span class="crece">${esc(j.nombre)}</span><b>${j.puntos}</b></div>`).join('')}
         <button class="peq" id="prR" style="margin-top:6px">↺ Empezar el programa de nuevo</button></div>` : ''}` : ''}`;
     ed.appendChild(div);
     $('#prA', div).onchange = e => { pr.activo = e.target.checked; if (pr.activo && !pr.jugadores.length) { const ep = P.episodios.find(x => x.id === es[0]); pr.jugadores = clone((ep && ep.jugadores) || []).slice(0, 8); if (!pr.jugadores.length) pr.jugadores = [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }]; } cambiado(); pintaEscaleta(); };
@@ -1210,10 +1269,13 @@
       $$('[data-px]', div).forEach(x => x.onclick = () => { pr.jugadores.splice(+x.dataset.px, 1); cambiado(); pintaJ(); }); };
     pintaJ();
     $('#prJA', div).onclick = () => { pr.jugadores.push({ nombre: 'Jugador ' + (pr.jugadores.length + 1), color: ['#ff3d63', '#3d6bff', '#2f9e5f', '#f5b82e'][pr.jugadores.length % 4] }); cambiado(); pintaJ(); };
-    $('#prP', div).value = pr.puntos || 'arrastrar'; $('#prP', div).onchange = e => { pr.puntos = e.target.value; cambiado(); };
+    $('#prT', div).value = pr.tipo || 'liga'; $('#prT', div).onchange = async e => { pr.tipo = e.target.value; cambiado(); await guardarYa(); pintaEscaleta(); };
+    $$('[data-gan]', div).forEach(b => b.onclick = async () => { const r = await api('/atajo/programa/ganador/' + b.dataset.gan); if (r.error) toast(r.error, true); else { LIVE.ctx.programa = r.programa; pintaEscaleta(); } });
+    if ($('#prP', div)) { $('#prP', div).value = pr.puntos || 'arrastrar'; $('#prP', div).onchange = e => { pr.puntos = e.target.value; cambiado(); }; }
     $$('[data-pa]', div).forEach(x => x.oninput = () => { const n = parseInt(x.value); if (n > 0) pr.pasan[x.dataset.pa] = n; else delete pr.pasan[x.dataset.pa]; cambiado(); });
     if ($('#prR', div)) $('#prR', div).onclick = async () => { if (!confirm('¿Empezar el programa de nuevo? Vuelven todos los jugadores con 0 puntos.')) return; await guardarYa(); await api('/atajo/programa/reiniciar'); toast('Programa reiniciado'); };
   }
+  setInterval(() => { const l = $('#puLim'), P0 = LIVE.estado && LIVE.estado.pulsador; if (l && P0) l.textContent = Math.max(0, Math.ceil((P0.limite - LIVE_CON.ahora()) / 1000)) + ' s'; }, 200);
   setInterval(() => { const t = $('#cCrT'), c = LIVE.estado && LIVE.estado.crono; if (t && c) { const s = c.corriendo ? Math.max(0, (c.finEn - LIVE_CON.ahora()) / 1000) : c.restante; t.textContent = Math.ceil(s) + ' s'; } }, 200);
   function pintaChecks() {
     const el = $('#dChk'); if (!el) return; const e = LIVE.estado;
@@ -1239,6 +1301,16 @@
     if (mod === 'vf') { if (k === 'V') A('verdadero'); else if (k === 'F') A('falso'); else if (k === 'P') A('pasar'); return; }
     if (mod === 'cifra') { if (ev.key === 'Enter') A('revelar'); else if (ev.key === 'ArrowRight') A('siguiente'); return; }
     if (mod === 'parejas') { if (ev.key === ' ') A('tapar'); return; }
+    if (mod === 'ordena') {
+      if (/^[A-H]$/.test(k)) { const bar = (m.baraja || [])[m.r] || [], i = bar[k.charCodeAt(0) - 65]; if (i !== undefined) A('colocar', { i }); return; }
+      if (ev.key === 'Backspace') A('quitar'); else if (ev.key === 'Enter') A('comprobar'); else if (k === 'S') A('solucion'); return;
+    }
+    if (mod === 'escalera') {
+      if (/^[A-D]$/.test(k)) A('elegir', { k: k.toLowerCase() }); else if (ev.key === '5') A('c50'); else if (k === 'P') A('publico'); else if (k === 'L') A('llamada');
+      else if (ev.key === 'Enter') A(m.fase === 'oculta' ? 'mostrar' : m.fase === 'elegida' ? 'revelar' : 'subir'); return;
+    }
+    if (mod === 'ahorcado') { if (ev.key === 'Enter') A('resolver'); else if (/^[A-ZÑ]$/.test(k)) A('letra', { l: k }); return; }
+    if (mod === 'duelo') { if (ev.key === ' ') A(m.corriendo ? 'pausar' : 'empezar'); else if (ev.key === 'Enter') A('acierto'); else if (k === 'P') A('pasar'); return; }
     if (mod === 'letras' && /^[A-ZÑ]$/.test(k)) { enviarVivo({ m: 'mod', a: 'letra', args: { l: k } }); ev.preventDefault(); }
     if (mod === 'paneles') {
       const items = LIVE.ctx.episodio.contenido.items || [], perm = m.perm || items.map((_, i) => i);
@@ -1477,11 +1549,39 @@
     const C = e.clasificacion || {}, pz = (ctx.plantilla.escena || {}).piezas || [], js = ctx.episodio.jugadores || [];
     c.innerHTML = `<h2 style="margin-top:0">Clasificación ${C.visible ? '<span class="tag vivo">EN PANTALLA</span>' : ''}</h2>
       ${js.length ? `<div class="botonera"><button class="${C.visible && C.modo !== 'programa' ? 'on oro' : 'oro'}" id="gClR">${I('estrella')} ${C.visible && C.modo !== 'programa' ? 'Quitar clasificación' : 'Clasificación de la ronda'}</button>${ctx.programa ? `<button class="${C.visible && C.modo === 'programa' ? 'on' : ''}" id="gClP">${C.visible && C.modo === 'programa' ? 'Quitar' : 'Del programa entero'}</button>` : ''}</div><p class="ayuda">Entra de último a primero, a pantalla completa. Si cambian los puntos con ella en pantalla, las filas se recolocan solas.</p>` : '<p class="ayuda">Este concurso no tiene jugadores.</p>'}
+      <h2>Torneo</h2><div class="botonera">${ctx.programa && ctx.programa.tipo === 'eliminatorias' ? `<button class="${(e.torneo || {}).cuadro ? 'on oro' : ''}" id="gCu">🏆 ${(e.torneo || {}).cuadro ? 'Quitar cuadro' : 'Cuadro del torneo'}</button>` : ''}${js.length || ctx.programa ? `<button class="${(e.torneo || {}).podio ? 'on oro' : ''}" id="gPo">🥇 ${(e.torneo || {}).podio ? 'Quitar podio' : 'Podio'}</button>` : ''}</div>
+      <p class="ayuda">${ctx.programa && ctx.programa.tipo === 'eliminatorias' ? 'El cuadro se actualiza solo al pasar de partido. El podio: campeón, finalista y un semifinalista.' : 'El podio enseña a los tres primeros (del programa entero si está activado).'}</p>
       <h2>Piezas propias</h2>${pz.length ? `<div class="botonera">${pz.map(x => `<button data-pz="${esc(x.id)}" class="${piezaVisible(x) ? 'on' : ''}">${I(piezaVisible(x) ? 'ojo' : 'ocultar')} ${esc(x.nombre || x.tipo)}</button>`).join('')}</div>` : `<p class="ayuda">Textos, logos, QR, reloj o el chat en pantalla: añádelos en <a href="#editor">Plantillas → Editor visual</a>.</p>`}
       ${ctx.licencia && !ctx.licencia.piezas && pz.some(x => x.tipo !== 'camara') ? '<p class="ayuda" style="color:var(--pgm)">Las piezas propias son de PlatóLive Pro: en la edición Gratis solo salen las cámaras.</p>' : ''}`;
     if ($('#gClR', c)) $('#gClR', c).onclick = () => enviarVivo({ m: 'clasificacion', v: !(C.visible && C.modo !== 'programa'), modo: 'ronda' });
     if ($('#gClP', c)) $('#gClP', c).onclick = () => enviarVivo({ m: 'clasificacion', v: !(C.visible && C.modo === 'programa'), modo: 'programa' });
     $$('[data-pz]', c).forEach(b => b.onclick = () => enviarVivo({ m: 'pieza', id: b.dataset.pz }));
+    if ($('#gCu', c)) $('#gCu', c).onclick = () => enviarVivo({ m: 'cuadro' }); if ($('#gPo', c)) $('#gPo', c).onclick = () => enviarVivo({ m: 'podio' });
+  }
+
+  // Música de fondo (original, generada) o un audio importado, volumen de la salida y botonera de efectos
+  const EFECTOS_BOTONERA = ['aplausos', 'fanfarria', 'redoble', 'ding', 'error', 'bocina', 'subida', 'whoosh', 'impacto', 'campanilla'];
+  function pintaSonido() {
+    const c = $('#dSon'), { estado: e } = LIVE; if (!c || !e) { if (c) c.innerHTML = ''; return; }
+    const A = e.audio || { musica: '', volMusica: .5, general: 1, mudo: false };
+    if (c.contains(document.activeElement) && document.activeElement.type === 'range') return; // no repintar mientras se arrastra
+    const recs = (P && P.recursos || []).filter(r => r.tipo === 'audio');
+    const pista = A.musica || '', nombre = pista.startsWith('synth:') ? (EC.LISTA_MUSICA[pista.slice(6)] || pista) : pista.startsWith('rec:') ? ((recs.find(r => 'rec:' + r.id === pista) || {}).nombre || 'Audio') : '';
+    c.innerHTML = `<h2 style="margin-top:0">Música y efectos ${pista ? `<span class="tag vivo">♪ ${esc(nombre)}</span>` : ''}${A.mudo ? ' <span class="tag" style="background:var(--pgm);color:#fff">SILENCIO</span>' : ''}</h2>
+      <div class="fila"><select id="soM" class="crece"><optgroup label="Músicas de PlatóLive (originales, sin derechos)">${Object.entries(EC.LISTA_MUSICA).map(([k, v]) => `<option value="synth:${k}" ${pista === 'synth:' + k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</optgroup>${recs.length ? `<optgroup label="Tus audios">${recs.map(r => `<option value="rec:${r.id}" ${pista === 'rec:' + r.id ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</optgroup>` : ''}</select>
+        <button class="rosa" id="soP">▶ Poner</button><button id="soS" ${pista ? '' : 'disabled'}>■ Fundido y parar</button></div>
+      <div class="fila" style="margin-top:8px"><label class="ayuda" style="width:90px">Música</label><input type="range" id="soV" min="0" max="1" step="0.05" value="${A.volMusica}" class="crece"><span class="ayuda" style="width:40px">${Math.round(A.volMusica * 100)}%</span></div>
+      <div class="fila"><label class="ayuda" style="width:90px">General</label><input type="range" id="soG" min="0" max="1.5" step="0.05" value="${A.general}" class="crece"><span class="ayuda" style="width:40px">${Math.round(A.general * 100)}%</span><button class="peq ${A.mudo ? 'on' : ''}" id="soX">${A.mudo ? '🔇 Activar sonido' : '🔇 Silenciar'}</button></div>
+      <h2>Efectos</h2><div class="botonera">${EFECTOS_BOTONERA.map(k => `<button class="peq" data-sfx="synth:${k}">${esc(EC.LISTA_SYNTH[k] || k)}</button>`).join('')}${recs.slice(0, 8).map(r => `<button class="peq" data-sfx="rec:${r.id}">♪ ${esc(r.nombre)}</button>`).join('')}</div>
+      <p class="ayuda">Suenan en la salida (vMix u OBS), no en este ordenador. Importa tus audios en la <a href="#biblioteca">Biblioteca</a>.</p>`;
+    $('#soP', c).onclick = () => enviarVivo({ m: 'audio', musica: $('#soM', c).value });
+    $('#soS', c).onclick = () => enviarVivo({ m: 'audio', musica: '' });
+    $('#soM', c).onchange = () => { if (pista) enviarVivo({ m: 'audio', musica: $('#soM', c).value }); };
+    $('#soV', c).oninput = ev => { ev.target.nextElementSibling.textContent = Math.round(ev.target.value * 100) + '%'; clearTimeout(pintaSonido.t); pintaSonido.t = setTimeout(() => enviarVivo({ m: 'audio', volMusica: Number(ev.target.value) }), 120); };
+    $('#soG', c).oninput = ev => { ev.target.nextElementSibling.textContent = Math.round(ev.target.value * 100) + '%'; clearTimeout(pintaSonido.t); pintaSonido.t = setTimeout(() => enviarVivo({ m: 'audio', general: Number(ev.target.value) }), 120); };
+    $('#soV', c).onchange = $('#soG', c).onchange = ev => ev.target.blur();
+    $('#soX', c).onclick = () => enviarVivo({ m: 'audio', mudo: !A.mudo });
+    $$('[data-sfx]', c).forEach(b => b.onclick = () => enviarVivo({ m: 'sfx', nombre: b.dataset.sfx }));
   }
 
   /* ---------------- arranque ---------------- */

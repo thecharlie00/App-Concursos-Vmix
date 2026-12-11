@@ -17,12 +17,14 @@
     $('#elegir').style.display = 'none'; $('#juego').style.display = 'flex';
     const yo = js[J], P = M.pulsador || {}, fuera = (P.excluidos || []).includes(J), b = $('#boton');
     document.body.style.setProperty('--c', yo.color || '#ff3d63'); b.style.setProperty('--c', yo.color || '#ff3d63');
-    const listo = P.armado && !fuera && P.ganador < 0;
+    const ahora = CON ? CON.ahora() : Date.now(), castigo = Math.max(0, (((P.bloqueo || {})[J]) || 0) - ahora), limite = P.ganador === J ? Math.max(0, (P.limite || 0) - ahora) : 0;
+    const listo = P.armado && !fuera && P.ganador < 0 && castigo <= 0;
     b.classList.toggle('apagado', !listo && P.ganador !== J); b.classList.toggle('listo', listo);
     let est = T('Espera…'), pie = esc(yo.nombre);
-    if (fuera && P.armado) est = T('Esta vez no puedes pulsar');
+    if (castigo > 0) est = `${T('Te has adelantado: espera')} ${Math.ceil(castigo / 1000)} s`;
+    else if (fuera && P.armado) est = T('Esta vez no puedes pulsar');
     else if (listo) est = T('¡Ya puedes pulsar!');
-    else if (P.ganador === J) { est = T('¡Has sido el primero!'); }
+    else if (P.ganador === J) { est = limite > 0 ? `${T('¡Responde!')} ${Math.ceil(limite / 1000)} s` : T('¡Has sido el primero!'); }
     else if (P.ganador >= 0) { const o = (P.orden || []).find(x => x.j === J); est = `${T('Ha pulsado antes')} ${esc((js[P.ganador] || {}).nombre || '')}`; if (o && o.ms) pie += ` · ${T('a')} ${(o.ms / 1000).toFixed(3)} s`; }
     if (M.desempate && M.desempate.activo) est = (M.desempate.jugadores.includes(J) ? T('¡Desempate! ') : '') + est;
     if (M.marcador && M.marcador.puntos) pie += ` · ${M.marcador.puntos[J] || 0} ${T('puntos')}`;
@@ -36,10 +38,18 @@
     const b = $('#boton'); b.classList.add('pulsado'); setTimeout(() => b.classList.remove('pulsado'), 140);
     try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
   }
-  let ganadorAntes = -1;
+  let ganadorAntes = -1, bloqueoAntes = 0;
+  const vibrar = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  setInterval(() => { const P = M && M.pulsador; if (P && ((P.bloqueo && Object.values(P.bloqueo).some(t => t > CON.ahora())) || P.limite > CON.ahora())) pintar(); }, 250);
   function conectar() {
     CON = EC.conectar(Object.assign({ rol: 'pulsador' }, J >= 0 ? { j: J } : {}, K ? { k: K } : {}), m => {
-      if (m.t === 'mini') { const g = m.pulsador ? m.pulsador.ganador : -1; if (g === J && J >= 0 && ganadorAntes !== J) { $('#boton').classList.add('gana'); setTimeout(() => $('#boton').classList.remove('gana'), 1600); snd.tocar('synth:zumbador'); } ganadorAntes = g; M = m; pintar(); }
+      if (m.t === 'mini') {
+        const g = m.pulsador ? m.pulsador.ganador : -1, bq = ((m.pulsador || {}).bloqueo || {})[J] || 0;
+        if (g === J && J >= 0 && ganadorAntes !== J) { $('#boton').classList.add('gana'); setTimeout(() => $('#boton').classList.remove('gana'), 1600); snd.tocar('synth:zumbador'); vibrar([90, 40, 180]); }
+        else if (g >= 0 && g !== J && ganadorAntes !== g && J >= 0) vibrar(40);
+        if (bq > bloqueoAntes && bq > CON.ahora()) { snd.tocar('synth:error'); vibrar(350); }
+        ganadorAntes = g; bloqueoAntes = bq; M = m; pintar();
+      }
       else if (m.t === 'aviso') { $('#estado').textContent = m.texto; $('#juego').style.display = 'flex'; }
     }, ok => { $('#con').textContent = ok ? '● ' + T('conectado') : '● ' + T('sin conexión'); $('#con').className = 'con' + (ok ? ' ok' : ''); });
     const b = $('#boton');

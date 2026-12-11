@@ -1,4 +1,4 @@
-PLATÓLIVE · versión 3.2 · Guía rápida
+PLATÓLIVE · versión 3.3 · Guía rápida
 (antes «Estudio de Concursos»)
 ===================================================
 
@@ -14,6 +14,14 @@ concursos de televisión y emitirlos en vMix, OBS o cualquier mezclador:
   · Foto que se revela (por casillas, pixelado o desenfoque)
   · Rosco de letras (como el de Pasapalabra)
   · Respuestas ocultas (100 personas dijeron)
+  · ¿Quién soy? (pistas), Acierta la cifra, Verdadero o falso, Parejas
+  · Ordena: tarjetas o fotos que se colocan en orden (nuevo en 3.3)
+  · Escalera de premios con comodines y escalones asegurados (nuevo en 3.3)
+  · Ahorcado (nuevo en 3.3)
+  · Duelo cara a cara con dos relojes (nuevo en 3.3)
+Además (3.3): música y efectos en la salida, torneo por eliminatorias con
+cuadro y podio, pulsadores con tiempo para responder y castigo al que se
+adelanta, y la página «Resultados» para exportar a Excel o PDF.
 
 ARRANCAR
 1. Doble clic en PlatoLive.exe (en Mac: PlatoLive).

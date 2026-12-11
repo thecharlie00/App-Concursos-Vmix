@@ -694,6 +694,266 @@ const MODULOS = {
       else if (a === 'barajar' || a === 'reiniciar') { const sem = (Number(s.semilla) || 2026) + 7919; return { estado: Object.assign(this.init(ctx.contenido, { semilla: sem })), eventos: [{ tipo: 'tapa' }] }; }
       return { estado: s, eventos: ev };
     }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Ordena: el concursante coloca fotos, fechas o hechos en orden; se comprueba posición a posición
+  ordena: {
+    nombre: 'Ordena (¿en qué orden pasó?)',
+    descripcion: 'Tarjetas barajadas (con foto o sin ella) que el concursante coloca en orden: cronológico, de mayor a menor… Se comprueba hueco a hueco y se enseña la solución.',
+    como: '¿En qué orden pasó? / Ordena la historia',
+    campos: [
+      { k: 'texto', label: 'Tarjeta', tipo: 'texto' },
+      { k: 'dato', label: 'Dato que sale al comprobar (fecha, cifra…)', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen (opcional)', tipo: 'imagen' },
+      { k: 'ronda', label: 'Ronda (opcional: agrupa tarjetas)', tipo: 'texto' }
+    ],
+    ayudaContenido: 'Escribe las tarjetas YA en el orden correcto: la primera fila es la primera. En pantalla salen barajadas. Con la columna «Ronda» puedes hacer varias rondas (máx. 8 tarjetas cada una).',
+    reglas: [
+      { k: 'enunciado', label: 'Enunciado', tipo: 'texto', def: 'Ordena de más antiguo a más reciente' },
+      { k: 'puntos', label: 'Puntos por tarjeta bien colocada (al jugador con turno)', tipo: 'numero', def: 10 },
+      { k: 'bonus', label: 'Puntos extra si todo está bien', tipo: 'numero', def: 20 },
+      { k: 'semilla', label: 'Semilla del barajado', tipo: 'numero', def: 2026 },
+      { k: 'textoPerfecto', label: 'Rótulo si está todo bien', tipo: 'texto', def: '¡Orden perfecto!' }
+    ],
+    eventos: { coloca: 'Se coloca una tarjeta', quita: 'Se quita una tarjeta', compruebaOk: 'Tarjeta bien colocada', compruebaMal: 'Tarjeta mal colocada', perfecto: 'Todo bien', solucion: 'Se enseña la solución', cambio: 'Cambio de ronda' },
+    sonidos: { coloca: 'synth:tic', quita: 'synth:apagado', compruebaOk: 'synth:ding', compruebaMal: 'synth:error', perfecto: 'synth:fanfarria', solucion: 'synth:whoosh', cambio: 'synth:whoosh' },
+    rondas(c) {
+      const items = (c.items || []), grupos = [], pos = {};
+      items.forEach((it, i) => { const g = String(it.ronda || '').trim(); if (!(g in pos)) { pos[g] = grupos.length; grupos.push([]); } if (grupos[pos[g]].length < 8) grupos[pos[g]].push(i); });
+      return grupos;
+    },
+    init(c, r) {
+      const R = this.rondas(c || {}), sem = Number((r || {}).semilla) || 2026;
+      return { r: 0, prop: [], fase: 'ordenando', res: [], baraja: R.map((g, k) => barajar(g.length, sem + k * 101).map(x => g[x])) };
+    },
+    acciones(st, c) {
+      const R = this.rondas(c), g = R[st.r] || [], lleno = st.prop.length === g.length && g.length > 0;
+      return [
+        { id: 'anterior', label: '◀ Ronda', activo: st.r > 0 },
+        { id: 'quitar', label: '⟲ Quitar última', activo: st.fase === 'ordenando' && st.prop.length > 0 },
+        { id: 'comprobar', label: 'Comprobar', estilo: 'oro', activo: st.fase === 'ordenando' && lleno },
+        { id: 'solucion', label: 'Enseñar solución', estilo: 'rosa', activo: st.fase !== 'solucion' && g.length > 0 },
+        { id: 'siguiente', label: 'Ronda ▶', activo: st.r < R.length - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], R = this.rondas(ctx.contenido), r = ctx.reglas;
+      if (s.baraja.length !== R.length || (s.baraja[s.r] || []).length !== (R[s.r] || []).length) return { estado: this.init(ctx.contenido, r), eventos: [] };
+      const g = R[s.r] || [];
+      if (a === 'colocar' && s.fase === 'ordenando') {
+        const i = Number(args.i); if (!g.includes(i)) return { estado: s, eventos: ev };
+        const k = s.prop.indexOf(i);
+        if (k >= 0) { s.prop.splice(k, 1); ev.push({ tipo: 'quita', i }); }
+        else if (s.prop.length < g.length) { s.prop.push(i); ev.push({ tipo: 'coloca', i, pos: s.prop.length - 1 }); }
+      }
+      else if (a === 'quitar' && s.fase === 'ordenando' && s.prop.length) { const i = s.prop.pop(); ev.push({ tipo: 'quita', i }); }
+      else if (a === 'limpiar' && s.fase === 'ordenando') { s.prop = []; ev.push({ tipo: 'quita' }); }
+      else if (a === 'comprobar' && s.fase === 'ordenando' && s.prop.length === g.length && g.length) {
+        s.res = s.prop.map((i, p) => i === g[p] ? 1 : 2); s.fase = 'comprobado';
+        const ok = s.res.filter(x => x === 1).length;
+        s.res.forEach((x, p) => ev.push({ tipo: x === 1 ? 'compruebaOk' : 'compruebaMal', pos: p }));
+        if (ok && Number(r.puntos)) ev.push({ tipo: '_puntosTurno', delta: ok * Number(r.puntos) });
+        if (ok === g.length) { ev.push({ tipo: 'perfecto' }); if (Number(r.bonus)) ev.push({ tipo: '_puntosTurno', delta: Number(r.bonus) }); }
+      }
+      else if (a === 'solucion' && s.fase !== 'solucion' && g.length) { s.fase = 'solucion'; ev.push({ tipo: 'solucion' }); }
+      else if ((a === 'siguiente' || a === 'anterior' || a === 'ir') && R.length) {
+        const k = a === 'ir' ? Number(args.i) : s.r + (a === 'siguiente' ? 1 : -1);
+        if (Number.isInteger(k) && k >= 0 && k < R.length && k !== s.r) { s.r = k; s.prop = []; s.res = []; s.fase = 'ordenando'; ev.push({ tipo: 'cambio', idx: k }); }
+      }
+      else if (a === 'reiniciar') return { estado: this.init(ctx.contenido, r), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Escalera de premios: preguntas de dificultad creciente, comodines y escalones asegurados
+  escalera: {
+    nombre: 'Escalera de premios',
+    descripcion: 'Un concursante sube una escalera de preguntas con premios crecientes. Tiene comodines (50 %, público y llamada), escalones asegurados y puede plantarse.',
+    como: 'Concurso de la escalera / Preguntas por un premio',
+    campos: [
+      { k: 'pregunta', label: 'Pregunta', tipo: 'texto' },
+      { k: 'a', label: 'A', tipo: 'texto' }, { k: 'b', label: 'B', tipo: 'texto' },
+      { k: 'c', label: 'C', tipo: 'texto' }, { k: 'd', label: 'D', tipo: 'texto' },
+      { k: 'correcta', label: 'Correcta', tipo: 'select', opciones: [['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D']], def: 'a' }
+    ],
+    ayudaContenido: 'Una fila por escalón, de la más fácil a la más difícil. Si hay más preguntas que premios, sobran las últimas.',
+    reglas: [
+      { k: 'premios', label: 'Premios de cada escalón (separados por comas)', tipo: 'texto', def: '100, 200, 300, 500, 1000, 2000, 5000, 10000, 25000, 50000' },
+      { k: 'seguros', label: 'Escalones asegurados (números de escalón, separados por comas)', tipo: 'texto', def: '5, 8' },
+      { k: 'prefijo', label: 'Antes de la cifra', tipo: 'texto', def: '' },
+      { k: 'sufijo', label: 'Después de la cifra', tipo: 'texto', def: ' €' },
+      { k: 'c50', label: 'Comodín 50 %', tipo: 'bool', def: true },
+      { k: 'cPublico', label: 'Comodín del público (abre la votación)', tipo: 'bool', def: true },
+      { k: 'cLlamada', label: 'Comodín de la llamada', tipo: 'bool', def: true },
+      { k: 'segLlamada', label: 'Segundos de la llamada', tipo: 'numero', def: 30 },
+      { k: 'sumar', label: 'Sumar el premio final al marcador', tipo: 'bool', def: false }
+    ],
+    eventos: { pregunta: 'Aparece la pregunta', elegida: 'Respuesta elegida', correcta: 'Respuesta correcta', fallo: 'Respuesta fallada', sube: 'Sube un escalón', comodin: 'Comodín', planta: 'Se planta', gana: 'Escalera completa', cambio: 'Siguiente pregunta' },
+    sonidos: { pregunta: 'synth:whoosh', elegida: 'synth:encendido', correcta: 'synth:fanfarria', fallo: 'synth:error', sube: 'synth:brillo', comodin: 'synth:brillo', planta: 'synth:campanilla', gana: 'synth:impacto', cambio: 'ninguno', suspense: 'synth:redoble' },
+    premios(r) { return String(r.premios || '').split(/[,;\n]/).map(x => Number(String(x).replace(/[^\d.-]/g, ''))).filter(x => isFinite(x) && String(x) !== ''); },
+    seguros(r) { return String(r.seguros || '').split(/[,;\s]+/).map(Number).filter(x => x > 0); },
+    // Lo que se lleva si falla en el escalón «nivel» (0 = primero): el último asegurado ya superado
+    seguro(r, nivel) { const P = this.premios(r); const s = this.seguros(r).filter(n => n <= nivel).sort((a, b) => b - a)[0]; return s ? (P[s - 1] || 0) : 0; },
+    niveles(c, r) { return Math.min((c.items || []).length, this.premios(r).length || (c.items || []).length); },
+    init() { return { nivel: 0, fase: 'oculta', elegida: null, quitadas: [], usados: [], fin: null, ganado: 0 }; },
+    acciones(st, c, r) {
+      const n = this.niveles(c, r), jugando = !st.fin, op = jugando && ['pregunta', 'elegida'].includes(st.fase);
+      return [
+        { id: 'mostrar', label: 'Mostrar pregunta', estilo: 'rosa', activo: jugando && st.fase === 'oculta' && st.nivel < n },
+        { id: 'revelar', label: 'Revelar', estilo: 'oro', activo: jugando && st.fase === 'elegida' },
+        { id: 'subir', label: 'Siguiente escalón ▶', estilo: 'rosa', activo: jugando && st.fase === 'acertada' },
+        { id: 'c50', label: '50 %', activo: op && r.c50 !== false && !st.usados.includes('c50') },
+        { id: 'publico', label: 'Público', activo: op && r.cPublico !== false && !st.usados.includes('publico') },
+        { id: 'llamada', label: 'Llamada', activo: op && r.cLlamada !== false && !st.usados.includes('llamada') },
+        { id: 'plantarse', label: 'Se planta', activo: jugando && (st.nivel > 0 || st.fase === 'acertada') && ['oculta', 'pregunta', 'acertada'].includes(st.fase) }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], r = ctx.reglas, P = this.premios(r), n = this.niveles(ctx.contenido, r), q = items[s.nivel] || {};
+      const opts = ['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim());
+      const terminar = (fin, ganado) => { s.fin = fin; s.ganado = ganado; if (r.sumar && ganado) ev.push({ tipo: '_puntosTurno', delta: ganado }); };
+      if (s.fin && !['reiniciar', 'deshacerFin'].includes(a)) return { estado: s, eventos: ev };
+      if (a === 'mostrar' && s.fase === 'oculta' && s.nivel < n) { s.fase = 'pregunta'; ev.push({ tipo: 'pregunta', nivel: s.nivel }); }
+      else if (a === 'elegir' && ['pregunta', 'elegida'].includes(s.fase) && opts.includes(args.k) && !s.quitadas.includes(args.k)) { s.elegida = args.k; s.fase = 'elegida'; ev.push({ tipo: 'elegida', k: args.k }); }
+      else if (a === 'revelar' && s.fase === 'elegida') {
+        if (s.elegida === q.correcta) {
+          s.fase = 'acertada'; ev.push({ tipo: 'correcta', k: q.correcta }, { tipo: 'sube', nivel: s.nivel });
+          if (s.nivel >= n - 1) { s.fase = 'acertada'; ev.push({ tipo: 'gana' }); terminar('gana', P[n - 1] || 0); }
+        } else { s.fase = 'fallada'; ev.push({ tipo: 'fallo', k: q.correcta }); terminar('fallo', this.seguro(r, s.nivel)); }
+      }
+      else if (a === 'subir' && s.fase === 'acertada' && s.nivel < n - 1) { s.nivel++; s.fase = 'oculta'; s.elegida = null; s.quitadas = []; ev.push({ tipo: 'cambio', nivel: s.nivel }); }
+      else if (a === 'plantarse' && (s.nivel > 0 || s.fase === 'acertada') && ['oculta', 'pregunta', 'acertada'].includes(s.fase)) {
+        const ganado = s.fase === 'acertada' ? (P[s.nivel] || 0) : (P[s.nivel - 1] || 0); ev.push({ tipo: 'planta' }); terminar('planta', ganado);
+      }
+      else if (['c50', 'publico', 'llamada'].includes(a) && ['pregunta', 'elegida'].includes(s.fase) && !s.usados.includes(a)) {
+        s.usados.push(a); ev.push({ tipo: 'comodin', k: a });
+        if (a === 'c50') { const malas = opts.filter(k => k !== q.correcta && !s.quitadas.includes(k)), sem = (s.nivel + 1) * 7; while (malas.length > 1 && opts.length - s.quitadas.length > 2) { const k = malas.splice((sem + malas.length) % malas.length, 1)[0]; s.quitadas.push(k); } if (s.quitadas.includes(s.elegida)) { s.elegida = null; s.fase = 'pregunta'; } }
+        if (a === 'publico') ev.push({ tipo: '_votacionPregunta' });
+        if (a === 'llamada') ev.push({ tipo: '_crono', a: 'reiniciar', segundos: Number(r.segLlamada) || 30 }, { tipo: '_crono', a: 'visible', v: true }, { tipo: '_crono', a: 'iniciar' });
+      }
+      else if (a === 'devolverComodin') s.usados = s.usados.filter(x => x !== args.k);
+      else if (a === 'ir') { const i = Number(args.i); if (Number.isInteger(i) && i >= 0 && i < n) { s.nivel = i; s.fase = 'oculta'; s.elegida = null; s.quitadas = []; s.fin = null; s.ganado = 0; ev.push({ tipo: 'cambio', nivel: i }); } }
+      else if (a === 'deshacerFin') { s.fin = null; s.ganado = 0; if (s.fase === 'fallada') s.fase = 'elegida'; }
+      else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Ahorcado: se piden letras; cada fallo completa un trazo del dibujo
+  ahorcado: {
+    nombre: 'Ahorcado (palabra oculta)',
+    descripcion: 'Una palabra o frase oculta. Se piden letras: las que están se destapan y cada fallo añade un trazo al dibujo. Si se completa, se pierde.',
+    como: 'El ahorcado',
+    campos: [
+      { k: 'palabra', label: 'Palabra o frase', tipo: 'texto' },
+      { k: 'pista', label: 'Pista (opcional)', tipo: 'texto' },
+      { k: 'categoria', label: 'Categoría (opcional)', tipo: 'texto' }
+    ],
+    ayudaContenido: 'Una fila por palabra. Los acentos no cuentan (la A destapa también la Á); la Ñ es una letra aparte.',
+    reglas: [
+      { k: 'fallos', label: 'Fallos permitidos (trazos del dibujo)', tipo: 'numero', def: 7 },
+      { k: 'puntosLetra', label: 'Puntos por cada letra destapada (al jugador con turno)', tipo: 'numero', def: 0 },
+      { k: 'puntosResolver', label: 'Puntos por resolver', tipo: 'numero', def: 50 },
+      { k: 'pasarTurno', label: 'Pasar el turno al fallar una letra', tipo: 'bool', def: false },
+      { k: 'mostrarPista', label: 'Mostrar la pista en pantalla', tipo: 'bool', def: true }
+    ],
+    eventos: { acierto: 'Letra que está', fallo: 'Letra que no está', resuelto: 'Palabra resuelta', perdido: 'Dibujo completo (pierde)', cambio: 'Cambio de palabra' },
+    sonidos: { acierto: 'synth:ding', fallo: 'synth:error', resuelto: 'synth:fanfarria', perdido: 'synth:bocina', cambio: 'synth:whoosh' },
+    init() { return { idx: 0, usadas: [], fallos: 0, fase: 'jugando' }; },
+    letrasDe(t) { return new Set([...String(t || '')].map(normLetra).filter(ch => /[A-ZÑ0-9]/.test(ch))); },
+    acciones(st, c) {
+      const n = (c.items || []).length, j = st.fase === 'jugando';
+      return [
+        { id: 'anterior', label: '◀', activo: st.idx > 0 },
+        { id: 'resolver', label: '✓ Resuelve', estilo: 'oro', activo: j && n > 0 },
+        { id: 'fallaResolver', label: '✗ Falla al resolver', activo: j && n > 0 },
+        { id: 'siguiente', label: '▶', activo: st.idx < n - 1 }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], r = ctx.reglas, it = items[s.idx] || {}, max = Math.max(1, Math.min(12, Number(r.fallos) || 7));
+      const L = this.letrasDe(it.palabra), fallar = () => { s.fallos++; if (s.fallos >= max) { s.fase = 'perdido'; ev.push({ tipo: 'perdido' }); } };
+      if (a === 'letra' && s.fase === 'jugando') {
+        const l = normLetra(String(args.l || '').slice(0, 1)); if (!/[A-ZÑ0-9]/.test(l) || s.usadas.includes(l)) return { estado: s, eventos: ev };
+        s.usadas.push(l);
+        if (L.has(l)) {
+          const cuantas = [...String(it.palabra || '')].filter(ch => normLetra(ch) === l).length;
+          ev.push({ tipo: 'acierto', l, n: cuantas }); if (Number(r.puntosLetra)) ev.push({ tipo: '_puntosTurno', delta: cuantas * Number(r.puntosLetra) });
+          if ([...L].every(x => s.usadas.includes(x))) { s.fase = 'resuelto'; ev.push({ tipo: 'resuelto' }); if (Number(r.puntosResolver)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntosResolver) }); }
+        } else { ev.push({ tipo: 'fallo', l }); fallar(); if (r.pasarTurno && s.fase === 'jugando') ev.push({ tipo: '_siguienteTurno' }); }
+      }
+      else if (a === 'resolver' && s.fase === 'jugando' && items.length) { s.fase = 'resuelto'; ev.push({ tipo: 'resuelto' }); if (Number(r.puntosResolver)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntosResolver) }); }
+      else if (a === 'fallaResolver' && s.fase === 'jugando' && items.length) { ev.push({ tipo: 'fallo' }); fallar(); }
+      else if (a === 'quitarFallo' && s.fallos > 0) { s.fallos--; if (s.fase === 'perdido') s.fase = 'jugando'; }
+      else if ((a === 'siguiente' || a === 'anterior' || a === 'ir') && items.length) {
+        const i = a === 'ir' ? Number(args.i) : s.idx + (a === 'siguiente' ? 1 : -1);
+        if (Number.isInteger(i) && i >= 0 && i < items.length) { Object.assign(s, { idx: i, usadas: [], fallos: 0, fase: 'jugando' }); ev.push({ tipo: 'cambio', idx: i }); }
+      }
+      else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
+      return { estado: s, eventos: ev };
+    }
+  },
+
+  /* ------------------------------------------------------------------ */
+  // Duelo cara a cara: dos relojes (como en el ajedrez). Corre el del que responde; al acertar pasa al rival.
+  duelo: {
+    nombre: 'Duelo cara a cara',
+    descripcion: 'Dos concursantes, un reloj cada uno. Corre el del que tiene que responder; si acierta, para el suyo y empieza el del rival. Pasar cuesta segundos. Pierde quien se queda sin tiempo.',
+    como: 'El duelo de los relojes',
+    campos: [
+      { k: 'pregunta', label: 'Pregunta o pista', tipo: 'texto' },
+      { k: 'respuesta', label: 'Respuesta (solo la ve realización)', tipo: 'texto' },
+      { k: 'imagen', label: 'Imagen (opcional)', tipo: 'imagen' }
+    ],
+    ayudaContenido: 'Una fila por pregunta; se van alternando. Pon muchas: en un duelo de 45 segundos caben 20 o 30.',
+    reglas: [
+      { k: 'segundos', label: 'Segundos de cada reloj', tipo: 'numero', def: 45 },
+      { k: 'castigo', label: 'Segundos que cuesta pasar', tipo: 'numero', def: 3 },
+      { k: 'puntosGanador', label: 'Puntos para el ganador', tipo: 'numero', def: 100 },
+      { k: 'mostrarRespuesta', label: 'Enseñar la respuesta al acertar o pasar', tipo: 'bool', def: true }
+    ],
+    eventos: { empieza: 'Empieza el duelo', acierto: 'Acierto (cambia el reloj)', pasa: 'Pasa (pierde segundos)', pausa: 'Pausa', ultimos: 'Últimos 5 segundos', pierde: 'Se acaba un reloj', cambio: 'Siguiente pregunta' },
+    sonidos: { empieza: 'synth:impacto', acierto: 'synth:ding', pasa: 'synth:whoosh', pausa: 'synth:tic', ultimos: 'synth:tic', pierde: 'synth:bocina', cambio: 'ninguno' },
+    init(c, r) { const t = Math.max(5, Number((r || {}).segundos) || 45); return { js: [0, 1], t: [t, t], turno: 0, corriendo: false, finEn: 0, idx: 0, ultima: null, perdedor: -1, empezado: false }; },
+    restante(s, ahora) { return s.corriendo ? Math.max(0, (s.finEn - ahora) / 1000) : s.t[s.turno]; },
+    acciones(st) {
+      const vivo = st.perdedor < 0;
+      return [
+        { id: 'empezar', label: st.empezado ? '▶ Seguir' : '▶ Empezar', estilo: 'rosa', activo: vivo && !st.corriendo },
+        { id: 'acierto', label: '✓ Acierto', estilo: 'oro', activo: vivo && st.corriendo },
+        { id: 'pasar', label: 'Pasa', activo: vivo && st.corriendo },
+        { id: 'pausar', label: '❚❚ Pausa', activo: vivo && st.corriendo },
+        { id: 'cambiarTurno', label: '⇄ Empieza el otro', activo: vivo && !st.empezado }
+      ];
+    },
+    aplicar(st, a, args, ctx) {
+      const s = clone(st), ev = [], items = ctx.contenido.items || [], r = ctx.reglas, ahora = ctx.ahora || Date.now();
+      let programar = null;
+      const arrancar = () => { s.corriendo = true; s.finEn = ahora + s.t[s.turno] * 1000; programar = { en: s.t[s.turno] * 1000 + 30, accion: 'tiempo' }; if (s.t[s.turno] > 5.2) ev.push({ tipo: '_programarAviso' }); };
+      const congelar = () => { if (s.corriendo) { s.t[s.turno] = Math.round(this.restante(s, ahora) * 1000) / 1000; s.corriendo = false; s.finEn = 0; } };
+      const siguientePregunta = () => { if (items.length) { s.idx = (s.idx + 1) % items.length; ev.push({ tipo: 'cambio', idx: s.idx }); } };
+      if (a === 'empezar' && !s.corriendo && s.perdedor < 0) { if (!s.empezado) { s.empezado = true; ev.push({ tipo: 'empieza' }); } arrancar(); }
+      else if (a === 'pausar' && s.corriendo) { congelar(); ev.push({ tipo: 'pausa' }); }
+      else if (a === 'acierto' && s.corriendo) { congelar(); s.ultima = { i: s.idx, ok: true, j: s.turno }; ev.push({ tipo: 'acierto', j: s.turno }); s.turno = 1 - s.turno; siguientePregunta(); arrancar(); }
+      else if (a === 'pasar' && s.corriendo) {
+        congelar(); s.ultima = { i: s.idx, ok: false, j: s.turno }; s.t[s.turno] = Math.max(0, s.t[s.turno] - (Number(r.castigo) || 0)); ev.push({ tipo: 'pasa', j: s.turno }); siguientePregunta();
+        if (s.t[s.turno] <= 0) { s.t[s.turno] = 0; s.perdedor = s.turno; ev.push({ tipo: 'pierde', j: s.turno }); this.premio(s, ev, r); } else arrancar();
+      }
+      else if (a === 'tiempo' && s.corriendo && ahora >= s.finEn - 80) { s.t[s.turno] = 0; s.corriendo = false; s.finEn = 0; s.perdedor = s.turno; ev.push({ tipo: 'pierde', j: s.turno }); this.premio(s, ev, r); }
+      else if (a === 'aviso' && s.corriendo && s.finEn - ahora < 5600) ev.push({ tipo: 'ultimos', j: s.turno });
+      else if (a === 'cambiarTurno' && !s.empezado) s.turno = 1 - s.turno;
+      else if (a === 'pareja') { const n = (ctx.jugadores || []).length, x = Number(args.a), y = Number(args.b); if (x >= 0 && y >= 0 && x < n && y < n && x !== y && !s.empezado) s.js = [x, y]; }
+      else if (a === 'segundos' && !s.corriendo) { const k = Number(args.k), v = Number(args.v); if ((k === 0 || k === 1) && v >= 0) { s.t[k] = v; if (s.perdedor === k && v > 0) s.perdedor = -1; } }
+      else if (a === 'saltar') siguientePregunta();
+      else if (a === 'reiniciar') return { estado: Object.assign(this.init(ctx.contenido, r), { js: s.js }), eventos: ev };
+      return { estado: s, eventos: ev, programar };
+    },
+    premio(s, ev, r) { const g = s.js[1 - s.perdedor]; if (Number(r.puntosGanador)) ev.push({ tipo: '_puntos', j: g, delta: Number(r.puntosGanador) }); },
+    // Tras recuperar o deshacer: vuelve a programar el fin del reloj
+    retomar(s, ctx) { if (!s.corriendo) return null; const falta = s.finEn - (ctx.ahora || Date.now()); return { en: Math.max(0, falta) + 30, accion: 'tiempo' }; }
   }
 };
 
@@ -703,9 +963,10 @@ const EVENTOS_COMUNES = {
   tiempoFin: 'Fin del tiempo', rotuloEntra: 'Entra un rótulo', rotuloSale: 'Sale un rótulo',
   pulsadorArmado: 'Pulsadores armados', pulsado: 'Alguien pulsa primero', turno: 'Cambio de turno',
   apuesta: 'Se hace una apuesta', apuestaGanada: 'Apuesta ganada', apuestaPerdida: 'Apuesta perdida', comodin: 'Se usa un comodín',
-  votacionAbierta: 'Se abre la votación', votacionCerrada: 'Se cierra la votación', desempate: 'Empieza el desempate', desempateFin: 'Termina el desempate'
+  votacionAbierta: 'Se abre la votación', votacionCerrada: 'Se cierra la votación', desempate: 'Empieza el desempate', desempateFin: 'Termina el desempate',
+  adelantado: 'Alguien pulsa antes de tiempo', respuestaTiempo: 'Se acaba el tiempo para responder', cuadroEntra: 'Entra el cuadro del torneo', podioEntra: 'Entra el podio', musicaEmpieza: 'Empieza la música'
 };
-const SONIDOS_COMUNES = { presentar: 'synth:entrada', escena: 'synth:whoosh', puntos: 'synth:puntos', tiempoAviso: 'synth:tic', tiempoFin: 'synth:bocina', rotuloEntra: 'synth:whoosh', rotuloSale: 'ninguno', pulsadorArmado: 'synth:tic', pulsado: 'synth:zumbador', turno: 'ninguno', apuesta: 'synth:tic', apuestaGanada: 'synth:ding', apuestaPerdida: 'synth:error', comodin: 'synth:brillo', votacionAbierta: 'synth:campanilla', votacionCerrada: 'synth:tic', desempate: 'synth:impacto', desempateFin: 'ninguno' };
+const SONIDOS_COMUNES = { presentar: 'synth:entrada', escena: 'synth:whoosh', puntos: 'synth:puntos', tiempoAviso: 'synth:tic', tiempoFin: 'synth:bocina', rotuloEntra: 'synth:whoosh', rotuloSale: 'ninguno', pulsadorArmado: 'synth:tic', pulsado: 'synth:zumbador', turno: 'ninguno', apuesta: 'synth:tic', apuestaGanada: 'synth:ding', apuestaPerdida: 'synth:error', comodin: 'synth:brillo', votacionAbierta: 'synth:campanilla', votacionCerrada: 'synth:tic', desempate: 'synth:impacto', desempateFin: 'ninguno', adelantado: 'synth:error', respuestaTiempo: 'synth:bocina', cuadroEntra: 'synth:whoosh', podioEntra: 'ninguno', musicaEmpieza: 'ninguno' };
 
 // Contenido de ejemplo para probar una plantilla sin episodio
 const EJEMPLOS = {
@@ -739,6 +1000,28 @@ const EJEMPLOS = {
     { a: 'Francia', b: 'París', imagen: '' }, { a: 'Italia', b: 'Roma', imagen: '' }, { a: 'Portugal', b: 'Lisboa', imagen: '' },
     { a: 'Alemania', b: 'Berlín', imagen: '' }, { a: 'Grecia', b: 'Atenas', imagen: '' }, { a: 'Irlanda', b: 'Dublín', imagen: '' }] },
   revelado: { items: [{ imagen: '', respuesta: 'La Sagrada Família', pista: 'Monumento' }, { imagen: '', respuesta: 'El Camp Nou', pista: 'Estadio' }] },
+  ordena: { items: [
+    { texto: 'Primera llegada a la Luna', dato: '1969', imagen: '', ronda: '' }, { texto: 'Caída del muro de Berlín', dato: '1989', imagen: '', ronda: '' },
+    { texto: 'Juegos Olímpicos de Barcelona', dato: '1992', imagen: '', ronda: '' }, { texto: 'Llega el euro en monedas', dato: '2002', imagen: '', ronda: '' },
+    { texto: 'Sale el primer iPhone', dato: '2007', imagen: '', ronda: '' }, { texto: 'España gana el Mundial', dato: '2010', imagen: '', ronda: '' }] },
+  escalera: { items: [
+    { pregunta: '¿Cuántas patas tiene una araña?', a: 'Seis', b: 'Ocho', c: 'Diez', d: 'Cuatro', correcta: 'b' },
+    { pregunta: '¿De qué color es la caja negra de un avión?', a: 'Negra', b: 'Roja', c: 'Naranja', d: 'Gris', correcta: 'c' },
+    { pregunta: '¿Qué planeta es el más grande del sistema solar?', a: 'Saturno', b: 'Neptuno', c: 'La Tierra', d: 'Júpiter', correcta: 'd' },
+    { pregunta: '¿En qué año se inauguró el Camp Nou?', a: '1957', b: '1969', c: '1982', d: '1945', correcta: 'a' },
+    { pregunta: '¿Cuál es el río más largo de la península ibérica?', a: 'Ebro', b: 'Tajo', c: 'Duero', d: 'Guadalquivir', correcta: 'b' },
+    { pregunta: '¿Cuántos jugadores hay en pista por equipo en balonmano?', a: 'Cinco', b: 'Seis', c: 'Siete', d: 'Ocho', correcta: 'c' },
+    { pregunta: '¿Qué elemento químico tiene el símbolo Au?', a: 'Plata', b: 'Aluminio', c: 'Argón', d: 'Oro', correcta: 'd' },
+    { pregunta: '¿Quién pintó «Las Meninas»?', a: 'Velázquez', b: 'Goya', c: 'El Greco', d: 'Murillo', correcta: 'a' },
+    { pregunta: '¿Cuál es la capital de Australia?', a: 'Sídney', b: 'Canberra', c: 'Melbourne', d: 'Perth', correcta: 'b' },
+    { pregunta: '¿Cuántos huesos tiene el cuerpo humano adulto?', a: '186', b: '226', c: '206', d: '246', correcta: 'c' }] },
+  ahorcado: { items: [{ palabra: 'Cerdanyola', pista: 'Una ciudad del Vallès', categoria: 'Lugares' }, { palabra: 'Balonmano', pista: 'Siete contra siete', categoria: 'Deportes' }, { palabra: 'Micrófono', pista: 'Imprescindible en la radio', categoria: 'Objetos' }] },
+  duelo: { items: [
+    { pregunta: 'Capital de Francia', respuesta: 'París', imagen: '' }, { pregunta: '7 × 8', respuesta: '56', imagen: '' }, { pregunta: 'Animal más rápido en tierra', respuesta: 'Guepardo', imagen: '' },
+    { pregunta: 'Autor del Quijote', respuesta: 'Cervantes', imagen: '' }, { pregunta: 'Planeta rojo', respuesta: 'Marte', imagen: '' }, { pregunta: 'Moneda de Japón', respuesta: 'Yen', imagen: '' },
+    { pregunta: 'Color que sale de mezclar azul y amarillo', respuesta: 'Verde', imagen: '' }, { pregunta: 'Océano entre Europa y América', respuesta: 'Atlántico', imagen: '' },
+    { pregunta: 'Instrumento de 88 teclas', respuesta: 'Piano', imagen: '' }, { pregunta: 'Lados de un hexágono', respuesta: 'Seis', imagen: '' },
+    { pregunta: 'Idioma oficial de Brasil', respuesta: 'Portugués', imagen: '' }, { pregunta: 'Montaña más alta de España', respuesta: 'Teide', imagen: '' }] },
   letras: { items: [{ frase: 'Descubriendo leyendas', pista: 'El programa', categoria: 'Televisión' }, { frase: 'Antes o después', pista: 'Una sección', categoria: 'Concursos' }] }
 };
 

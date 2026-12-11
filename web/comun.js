@@ -29,9 +29,11 @@
   }
 
   // ---------------- Sonido: sintetizado (sin archivos) o recursos de audio importados ----------------
-  const LISTA_SYNTH = { encendido: 'Neón que se enciende', apagado: 'Apagado', impacto: 'Golpe + platillo + campana', fanfarria: 'Fanfarria', whoosh: 'Barrido (whoosh)', tic: 'Tic', ding: 'Ding', error: 'Error / fallo', brillo: 'Brillo', redoble: 'Redoble (en bucle)', entrada: 'Entrada del tablero', puntos: 'Puntos', bocina: 'Bocina de fin de tiempo', zumbador: 'Pulsador (zumbido)', campanilla: 'Campanilla' };
+  const LISTA_SYNTH = { encendido: 'Neón que se enciende', apagado: 'Apagado', impacto: 'Golpe + platillo + campana', fanfarria: 'Fanfarria', whoosh: 'Barrido (whoosh)', tic: 'Tic', ding: 'Ding', error: 'Error / fallo', brillo: 'Brillo', redoble: 'Redoble (en bucle)', entrada: 'Entrada del tablero', puntos: 'Puntos', bocina: 'Bocina de fin de tiempo', zumbador: 'Pulsador (zumbido)', campanilla: 'Campanilla', aplausos: 'Aplausos', subida: 'Subida de tensión' };
+  // Músicas originales generadas en el momento (sin archivos ni derechos de autor)
+  const LISTA_MUSICA = { tension: 'Tensión (pregunta difícil)', alegre: 'Alegre (entrada y celebraciones)', reloj: 'Contrarreloj', espera: 'Espera tranquila (fondo)', sintonia: 'Sintonía corta (no se repite)' };
   function Sonidos() {
-    let AC = null, MASTER = null, NOISE = null, vol = 0.8, mudo = false;
+    let AC = null, MASTER = null, NOISE = null, DEST = null, vol = 0.8, mudo = false;
     const buffers = {}, cargando = {};
     function ac() {
       if (mudo) return null;
@@ -48,9 +50,9 @@
     }
     const now = () => AC ? AC.currentTime : 0;
     const env = (g, t, v, att, dur) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v, .0002), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
-    function osc(f, t, dur, v, type, f2, att) { if (!ac()) return; const o = AC.createOscillator(), gn = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * .9); env(gn, t, v, att || .006, dur); o.connect(gn).connect(MASTER); o.start(t); o.stop(t + dur + .05); }
-    function brass(f, t, dur, v) { if (!ac()) return; const gn = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(3200, t + .08); lp.frequency.linearRampToValueAtTime(1800, t + dur); env(gn, t, v, .03, dur); lp.connect(gn).connect(MASTER); [0, 7, -6].forEach(dt => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + dur + .05); }); }
-    function noise(t, dur, v, type, f, q, f2, att) { if (!ac()) return; const s = AC.createBufferSource(), bq = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = NOISE; s.loop = true; bq.type = type; bq.frequency.setValueAtTime(f, t); bq.Q.value = q || 1; if (f2) bq.frequency.exponentialRampToValueAtTime(f2, t + dur); env(gn, t, v, att || .004, dur); s.connect(bq).connect(gn).connect(MASTER); s.start(t, Math.random()); s.stop(t + dur + .05); }
+    function osc(f, t, dur, v, type, f2, att) { if (!ac()) return; const o = AC.createOscillator(), gn = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * .9); env(gn, t, v, att || .006, dur); o.connect(gn).connect(DEST || MASTER); o.start(t); o.stop(t + dur + .05); }
+    function brass(f, t, dur, v) { if (!ac()) return; const gn = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(3200, t + .08); lp.frequency.linearRampToValueAtTime(1800, t + dur); env(gn, t, v, .03, dur); lp.connect(gn).connect(DEST || MASTER); [0, 7, -6].forEach(dt => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + dur + .05); }); }
+    function noise(t, dur, v, type, f, q, f2, att) { if (!ac()) return; const s = AC.createBufferSource(), bq = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = NOISE; s.loop = true; bq.type = type; bq.frequency.setValueAtTime(f, t); bq.Q.value = q || 1; if (f2) bq.frequency.exponentialRampToValueAtTime(f2, t + dur); env(gn, t, v, att || .004, dur); s.connect(bq).connect(gn).connect(DEST || MASTER); s.start(t, Math.random()); s.stop(t + dur + .05); }
     const synth = {
       tic(t, o) { const k = (o && o.k) || 0; noise(t, .035, .22, 'bandpass', 2600 + k * 40, 6); osc(1700 + k * 30, t, .04, .04, 'square'); },
       encendido(t) { osc(120, t, .45, .07, 'sawtooth'); [0, .05, .13].forEach(d => noise(t + d, .04, .2, 'bandpass', 3200, 3)); osc(660, t + .05, .3, .1, 'sine', 1320); },
@@ -65,6 +67,8 @@
       puntos(t) { [880, 1108.7, 1318.5].forEach((f, k) => osc(f, t + k * .05, .25, .08, 'triangle')); },
       bocina(t) { brass(220, t, 1.1, .16); brass(277.2, t, 1.1, .12); brass(329.6, t, 1.1, .1); },
       zumbador(t) { osc(196, t, .55, .16, 'square'); osc(201, t, .55, .1, 'sawtooth'); osc(392, t, .5, .04, 'square'); noise(t, .06, .2, 'bandpass', 1800, 2); },
+      aplausos(t) { for (let k = 0; k < 140; k++) { const d = Math.random() * 3.2, v = .05 + .1 * Math.sin(Math.PI * Math.min(1, d / 3.2)); noise(t + d, .03 + Math.random() * .03, v, 'bandpass', 900 + Math.random() * 2600, 1.4); } },
+      subida(t) { noise(t, 2.6, .2, 'bandpass', 200, 2, 4200, 2.2); osc(110, t, 2.6, .08, 'sawtooth', 440, 2.2); osc(165, t, 2.6, .05, 'sawtooth', 660, 2.2); },
       campanilla(t) { [1318.5, 1760].forEach((f, k) => { osc(f, t + k * .11, 1.2, .2); osc(f * 2.01, t + k * .11, .5, .04); }); }
     };
     let roll = null;
@@ -77,6 +81,58 @@
       const r = { s, lfo, out }; roll = r;
       return (f = .08) => { if (roll !== r) return; roll = null; const t2 = now(); try { out.gain.cancelScheduledValues(t2); out.gain.setValueAtTime(out.gain.value, t2); out.gain.exponentialRampToValueAtTime(.0001, t2 + f + .01); s.stop(t2 + f + .05); lfo.stop(t2 + f + .05); } catch (e) {} };
     }
+    /* ---------- Música: secuenciador sencillo con patrones originales ---------- */
+    const nota = n => 440 * Math.pow(2, (n - 69) / 12);  // número MIDI -> Hz
+    const PISTAS = {
+      tension: { bpm: 100, pasos: 32, toca(p, t, d) { // La menor: pulso grave, punteos y platillos
+        if (p % 2 === 0) osc(nota(p % 16 < 12 ? 33 : 31), t, d * 1.6, .22, 'sawtooth', null, .005);
+        if (p % 4 === 2) noise(t, .05, .06, 'highpass', 7000, .8);
+        const mel = [69, null, 72, null, 76, null, 74, 72, null, 69, null, 67, 69, null, null, null, 69, null, 72, null, 77, 76, 74, null, 72, null, 71, null, 69, null, null, null];
+        if (mel[p] != null) { osc(nota(mel[p]), t, d * 1.8, .05, 'triangle'); osc(nota(mel[p] + 12), t, d, .012, 'sine'); }
+        if (p % 8 === 0) osc(nota(45), t, d * 8, .03, 'sine', null, .3);
+      } },
+      alegre: { bpm: 124, pasos: 32, toca(p, t, d) { // Do mayor: I–V–vi–IV con bajo saltarín
+        const acordes = [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]], A = acordes[Math.floor(p / 8) % 4], raiz = [48, 43, 45, 41][Math.floor(p / 8) % 4];
+        if (p % 4 === 0) osc(nota(raiz), t, d * 1.5, .22, 'triangle'); if (p % 4 === 2) osc(nota(raiz + 12), t, d, .12, 'triangle');
+        if (p % 4 === 2) A.forEach(n => osc(nota(n), t, d * .9, .045, 'square'));
+        if (p % 2 === 1) noise(t, .03, .05, 'highpass', 8000, .7); if (p % 8 === 4) noise(t, .12, .12, 'bandpass', 1800, .9);
+        const mel = [72, null, 76, 79, null, 76, 74, null, 74, null, 79, null, 76, null, 74, 72, 72, null, 76, null, 72, null, 69, null, 69, 72, null, 77, 76, null, 74, null];
+        if (mel[p] != null) osc(nota(mel[p]), t, d * 1.2, .05, 'sine');
+      } },
+      reloj: { bpm: 120, pasos: 16, toca(p, t, d) { // Tic-tac con latido y nota que sube
+        if (p % 2 === 0) { noise(t, .025, .16, 'bandpass', p % 4 ? 2600 : 3400, 7); }
+        if (p === 0 || p === 1 || p === 8 || p === 9) osc(p % 8 ? 52 : 60, t, .25, .35, 'sine', 40);
+        if (p % 4 === 0) osc(nota(57 + (p / 4)), t, d * 3.5, .03, 'sawtooth', null, .05);
+      } },
+      espera: { bpm: 84, pasos: 32, toca(p, t, d) { // Acordes suaves de séptima
+        const acordes = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 60, 64, 67]], i = Math.floor(p / 8) % 4;
+        if (p % 8 === 0) acordes[i].forEach(n => { osc(nota(n), t, d * 8.5, .03, 'sine', null, .25); osc(nota(n) * 1.003, t, d * 8.5, .02, 'triangle', null, .3); });
+        if (p % 8 === 0) osc(nota([38, 43, 36, 45][i]), t, d * 7, .12, 'sine', null, .05);
+        if (p % 2 === 1) noise(t, .02, .025, 'highpass', 9000, .7);
+        if (p % 8 === 5) osc(nota(acordes[i][3] + 12), t, d * 2, .02, 'sine');
+      } },
+      sintonia: { bpm: 132, pasos: 32, unaVez: true, toca(p, t, d) { // Fanfarria corta
+        const mel = [67, null, 72, null, 76, null, 79, null, null, null, 76, 79, 84, null, null, null, 81, null, 79, null, 76, null, 77, 79, 84, null, null, null, null, null, null, null];
+        if (mel[p] != null) { brass(nota(mel[p]), t, d * (p >= 24 ? 6 : 1.6), .08); brass(nota(mel[p] - 12), t, d * 1.2, .04); }
+        if (p % 4 === 0 && p < 28) { osc(nota(36 + [0, 0, 5, 7][Math.floor(p / 8) % 4]), t, d * 3, .25, 'sine'); noise(t, .1, .1, 'lowpass', 600, 1); }
+        if (p === 24) { noise(t, 2.2, .14, 'highpass', 6000, .7); osc(65.4, t, 1.6, .3, 'sine', 55); }
+      } }
+    };
+    let musica = null;
+    function empezarMusica(nombre, volumen, resolverUrl) {
+      pararMusica(.6);
+      if (!nombre || mudo || !ac()) return;
+      const bus = AC.createGain(); bus.gain.setValueAtTime(.0001, now()); bus.gain.exponentialRampToValueAtTime(Math.max(.0002, volumen), now() + .8); bus.connect(MASTER);
+      const M = { bus, vol: volumen, nombre, t: null, stop: null };
+      if (nombre.startsWith('rec:')) { const url = resolverUrl && resolverUrl(nombre.slice(4)); if (url) cargar(url).then(b => { if (musica !== M || !b) return; const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(); M.stop = () => { try { s.stop(now() + 1.2); } catch (e) {} }; }); }
+      else {
+        const P = PISTAS[nombre.replace(/^synth:/, '')]; if (!P) return;
+        const d = 60 / P.bpm / 4; let paso = 0, prox = now() + .1;
+        M.t = setInterval(() => { if (musica !== M) return; while (prox < now() + .2) { const prev = DEST; DEST = bus; try { P.toca(paso % P.pasos, prox, d); } finally { DEST = prev; } prox += d; paso++; if (P.unaVez && paso >= P.pasos) { clearInterval(M.t); setTimeout(() => { if (musica === M) musica = null; }, 4000); break; } } }, 40);
+      }
+      musica = M;
+    }
+    function pararMusica(f = 1) { const M = musica; if (!M) return; musica = null; clearInterval(M.t); try { const t = now(); M.bus.gain.cancelScheduledValues(t); M.bus.gain.setValueAtTime(Math.max(.0002, M.bus.gain.value), t); M.bus.gain.exponentialRampToValueAtTime(.0001, t + f); setTimeout(() => { try { M.bus.disconnect(); } catch (e) {} }, f * 1000 + 300); } catch (e) {} if (M.stop) M.stop(); }
     async function cargar(url) {
       if (buffers[url]) return buffers[url]; if (cargando[url]) return cargando[url];
       if (!ac()) return null;
@@ -91,7 +147,10 @@
     return {
       LISTA_SYNTH,
       volumen(v) { vol = Math.max(0, Math.min(1, Number(v))); if (MASTER) MASTER.gain.value = vol * 1.1; },
-      mudo(v) { mudo = !!v; },
+      mudo(v) { mudo = !!v; if (mudo) pararMusica(.2); },
+      // Música de fondo: una sola a la vez, con fundido. nombre: 'synth:<pista>' | 'rec:<id>' | '' (parar)
+      musica(nombre, volumen, resolverUrl) { const v = Math.max(.0002, Math.min(1, volumen == null ? .5 : Number(volumen))); if (musica && musica.nombre === nombre) { try { musica.bus.gain.setTargetAtTime(v, now(), .2); musica.vol = v; } catch (e) {} return; } if (!nombre) pararMusica(1.2); else empezarMusica(nombre, v, resolverUrl); },
+      sonandoMusica() { return musica ? musica.nombre : ''; },
       desbloquear() { ac(); },
       precargar(url) { cargar(url); },
       // nombre: 'synth:x' | 'rec:<url>' | 'ninguno'
@@ -110,5 +169,5 @@
       }
     };
   }
-  g.EC = { esc, conectar, Sonidos, LISTA_SYNTH };
+  g.EC = { esc, conectar, Sonidos, LISTA_SYNTH, LISTA_MUSICA };
 })(window);

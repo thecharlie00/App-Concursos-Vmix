@@ -26,11 +26,13 @@ class Partida {
   // Rellena partes del estado que no existían en versiones anteriores (partidas guardadas con la 1.x)
   normalizar() {
     const S = this.estado, n = this.jugadores.length;
-    S.pulsador = Object.assign({ armado: false, excluidos: [], orden: [], ganador: -1 }, S.pulsador);
+    S.pulsador = Object.assign({ armado: false, excluidos: [], orden: [], ganador: -1, bloqueo: {}, limite: 0 }, S.pulsador);
     S.votacion = Object.assign({ id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 }, S.votacion);
     S.desempate = Object.assign({ activo: false, jugadores: [] }, S.desempate);
     S.clasificacion = Object.assign({ visible: false, modo: 'ronda' }, S.clasificacion);
     S.piezas = Object.assign({}, S.piezas);
+    S.torneo = Object.assign({ cuadro: false, podio: false }, S.torneo);
+    S.audio = Object.assign({ musica: '', volMusica: 0.5, general: 1, mudo: false }, S.audio);
     const m = S.marcador;
     while (m.puntos.length < n) m.puntos.push(0);
     m.apuestas = Array.from({ length: n }, (_, j) => (m.apuestas || [])[j] ?? null);
@@ -46,10 +48,12 @@ class Partida {
       escena: 'juego', p: 0, diseno: disenoDef, guias: false, ensayo: false,
       marcador: { visible: !!(this.plantilla.escena || {}).mostrarMarcador, puntos: this.jugadores.map((_, j) => Number((this.puntosIniciales || [])[j]) || 0), turno: this.jugadores.length ? 0 : -1,
         apuestas: this.jugadores.map(() => null), comodines: this.jugadores.map(() => []) },
-      pulsador: { armado: false, excluidos: [], orden: [], ganador: -1 },
+      pulsador: { armado: false, excluidos: [], orden: [], ganador: -1, bloqueo: {}, limite: 0 },
       votacion: { id: 0, abierta: false, visible: false, pregunta: '', opciones: [], votos: [], total: 0 },
       desempate: { activo: false, jugadores: [] },
       clasificacion: { visible: false, modo: 'ronda' },
+      torneo: { cuadro: false, podio: false }, // cuadro de eliminatorias y podio a pantalla completa
+      audio: { musica: '', volMusica: 0.5, general: 1, mudo: false }, // música de fondo y volumen en la salida
       piezas: {}, // piezas propias de la plantilla encendidas o apagadas en directo (id -> visible)
       crono: { visible: !!(this.plantilla.escena || {}).mostrarCrono, total: Number((ep.crono || {}).segundos) || 60, restante: Number((ep.crono || {}).segundos) || 60, corriendo: false, finEn: 0 },
       rotulos: {
@@ -62,6 +66,8 @@ class Partida {
     // Tras recuperar: termina giros a medias y retoma el cronómetro
     const m = this.estado.mod;
     if (m && m.giro) { const r = this.mod.aplicar(m, 'parar', {}, this.ctx()); this.estado.mod = r.estado; }
+    // Relojes propios del módulo (duelo): se vuelven a programar
+    if (m && this.mod.retomar) { const pr = this.mod.retomar(this.estado.mod, this.ctx()); if (pr) { this.programar(pr.en, () => this.ejecutar({ m: 'mod', a: pr.accion }, { interna: true }), 'mod'); if (pr.en > 5200) { const fin = this.estado.mod.finEn; this.programar(pr.en - 5030, () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); } } }
     const c = this.estado.crono;
     if (c.corriendo) { c.restante = Math.max(0, (c.finEn - Date.now()) / 1000); if (c.restante <= 0) { c.corriendo = false; c.restante = 0; } else this.programarCrono(); }
   }
@@ -116,6 +122,21 @@ class Partida {
         break;
       }
       case 'votacion': this.votacion(acc, eventos); break;
+      case 'cuadro': case 'podio': {
+        const T = S.torneo, k = acc.m, v = acc.v === undefined ? !T[k] : !!acc.v; if (v === T[k]) break;
+        T[k] = v; if (v) { T[k === 'cuadro' ? 'podio' : 'cuadro'] = false; S.clasificacion.visible = false; } eventos.push({ tipo: v ? (k + 'Entra') : (k + 'Sale') }); break;
+      }
+      // Música de fondo y volumen de la salida
+      case 'audio': {
+        const A = S.audio;
+        if (acc.musica !== undefined) { A.musica = String(acc.musica || '').slice(0, 200); eventos.push({ tipo: A.musica ? 'musicaEmpieza' : 'musicaPara' }); }
+        if (acc.volMusica !== undefined) A.volMusica = Math.max(0, Math.min(1, Number(acc.volMusica) || 0));
+        if (acc.general !== undefined) A.general = Math.max(0, Math.min(1.5, Number(acc.general) || 0));
+        if (acc.mudo !== undefined) A.mudo = !!acc.mudo;
+        break;
+      }
+      // Efecto suelto (botonera de sonidos): no cambia el estado, solo suena en las salidas
+      case 'sfx': { const n = String(acc.nombre || ''); if (/^(synth|rec):/.test(n)) { this.alEmitir(this.estado, [{ tipo: 'sfx', nombre: n }]); } return; }
       // Clasificación animada a pantalla completa (de esta ronda o del programa entero)
       case 'clasificacion': {
         const C = S.clasificacion, v = acc.v === undefined ? !C.visible : !!acc.v;
@@ -142,8 +163,8 @@ class Partida {
       }
       case 'reiniciar': {
         this.cancelarTimers();
-        const p = S.p, dis = S.diseno, rot = S.rotulos, pz = S.piezas;
-        this.estado = this.inicial(); this.estado.p = p; this.estado.diseno = dis; this.estado.rotulos = rot; this.estado.piezas = pz;
+        const p = S.p, dis = S.diseno, rot = S.rotulos, pz = S.piezas, au = S.audio;
+        this.estado = this.inicial(); this.estado.p = p; this.estado.diseno = dis; this.estado.rotulos = rot; this.estado.piezas = pz; this.estado.audio = au; this.estado.torneo = S.torneo;
         break;
       }
       case 'deshacer': {
@@ -154,7 +175,7 @@ class Partida {
       default: return;
     }
     // Eventos internos de puntos (desde los módulos)
-    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono({ a: e.a }, ev2); return ev2; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
+    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - Date.now() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
     if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); }
     this.guardar();
     this.alEmitir(this.estado, eventos);
@@ -187,22 +208,29 @@ class Partida {
     const P = this.estado.pulsador, n = this.jugadores.length, ahora = Date.now();
     if (acc.a === 'armar') {
       const exc = this.estado.desempate.activo ? this.jugadores.map((_, j) => j).filter(j => !this.estado.desempate.jugadores.includes(j)) : (Array.isArray(acc.excluidos) ? acc.excluidos.map(Number) : []);
-      Object.assign(P, { armado: true, excluidos: exc, orden: [], ganador: -1 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
-    } else if (acc.a === 'desarmar') { if (P.armado) { P.armado = false; this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorDesarmado' }); } }
-    else if (acc.a === 'reiniciar') { Object.assign(P, { armado: false, excluidos: [], orden: [], ganador: -1 }); this.ventana = null; this.cancelarTimers('pulsador'); }
+      Object.assign(P, { armado: true, excluidos: exc, orden: [], ganador: -1, limite: 0 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
+    } else if (acc.a === 'desarmar') { P.limite = 0; if (P.armado) { P.armado = false; this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorDesarmado' }); } else this.cancelarTimers('pulsador'); }
+    else if (acc.a === 'reiniciar') { Object.assign(P, { armado: false, excluidos: [], orden: [], ganador: -1, bloqueo: {}, limite: 0 }); this.ventana = null; this.cancelarTimers('pulsador'); }
     else if (acc.a === 'rearmarSin') {
       // Tras un fallo: se vuelve a armar sin quien ha fallado (y sin los que ya fallaron antes)
       const exc = [...new Set(P.excluidos.concat(P.ganador >= 0 ? [P.ganador] : [], acc.j !== undefined ? [Number(acc.j)] : []))];
-      Object.assign(P, { armado: exc.length < n, excluidos: exc, orden: [], ganador: -1 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
+      Object.assign(P, { armado: exc.length < n, excluidos: exc, orden: [], ganador: -1, limite: 0 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
     } else if (acc.a === 'decidir') {
       const v = this.ventana; this.ventana = null; if (!v || P.ganador >= 0) return;
       v.pulsos.sort((a, b) => a.t - b.t); const t0 = v.pulsos[0].t;
       P.ganador = v.pulsos[0].j; P.armado = false; P.orden = v.pulsos.map(x => ({ j: x.j, ms: Math.round(x.t - t0) }));
       eventos.push({ tipo: 'pulsado', j: P.ganador });
+      // Tiempo para responder: cuenta atrás en pantalla y en el móvil; al acabar, aviso (y se puede rearmar sin él)
+      const tr = Number((this.plantilla.escena || {}).tiempoRespuesta) || 0;
+      if (tr > 0) { const lim = Date.now() + tr * 1000; P.limite = lim; this.programar(tr * 1000, () => { const Q = this.estado.pulsador; if (Q.limite !== lim) return; Q.limite = 0; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'respuestaTiempo', j: Q.ganador }]); this.alEventos([{ tipo: 'respuestaTiempo', j: Q.ganador }]); }, 'pulsador'); }
       if (this.estado.marcador.turno !== P.ganador && (this.plantilla.escena || {}).turnoAlPulsar !== false) { this.estado.marcador.turno = P.ganador; eventos.push({ tipo: 'turno', j: P.ganador }); }
     } else if (acc.a === 'pulsar') {
       const j = Number(acc.j); if (!(j >= 0 && j < n) || P.excluidos.includes(j)) return;
       let t = Number(acc.t); if (!isFinite(t) || Math.abs(t - ahora) > 1500) t = ahora;
+      // Anti-adelantos: quien pulsa antes de que se armen se queda bloqueado unos segundos
+      const pen = Number((this.plantilla.escena || {}).penalAdelanto) || 0;
+      if (!P.armado && P.ganador < 0 && pen > 0) { P.bloqueo = Object.assign({}, P.bloqueo, { [j]: ahora + pen * 1000 }); eventos.push({ tipo: 'adelantado', j }); return; }
+      if (P.armado && P.bloqueo && P.bloqueo[j] > t) return;
       if (P.armado && P.ganador < 0) {
         if (!this.ventana) { this.ventana = { pulsos: [] }; this.programar(150, () => this.ejecutar({ m: 'pulsador', a: 'decidir' }), 'pulsador'); eventos.push({ tipo: 'pulsacion', j }); } // la decisión entra en el historial: Ctrl+Z la deshace
         if (!this.ventana.pulsos.some(x => x.j === j)) this.ventana.pulsos.push({ j, t });
@@ -217,8 +245,8 @@ class Partida {
     const V = this.estado.votacion;
     if (acc.a === 'abrir' || acc.a === 'desdePregunta') {
       let pregunta = String(acc.pregunta || ''), opciones = Array.isArray(acc.opciones) ? acc.opciones.map(String).map(x => x.trim()).filter(Boolean).slice(0, 8) : [];
-      if (acc.a === 'desdePregunta' && this.plantilla.modulo === 'preguntas') {
-        const q = (this.episodio.contenido.items || [])[this.estado.mod.idx] || {}, quit = this.estado.mod.quitadas || [];
+      if (acc.a === 'desdePregunta' && ['preguntas', 'escalera'].includes(this.plantilla.modulo)) {
+        const M = this.estado.mod, q = (this.episodio.contenido.items || [])[this.plantilla.modulo === 'escalera' ? M.nivel : M.idx] || {}, quit = M.quitadas || [];
         pregunta = q.pregunta || ''; opciones = ['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim() && !quit.includes(k)).map(k => `${k.toUpperCase()}: ${q[k]}`);
       }
       if (opciones.length < 2) return;

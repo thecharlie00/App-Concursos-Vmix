@@ -1,5 +1,24 @@
 # Novedades
 
+## 3.3.0 (diciembre 2026)
+**Cuatro concursos nuevos** (17 en total), con su paquete en la Galería, atajos de teclado y ayuda de la IA:
+- **Ordena (¿en qué orden pasó?)**: tarjetas barajadas, con foto o sin ella, que el concursante coloca en orden. Se comprueba hueco a hueco, con puntos por cada acierto, un extra si está todo bien y la solución animada. Con la columna «Ronda» caben varias rondas.
+- **Escalera de premios**: preguntas de dificultad creciente con la escalera de premios en pantalla, escalones asegurados, comodines 50 %, público (abre la votación) y llamada (pone el cronómetro), y la opción de plantarse.
+- **Ahorcado**: palabra oculta; los acentos no cuentan y la Ñ va aparte. Cada fallo dibuja un trazo de neón.
+- **Duelo cara a cara**: dos relojes, como en el ajedrez. Al acertar corre el del rival; pasar cuesta segundos. Avisa en los 5 últimos y da los puntos al ganador.
+
+**Música y efectos**: panel nuevo en Directo con cinco músicas originales generadas por el programa (sin derechos de autor), tus propios audios, fundidos, volumen de la música y general, silencio y una botonera de efectos (aplausos, fanfarria, redoble…). Todo suena en la salida de vMix u OBS.
+
+**Torneo por eliminatorias**: en la escaleta, el programa puede ser una liga (como hasta ahora) o un **cuadro de eliminatorias** a dos. Pasa quien tiene más puntos, con cabezas de serie y pases directos si no sois 4, 8 o 16. En caso de empate se elige a mano. Además, **cuadro del torneo** y **podio** animados a pantalla completa.
+
+**Pulsadores mejores**:
+- **Tiempo para responder** tras pulsar, con cuenta atrás en pantalla y en el móvil.
+- **Castigo a quien se adelanta**: si pulsa antes de que se armen, queda bloqueado unos segundos.
+- En pantalla, los tiempos de reacción de los demás.
+- En el móvil, vibraciones distintas al ganar o al adelantarse.
+
+**Resultados**: página nueva con todo lo que pasa en el directo (aciertos, fallos, puntos, pulsadores, comodines…) y los puntos de cada concurso. Puedes filtrarlo y exportarlo de dos formas: en **CSV para Excel** o como **informe imprimible / PDF**.
+
 ## 3.2.4 (diciembre 2026) — sin avisos de Windows
 - **Sin aviso del firewall al abrir.** De entrada PlatóLive solo escucha en este ordenador, así que Windows no pregunta nada. Funciona igual con vMix u OBS en el mismo PC y con el enlace por internet (pulsadores y votación desde casa).
 - **Nueva tarjeta «Red local»** en *Salidas y vMix*: un botón la activa para móviles en la wifi, el panel remoto o vMix en otro PC. Se recuerda para la próxima vez. Solo entonces Windows pregunta, una única vez.

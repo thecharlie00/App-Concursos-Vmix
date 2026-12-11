@@ -6,6 +6,10 @@ const PROVEEDORES = {
   openai: { nombre: 'OpenAI', modelo: 'gpt-4.1-mini', url: process.env.PLATOLIVE_OPENAI_URL || 'https://api.openai.com/v1/chat/completions' }
 };
 const PISTAS = {
+  ordena: 'Tarjetas para ordenar: «texto» breve (un hecho, objeto o persona) y «dato» (fecha o cifra que demuestre el orden). Escribe las filas YA en el orden correcto (de más antiguo a más reciente, o de menor a mayor). «ronda» vacía.',
+  escalera: 'Escalera de preguntas de dificultad CRECIENTE (la primera muy fácil, la última muy difícil): «pregunta», opciones «a», «b», «c», «d» plausibles y «correcta» con la letra. Reparte la correcta entre las cuatro letras.',
+  ahorcado: 'Palabras para el ahorcado: «palabra» (una palabra o dos, de 6 a 14 letras, sin números), «pista» corta y «categoria».',
+  duelo: 'Preguntas rapidísimas para un duelo contrarreloj: «pregunta» muy corta (máx. 8 palabras) y «respuesta» de una o dos palabras, sin ambigüedad.',
   paneles: 'Cada fila es un acontecimiento: «titulo» breve y «fecha» (fecha o dato que permita ordenarlos). Escribe las filas ya en el orden correcto (de más antiguo a más reciente).',
   ruleta: 'Casillas de una ruleta: «texto» corto que se ve en la casilla, «valor» (premio o puntos), «color» en hexadecimal (#rrggbb, colores variados y vivos) y «peso» 1.',
   preguntas: 'Preguntas de opción múltiple: «pregunta», opciones «a», «b», «c», «d» plausibles y de longitud parecida, y «correcta» con la letra (a, b, c o d). Reparte la respuesta correcta entre las cuatro letras.',

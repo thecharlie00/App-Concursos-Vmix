@@ -1,12 +1,12 @@
 {
   "name": "platolive",
-  "version": "3.2.4",
+  "version": "3.3.0",
   "description": "PlatóLive: concursos de televisión en directo para vMix, OBS y cualquier mezclador (pulsadores, votación por móvil y chat, IA, clasificación animada, galería de formatos)",
   "main": "server/index.js",
   "bin": "server/arranque.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node test/motor.test.js && node test/directo.test.js && node test/fuzz.test.js && node test/formatos31.test.js && node test/integracion.js",
+    "test": "node test/motor.test.js && node test/directo.test.js && node test/fuzz.test.js && node test/formatos31.test.js && node test/formatos33.test.js && node test/integracion.js",
     "exe": "pkg . --targets node22-win-x64 --output dist/PlatoLive.exe --no-bytecode --public-packages \"*\" --public",
     "mac": "pkg . --targets node22-macos-arm64,node22-macos-x64 --out-path dist/mac --no-bytecode --public-packages \"*\" --public"
   },

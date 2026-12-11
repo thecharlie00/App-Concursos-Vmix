@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.2.4';
+const VERSION = '3.3.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -227,7 +227,43 @@ function alEmitir(estado, eventos) {
   difundir(mensajeMini(), esMovil);
 }
 // Acciones de vMix asociadas a eventos de la plantilla
+/* --------------------------- Registro: lo que pasa en el directo, para repasarlo y exportarlo --------------------------- */
+const rutaRegistro = () => path.join(almacen.carpeta(), 'registro.json');
+const NO_REGISTRAR = new Set(['votos', 'pulsacion', 'coloca', 'quita', 'voltea', 'tapa', 'ultimos', 'aviso', 'sfx', 'pausa', 'opciones', 'pregunta', 'tiempoAviso', 'pulsadorArmado', 'pulsadorDesarmado', 'rotuloEntra', 'rotuloSale', 'piezaEntra', 'piezaSale', 'escena', 'musicaEmpieza', 'musicaPara', '_deshacer', 'contador', 'cambio', 'cuadroSale', 'podioSale', 'clasificacionSale']);
+let registroMem = null, tRegistro = null;
+function leerRegistro() { if (!almacen.actual) return { eventos: [], resultados: {} }; if (!registroMem || registroMem.proyecto !== almacen.actual) { const r = almacen.leerJSON(rutaRegistro()) || {}; registroMem = { proyecto: almacen.actual, eventos: Array.isArray(r.eventos) ? r.eventos : [], resultados: r.resultados || {} }; } return registroMem; }
+function guardarRegistro() { clearTimeout(tRegistro); tRegistro = setTimeout(() => { try { const R = leerRegistro(); almacen.escribirJSON(rutaRegistro(), { eventos: R.eventos, resultados: R.resultados }); } catch (e) { } }, 800); }
+function registrar(eventos) {
+  if (!partida || !almacen.actual) return;
+  const R = leerRegistro(), def = definiciones()[partida.plantilla.modulo] || {}, nombres = def.eventos || {}, js = partida.jugadores, ep = partida.episodio, ahora = Date.now();
+  for (const e of eventos) {
+    if (!e || !e.tipo || e.tipo[0] === '_' || NO_REGISTRAR.has(e.tipo) || (e.tipo === 'cambio' && !partida.estado)) continue;
+    const j = e.j !== undefined ? Number(e.j) : undefined;
+    R.eventos.push({ t: ahora, ep: ep.id, episodio: ep.nombre, tipo: e.tipo, que: nombres[e.tipo] || ({ cargado: 'Empieza el concurso' })[e.tipo] || e.tipo, j, jugador: j !== undefined && js[j] ? js[j].nombre : '', delta: e.delta, ensayo: !!partida.estado.ensayo });
+  }
+  if (R.eventos.length > 5000) R.eventos.splice(0, R.eventos.length - 5000);
+  // Resultado de cada concurso: los puntos con los que va (o con los que acabó)
+  R.resultados[ep.id] = { episodio: ep.nombre, modulo: partida.plantilla.modulo, jugadores: js.map((x, k) => ({ nombre: x.nombre, color: x.color, puntos: partida.estado.marcador.puntos[k] || 0 })), t: ahora };
+  guardarRegistro();
+}
+function csv(filas) { return '\ufeff' + filas.map(f => f.map(v => { const x = v === undefined || v === null ? '' : String(v); return /[";\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(';')).join('\r\n'); }
+const horaLocal = t => new Date(t).toLocaleString('es-ES', { hour12: false });
+function informeHTML() {
+  const R = leerRegistro(), p = almacen.proyecto || {}, prog = infoPrograma(), res = Object.values(R.resultados).sort((a, b) => a.t - b.t);
+  const e = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const tabla = r => { const L = r.jugadores.slice().sort((a, b) => b.puntos - a.puntos); return `<table><tr><th>#</th><th>Jugador</th><th>Puntos</th></tr>${L.map((j, k) => `<tr><td>${k + 1}</td><td><i style="background:${e(j.color || '#888')}"></i>${e(j.nombre)}</td><td>${e(j.puntos)}</td></tr>`).join('')}</table>`; };
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe · ${e(p.nombre)}</title><style>
+    body{font:14px/1.45 Inter,system-ui,sans-serif;color:#1d1d24;max-width:900px;margin:30px auto;padding:0 24px} h1{font-size:26px;margin:0} h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #ff3d63;padding-bottom:4px}
+    .sub{color:#666;margin:4px 0 20px} table{border-collapse:collapse;width:100%;margin:6px 0} th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #e4e4ea} th{font-size:12px;text-transform:uppercase;color:#777}
+    td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px} .ev td{font-size:12.5px} .imp{position:fixed;top:16px;right:16px;padding:8px 16px;border:0;border-radius:8px;background:#ff3d63;color:#fff;font-weight:700;cursor:pointer}
+    @media print{.imp{display:none} body{margin:0}}</style></head><body><button class="imp" onclick="print()">Imprimir o guardar en PDF</button>
+    <h1>${e(p.nombre || 'PlatóLive')}</h1><div class="sub">Informe del directo · ${e(horaLocal(Date.now()))} · PlatóLive ${VERSION}</div>
+    ${prog ? `<h2>Programa${prog.tipo === 'eliminatorias' ? ' (eliminatorias)' : ''}</h2>${prog.tipo === 'eliminatorias' && prog.campeon >= 0 ? `<p>🏆 Campeón: <b>${e(prog.jugadores[prog.campeon].nombre)}</b></p>` : ''}${tabla({ jugadores: prog.jugadores })}` : ''}
+    <h2>Resultados por concurso</h2>${res.length ? res.map(r => `<h3 style="margin:14px 0 2px">${e(r.episodio)}</h3>${tabla(r)}`).join('') : '<p>Todavía no se ha jugado ningún concurso.</p>'}
+    <h2>Lo que pasó</h2><table class="ev"><tr><th>Hora</th><th>Concurso</th><th>Qué</th><th>Jugador</th><th>Puntos</th></tr>${R.eventos.filter(x => !x.ensayo).slice(-800).map(x => `<tr><td>${e(new Date(x.t).toLocaleTimeString('es-ES', { hour12: false }))}</td><td>${e(x.episodio)}</td><td>${e(x.que)}</td><td>${e(x.jugador)}</td><td>${x.delta !== undefined ? (x.delta > 0 ? '+' : '') + e(x.delta) : ''}</td></tr>`).join('')}</table></body></html>`;
+}
 function alEventos(eventos) {
+  try { registrar(eventos); } catch (e) { console.error('Registro:', e.message); }
   const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
   const { ip, puerto } = p.ajustes.vmix;
   if (partida.estado.ensayo) return;
@@ -245,14 +281,41 @@ function alEventos(eventos) {
 // Con el programa activado, los mismos jugadores pasan de un concurso a otro de la escaleta llevando sus puntos,
 // y tras cada concurso pueden pasar solo los N mejores.
 const rutaPrograma = () => path.join(almacen.carpeta(), 'programa.json');
-function configPrograma() { const c = (almacen.proyecto && almacen.proyecto.ajustes.programa) || {}; return { activo: !!c.activo && Array.isArray(c.jugadores) && c.jugadores.length > 0, jugadores: c.jugadores || [], pasan: c.pasan || {}, puntos: c.puntos === 'cero' ? 'cero' : 'arrastrar' }; }
+function configPrograma() { const c = (almacen.proyecto && almacen.proyecto.ajustes.programa) || {}; return { activo: !!c.activo && Array.isArray(c.jugadores) && c.jugadores.length > 0, jugadores: c.jugadores || [], pasan: c.pasan || {}, puntos: c.puntos === 'cero' ? 'cero' : 'arrastrar', tipo: c.tipo === 'eliminatorias' && (c.jugadores || []).length >= 2 ? 'eliminatorias' : 'liga' }; }
+/* ---- Torneo por eliminatorias: cuadro de partidos a dos. Cada concurso de la escaleta es un partido. ---- */
+// -1 = hueco libre (pasa el otro sin jugar), -2 = por decidir
+function crearCuadro(n) {
+  let tam = 2; while (tam < n) tam *= 2;
+  // Orden clásico de cabezas de serie (1 contra el último, y 1 y 2 solo se cruzan en la final)
+  let orden = [0]; while (orden.length < tam) { const L = orden.length * 2; orden = orden.flatMap(x => [x, L - 1 - x]); }
+  const r0 = []; for (let i = 0; i < tam; i += 2) { const a = orden[i] < n ? orden[i] : -1, b = orden[i + 1] < n ? orden[i + 1] : -1; r0.push({ a, b, g: -2 }); }
+  const rondas = [r0]; for (let k = tam / 4; k >= 1; k /= 2) rondas.push(Array.from({ length: k }, () => ({ a: -2, b: -2, g: -2 })));
+  const C = { rondas }; avanzarCuadro(C); return C;
+}
+function avanzarCuadro(C) {
+  C.rondas.forEach((R, r) => R.forEach((M, m) => {
+    if (r > 0) { const pa = C.rondas[r - 1][2 * m], pb = C.rondas[r - 1][2 * m + 1]; M.a = pa.g; M.b = pb.g; }
+    if (M.g === -2 || M.g === undefined) { if (M.a >= 0 && M.b === -1) M.g = M.a; else if (M.b >= 0 && M.a === -1) M.g = M.b; else if (M.a === -1 && M.b === -1) M.g = -1; }
+    if (M.g >= 0 && M.g !== M.a && M.g !== M.b) M.g = -2; // el ganador ya no está en este partido (se corrigió uno anterior)
+  }));
+}
+function partidoActual(C) { for (let r = 0; r < C.rondas.length; r++) for (let m = 0; m < C.rondas[r].length; m++) { const M = C.rondas[r][m]; if (M.a >= 0 && M.b >= 0 && M.g < 0) return { r, m }; } return null; }
+function campeon(C) { const F = C.rondas[C.rondas.length - 1][0]; return F && F.g >= 0 ? F.g : -1; }
 function estadoPrograma() {
   const c = configPrograma(); let v = almacen.actual ? almacen.leerJSON(rutaPrograma()) : null;
   if (!v || !Array.isArray(v.activos) || v.puntos.length !== c.jugadores.length || v.activos.some(i => i >= c.jugadores.length)) v = { activos: c.jugadores.map((_, i) => i), puntos: c.jugadores.map(() => 0), rondas: [] };
+  if (c.tipo === 'eliminatorias' && (!v.cuadro || v.cuadro.n !== c.jugadores.length)) v.cuadro = Object.assign(crearCuadro(c.jugadores.length), { n: c.jugadores.length });
   return v;
 }
 function guardarPrograma(v) { almacen.escribirJSON(rutaPrograma(), v); }
-function reiniciarPrograma() { const c = configPrograma(); const v = { activos: c.jugadores.map((_, i) => i), puntos: c.jugadores.map(() => 0), rondas: [] }; guardarPrograma(v); return v; }
+function reiniciarPrograma() { const c = configPrograma(); const v = { activos: c.jugadores.map((_, i) => i), puntos: c.jugadores.map(() => 0), rondas: [] }; if (c.tipo === 'eliminatorias') v.cuadro = Object.assign(crearCuadro(c.jugadores.length), { n: c.jugadores.length }); guardarPrograma(v); return v; }
+// Cierra el partido en juego: gana quien tenga más puntos (con empate no se cierra: se repite o se elige a mano)
+function cerrarPartido() {
+  if (!partida || !partida.programa || !partida.programa.partido) return null;
+  const v = estadoPrograma(), { r, m } = partida.programa.partido, M = v.cuadro && v.cuadro.rondas[r] && v.cuadro.rondas[r][m]; if (!M || M.g >= 0) return v;
+  const pts = partida.estado.marcador.puntos, idx = partida.programa.indices; if (pts[0] === pts[1]) { v.empate = true; return v; }
+  M.g = idx[pts[0] > pts[1] ? 0 : 1]; M.puntos = [pts[0], pts[1]]; avanzarCuadro(v.cuadro); delete v.empate; guardarPrograma(v); return v;
+}
 // Al salir hacia delante de un concurso: se apuntan los puntos y se quedan los N mejores
 function cerrarRonda() {
   const c = configPrograma(); if (!c.activo || !partida || !partida.programa) return null;
@@ -266,14 +329,22 @@ function cerrarRonda() {
 function infoPrograma() {
   const c = configPrograma(); if (!c.activo) return null; const v = estadoPrograma();
   const ult = v.rondas[v.rondas.length - 1];
-  return { jugadores: c.jugadores.map((j, i) => ({ nombre: j.nombre, color: j.color, puntos: v.puntos[i], sigue: v.activos.includes(i) })), rondas: v.rondas.length, eliminados: ult ? ult.fuera.map(i => c.jugadores[i].nombre) : [], pasan: c.pasan, modoPuntos: c.puntos };
+  const base = { tipo: c.tipo, jugadores: c.jugadores.map((j, i) => ({ nombre: j.nombre, color: j.color, puntos: v.puntos[i], sigue: v.activos.includes(i) })), rondas: v.rondas.length, eliminados: ult ? ult.fuera.map(i => c.jugadores[i].nombre) : [], pasan: c.pasan, modoPuntos: c.puntos };
+  if (c.tipo === 'eliminatorias' && v.cuadro) { const act = partidoActual(v.cuadro), cam = campeon(v.cuadro); Object.assign(base, { cuadro: v.cuadro.rondas, actual: act, campeon: cam, empate: !!v.empate, eliminados: [] }); base.jugadores.forEach((j, i) => { j.sigue = cam >= 0 ? i === cam : !v.cuadro.rondas.some(R => R.some(M => M.g >= 0 && (M.a === i || M.b === i) && M.g !== i)); }); }
+  return base;
 }
 function cargarPartida(epId, { paso } = {}) {
   const p = almacen.proyecto; const ep = p.episodios.find(e => e.id === epId); if (!ep) throw new Error('Episodio no encontrado');
   const pl = p.plantillas.find(x => x.id === ep.plantillaId); if (!pl) throw new Error('El episodio no tiene plantilla');
   if (!MODULOS[pl.modulo]) throw new Error('Módulo desconocido: ' + pl.modulo);
   const c = configPrograma(); let extra = {};
-  if (c.activo) {
+  if (c.activo && c.tipo === 'eliminatorias') {
+    let v; if (paso === 'primero') v = reiniciarPrograma(); else if (paso === 'siguiente') v = cerrarPartido() || estadoPrograma(); else v = estadoPrograma();
+    const act = partidoActual(v.cuadro), F = v.cuadro.rondas[v.cuadro.rondas.length - 1][0];
+    const par = act ? [v.cuadro.rondas[act.r][act.m].a, v.cuadro.rondas[act.r][act.m].b] : (F.a >= 0 && F.b >= 0 ? [F.a, F.b] : c.jugadores.map((_, i) => i).slice(0, 2));
+    // Con la partida guardada del mismo partido se sigue; si cambia el partido, empieza de cero
+    extra = { jugadores: par.map(i => Object.assign({}, c.jugadores[i])), puntosIniciales: null, nueva: paso === 'siguiente' || paso === 'primero', programa: { indices: par, partido: act } };
+  } else if (c.activo) {
     let v;
     if (paso === 'primero') v = reiniciarPrograma();
     else if (paso === 'siguiente') v = cerrarRonda() || estadoPrograma();
@@ -286,6 +357,7 @@ function cargarPartida(epId, { paso } = {}) {
   partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos }, extra));
   if (extra.programa) partida.programa = extra.programa;
   if (extra.nueva) partida.guardar();
+  try { registrar([{ tipo: 'cargado' }]); } catch (e) { }
   p.ajustes.directo = epId; almacen.guardar(p);
   refrescarTodo();
   return partida;
@@ -415,6 +487,13 @@ function atajo(partes, q, res) {
     if (dest < 0 || dest >= esc.length) return json(res, 409, { error: v1 === 'anterior' ? 'Ya estás en el primero' : 'Ya estás en el último' });
     cargarPartida(esc[dest], { paso: v1 === 'anterior' ? 'anterior' : (dest === 0 && v1 === 'primero') ? 'primero' : 'siguiente' }); return json(res, 200, { ok: true, episodio: esc[dest], posicion: dest + 1, total: esc.length, programa: infoPrograma() });
   }
+  if (orden === 'programa' && v1 === 'ganador') {
+    // Elegir a mano el ganador de un partido del cuadro (empate, o corregir): /atajo/programa/ganador/<ronda>-<partido>/<jugador | nadie>
+    const c = configPrograma(); if (c.tipo !== 'eliminatorias') return json(res, 409, { error: 'El programa no es por eliminatorias' });
+    const v = estadoPrograma(), [r, m] = String(v2 || '').split('-').map(Number), M = v.cuadro.rondas[r] && v.cuadro.rondas[r][m], j = partes[3] === 'nadie' ? -2 : Number(partes[3]);
+    if (!M || !(j === -2 || j === M.a || j === M.b)) return json(res, 400, { error: 'Partido o jugador no válido' });
+    M.g = j; delete v.empate; avanzarCuadro(v.cuadro); guardarPrograma(v); refrescarTodo(); return json(res, 200, { ok: true, programa: infoPrograma() });
+  }
   if (orden === 'programa') { if (v1 === 'reiniciar') { reiniciarPrograma(); if (partida) cargarPartida(partida.episodio.id, { paso: 'primero' }); refrescarTodo(); } return json(res, 200, { ok: true, programa: infoPrograma() }); }
   if (orden === 'cargar') { const ep = almacen.proyecto && almacen.proyecto.episodios.find(x => x.id === v1 || x.nombre === v1); if (!ep) return json(res, 404, { error: 'Episodio no encontrado' }); cargarPartida(ep.id); return json(res, 200, { ok: true }); }
   if (!partida) return json(res, 409, { error: 'No hay episodio en directo' });
@@ -510,6 +589,7 @@ async function rutas(req, res) {
     if (ruta === '/pulsador') return enviarArchivo(req, res, path.join(WEB, 'pulsador.html'));
     if (ruta === '/votar') return enviarArchivo(req, res, path.join(WEB, 'votar.html'));
     if (ruta === '/recinto') return enviarArchivo(req, res, path.join(WEB, 'recinto.html'));
+    if (ruta === '/informe') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(informeHTML()); }
     if (ruta === '/api/idioma' && req.method === 'GET') return json(res, 200, { idioma: almacen.ajustes.idioma || 'es', idiomas: [['es', 'Español'], ['en', 'English']] });
     if (ruta === '/api/idioma' && req.method === 'POST') { if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' }); const b = await leerJSON(req); almacen.ajustes.idioma = ['es', 'en'].includes(b.idioma) ? b.idioma : 'es'; almacen.guardarAjustes(); difundir(JSON.stringify({ t: 'idioma', idioma: almacen.ajustes.idioma })); return json(res, 200, { ok: true, idioma: almacen.ajustes.idioma }); }
     if (ruta === '/api/qr' && req.method === 'GET') { const svg = await QR.toString(String(u.searchParams.get('texto') || '').slice(0, 600), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }); res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(svg); }
@@ -528,6 +608,15 @@ async function rutas(req, res) {
     }
     if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, producto: PRODUCTO, licencia: licencia(), puerto: PUERTO, red: enRed(), ips: enRed() ? ipsLocales() : [], datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
     if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' });
+    if (ruta === '/api/registro' && M === 'GET') { const R = leerRegistro(); return json(res, 200, { eventos: R.eventos.slice(-Number(u.searchParams.get('n') || 400)), resultados: R.resultados, total: R.eventos.length }); }
+    if (ruta === '/api/registro' && M === 'DELETE') { if (!esLocal(req)) return json(res, 403, { error: 'Solo desde el ordenador del programa' }); const R = leerRegistro(); R.eventos = []; R.resultados = {}; guardarRegistro(); return json(res, 200, { ok: true }); }
+    if (ruta === '/api/exportar/resultados.csv' || ruta === '/api/exportar/registro.csv') {
+      const R = leerRegistro(); let filas;
+      if (ruta.endsWith('resultados.csv')) { filas = [['Concurso', 'Puesto', 'Jugador', 'Puntos', 'Hora']]; Object.values(R.resultados).sort((a, b) => a.t - b.t).forEach(r => r.jugadores.slice().sort((a, b) => b.puntos - a.puntos).forEach((j, k) => filas.push([r.episodio, k + 1, j.nombre, j.puntos, horaLocal(r.t)]))); const pr = infoPrograma(); if (pr) pr.jugadores.slice().sort((a, b) => b.puntos - a.puntos).forEach((j, k) => filas.push(['PROGRAMA', k + 1, j.nombre, j.puntos, ''])); }
+      else { filas = [['Hora', 'Concurso', 'Evento', 'Jugador', 'Puntos', 'Ensayo']]; R.eventos.forEach(x => filas.push([horaLocal(x.t), x.episodio, x.que, x.jugador, x.delta, x.ensayo ? 'sí' : ''])); }
+      const nombre = String((almacen.proyecto || {}).nombre || 'platolive').replace(/[^\w\- ]+/g, '').trim() || 'platolive';
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${nombre} - ${ruta.endsWith('resultados.csv') ? 'resultados' : 'registro'}.csv"`, 'Cache-Control': 'no-store' }); return res.end(csv(filas));
+    }
     if (ruta === '/api/red' && M === 'POST') {
       if (!esLocal(req)) return json(res, 403, { error: 'La red local solo se cambia en el ordenador del programa' });
       const b = await leerJSON(req); json(res, 200, { ok: true, red: !!b.red });

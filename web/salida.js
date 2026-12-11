@@ -9,7 +9,9 @@
   const CAPA = NOMBRE_SALIDA === 'capa';                     // sin fondo, para overlay
   const PREVIEW = Q.get('preview') === '1', DEMO = Q.get('demo') || '', EDITAR = Q.get('editar') === '1';
   const W = 1920, H = 1080;
-  const snd = EC.Sonidos(); if (Q.get('mute') === '1') snd.mudo(true);
+  const snd = EC.Sonidos(), SILENCIO = Q.get('mute') === '1'; if (SILENCIO) snd.mudo(true);
+  // Volumen general y música de fondo, mandados desde el control
+  function aplicarAudio(st) { const A = st.audio || {}; if (SILENCIO) return; snd.mudo(!!A.mudo); snd.volumen((CTX.tema.volumen != null ? CTX.tema.volumen : .8) * (A.general != null ? A.general : 1)); if (!PREVIEW && !EDITAR) snd.musica(A.musica || '', A.volMusica != null ? A.volMusica : .5, recursoUrl); }
 
   const stage = document.getElementById('stage');
   const world = document.createElement('div'); world.className = 'world'; stage.appendChild(world);
@@ -64,6 +66,8 @@
   /* ---------------- efectos ---------------- */
   const efecto = k => !(CTX && CTX.tema && CTX.tema.efectos && CTX.tema.efectos[k] === false);
   function sparkle(host, x0, y0, w, h, n) { if (!efecto('chispas')) return; for (let k = 0; k < n; k++) { const s = document.createElement('i'); s.className = 'spark'; s.style.left = (x0 + w * Math.random()) + 'px'; s.style.top = (y0 + h * Math.random()) + 'px'; s.style.animationDelay = (k * 45) + 'ms'; const sc = .5 + Math.random(); s.style.width = s.style.height = (46 * sc) + 'px'; host.appendChild(s); fx(() => s.remove(), 1600); } }
+  // Chispas sobre un elemento cualquiera (coordenadas del escenario)
+  function chispasEn(e, n) { if (!e || !e.getBoundingClientRect) return; const b = e.getBoundingClientRect(), sb = stage.getBoundingClientRect(), k = W / sb.width; sparkle(world, (b.left - sb.left) * k, (b.top - sb.top) * k, b.width * k, b.height * k, n); }
   function confetti() { if (!efecto('confeti')) return; const c = CTX.tema.colores, cols = [c.oro, c.neon, '#fff1c4', '#ff9a2e', '#ffd3dd']; for (let k = 0; k < 150; k++) { const e = document.createElement('i'); e.className = 'conf'; e.style.left = (Math.random() * 1920) + 'px'; e.style.background = cols[k % cols.length]; const s = .6 + Math.random() * .9; e.style.width = (12 * s) + 'px'; e.style.height = (18 * s) + 'px'; e.style.setProperty('--dx', (Math.random() * 300 - 150) + 'px'); e.style.setProperty('--r', (Math.random() * 1440 - 720) + 'deg'); e.style.animationDuration = (2.6 + Math.random() * 2.2) + 's'; e.style.animationDelay = (Math.random() * .7) + 's'; world.appendChild(e); fx(() => e.remove(), 6000); } }
   function shake() { if (!efecto('temblor')) return; world.classList.remove('shake'); reflow(world); world.classList.add('shake'); fx(() => world.classList.remove('shake'), 500); }
 
@@ -752,6 +756,9 @@
     const jg = (CTX.episodio.jugadores || [])[j]; if (!jg || !pulsaEl) return;
     pulsaEl.style.setProperty('--c', jg.color || CTX.tema.colores.neon);
     pulsaEl.innerHTML = `<small>${esc(TX('Pulsa'))}</small>${bigText(jg.nombre || '')}`;
+    // Tiempos de reacción del resto (si han pulsado en el mismo instante)
+    const O = ((ST && ST.pulsador && ST.pulsador.orden) || []).filter(o => o.ms != null && o.j !== j).slice(0, 3);
+    if (O.length) pulsaEl.insertAdjacentHTML('beforeend', `<div class="pulsa-ms">${O.map(o => `<span>${esc(((CTX.episodio.jugadores || [])[o.j] || {}).nombre || '')} +${(o.ms / 1000).toFixed(3)} s</span>`).join('')}</div>`);
     pulsaEl.classList.remove('on'); reflow(pulsaEl); pulsaEl.classList.add('on');
     clearTimeout(mostrarPulsa.t); mostrarPulsa.t = setTimeout(() => pulsaEl.classList.remove('on'), 2600);
     sparkle(world, 560, 380, 800, 260, 14); shake();
@@ -919,6 +926,195 @@
     }
   };
 
+
+  /* ---------- Ordena ---------- */
+  RENDER.ordena = {
+    build(Z, reg, ctx) {
+      this.Z = Z; this.reg = reg; this.r = -1; this.vacio = !(ctx.episodio.contenido.items || []).length;
+      if (this.vacio) { Z.innerHTML = `<div class="vacio"><span class="script" style="font-size:60px">${TX('Sin tarjetas')}</span></div>`; return; }
+      Z.innerHTML = '<div class="od"></div>'; this.el = Z.querySelector('.od');
+    },
+    rondas() { const items = CTX.episodio.contenido.items || [], g = [], pos = {}; items.forEach((it, i) => { const k = String(it.ronda || '').trim(); if (!(k in pos)) { pos[k] = g.length; g.push([]); } if (g[pos[k]].length < 8) g[pos[k]].push(i); }); return g; },
+    construir(m) {
+      const items = CTX.episodio.contenido.items, g = this.rondas()[m.r] || [], n = g.length, reg = this.reg, gap = 22;
+      const cw = Math.min(300, (reg.w - (n - 1) * gap) / n), ch = Math.min(cw * 1.02, (reg.h - 150) / 2), W0 = n * cw + (n - 1) * gap, x0 = reg.x + (reg.w - W0) / 2;
+      const yB = reg.y + 70, yH = yB + ch + 60;
+      this.L = { cw, ch, gap, x0, yB, yH };
+      const carta = (i, k) => { const it = items[i] || {}, img = recursoUrl(it.imagen); return `<div class="od-c ent" data-i="${i}" style="--i:${k};width:${cw}px;height:${ch}px">${img ? `<div class="od-im" style="background-image:url('${esc(img)}')"></div>` : ''}<div class="od-t${img ? '' : ' grande'}">${esc(it.texto || '')}</div><div class="od-d"></div></div>`; };
+      let h = `<div class="od-en" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px">${esc(CTX.reglas.enunciado || '')}${this.rondas().length > 1 ? ` <small>${TX('Ronda')} ${m.r + 1}/${this.rondas().length}</small>` : ''}</div>`;
+      for (let p = 0; p < n; p++) h += `<div class="od-h ent" style="--i:${p};left:${x0 + p * (cw + gap)}px;top:${yH}px;width:${cw}px;height:${ch}px"><b>${p + 1}</b></div>`;
+      h += (m.baraja[m.r] || []).map((i, k) => carta(i, k)).join('');
+      this.el.innerHTML = h; this.r = m.r;
+      this.posBaraja = {}; (m.baraja[m.r] || []).forEach((i, k) => { this.posBaraja[i] = k; });
+    },
+    colocarCartas(m, anim) {
+      const L = this.L; $$('.od-c', this.el).forEach(c => {
+        const i = +c.dataset.i, sol = m.fase === 'solucion', g = this.rondas()[m.r] || [];
+        let p = sol ? g.indexOf(i) : m.prop.indexOf(i), x, y;
+        if (p >= 0) { x = L.x0 + p * (L.cw + L.gap); y = L.yH; } else { const k = this.posBaraja[i]; x = L.x0 + k * (L.cw + L.gap); y = L.yB; }
+        c.style.left = x + 'px'; c.style.top = y + 'px'; c.classList.toggle('puesta', p >= 0);
+        const res = m.fase === 'comprobado' ? m.res[m.prop.indexOf(i)] : sol ? 1 : 0;
+        c.classList.toggle('ok', res === 1); c.classList.toggle('mal', res === 2);
+        c.querySelector('.od-d').textContent = (m.fase !== 'ordenando') ? ((CTX.episodio.contenido.items[i] || {}).dato || '') : '';
+        c.classList.toggle('dato', m.fase !== 'ordenando');
+      });
+      $$('.od-h', this.el).forEach((h, p) => h.classList.toggle('llena', m.fase === 'solucion' || p < m.prop.length));
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod; if (m.r !== this.r || !this.el.firstChild) this.construir(m);
+      const comp = anim && ev.some(e => e.tipo === 'compruebaOk' || e.tipo === 'compruebaMal');
+      if (comp) {
+        // Se comprueba hueco a hueco, de izquierda a derecha
+        const prev = Object.assign({}, m, { fase: 'ordenando' }); this.colocarCartas(prev, false);
+        m.prop.forEach((i, p) => later(() => { const c = this.el.querySelector(`.od-c[data-i="${i}"]`); if (!c) return; c.classList.add('dato', m.res[p] === 1 ? 'ok' : 'mal'); c.querySelector('.od-d').textContent = (CTX.episodio.contenido.items[i] || {}).dato || ''; tocar(m.res[p] === 1 ? 'compruebaOk' : 'compruebaMal', { k: p }); if (m.res[p] === 1) chispasEn(c, 5); }, 500 + p * 650));
+        if (ev.some(e => e.tipo === 'perfecto')) later(() => { tocar('perfecto'); confetti(); bannerTexto(CTX.reglas.textoPerfecto || '¡Orden perfecto!'); }, 700 + m.prop.length * 650);
+        else later(() => shake(), 600 + m.prop.length * 650);
+        return;
+      }
+      this.colocarCartas(m, anim);
+      if (anim) ev.forEach(e => { if (['coloca', 'quita', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'solucion') { tocar('solucion'); } });
+    }
+  };
+
+  /* ---------- Escalera de premios ---------- */
+  RENDER.escalera = {
+    build(Z, reg, ctx) {
+      this.Z = Z; this.reg = reg; this.nivel = -1; const items = ctx.episodio.contenido.items || []; this.vacio = !items.length;
+      if (this.vacio) { Z.innerHTML = `<div class="vacio"><span class="script" style="font-size:60px">${TX('Sin preguntas')}</span></div>`; return; }
+      const r = ctx.reglas, P = String(r.premios || '').split(/[,;\n]/).map(x => Number(String(x).replace(/[^\d.-]/g, ''))).filter(x => isFinite(x) && String(x) !== '');
+      const n = Math.min(items.length, P.length || items.length), seg = String(r.seguros || '').split(/[,;\s]+/).map(Number);
+      this.P = P; this.n = n; const div = curL === 'dividido', lw = div ? 300 : 360, qx = reg.x, qw = reg.w - lw - 40;
+      const fmt = v => (r.prefijo || '') + fmtNum(v, 0) + (r.sufijo || '');
+      this.fmt = fmt;
+      const eh = Math.min(64, (reg.h - 70) / n);
+      Z.innerHTML = `<div class="es">
+        <div class="es-esc ent" style="left:${reg.x + reg.w - lw}px;top:${reg.y}px;width:${lw}px;height:${reg.h}px">
+          <div class="es-com">${['c50', 'publico', 'llamada'].filter(k => r[{ c50: 'c50', publico: 'cPublico', llamada: 'cLlamada' }[k]] !== false).map(k => `<i data-c="${k}">${{ c50: '50%', publico: '👥', llamada: '☎' }[k]}</i>`).join('')}</div>
+          ${Array.from({ length: n }, (_, k) => n - 1 - k).map(k => `<div class="es-n${seg.includes(k + 1) ? ' seg' : ''}" data-n="${k}" style="height:${eh}px"><span>${k + 1}</span><b>${esc(fmt(P[k] ?? 0))}</b></div>`).join('')}
+        </div>
+        <div class="pq es-q" style="left:${qx}px;top:${reg.y}px;width:${qw}px;height:${reg.h}px;justify-content:center"></div>
+        <div class="es-fin"></div></div>`;
+      this.el = Z.querySelector('.es'); this.q = Z.querySelector('.es-q');
+    },
+    pintarPregunta(i) {
+      const q = CTX.episodio.contenido.items[i] || {}, dividido = curL === 'dividido', opts = ['a', 'b', 'c', 'd'].filter(k => (q[k] || '').trim());
+      this.q.innerHTML = `<div class="num">${esc(TX('Por'))} ${esc(this.fmt(this.P[i] ?? 0))}</div><div class="hex preg oculto" style="font-size:${dividido ? 32 : 42}px">${esc(q.pregunta || '')}</div><div class="opts">` +
+        opts.map(k => `<div class="hex opt oculto" data-k="${k}" style="font-size:${dividido ? 24 : 32}px"><b>${k.toUpperCase()}</b><span>${esc(q[k])}</span></div>`).join('') + '</div>';
+      this.nivel = i;
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod, q = CTX.episodio.contenido.items[m.nivel] || {};
+      if (m.nivel !== this.nivel) this.pintarPregunta(m.nivel);
+      const vis = m.fase !== 'oculta';
+      $$('.preg', this.q).forEach(e => e.classList.toggle('oculto', !vis));
+      $$('.opt', this.q).forEach((o, j) => {
+        const k = o.dataset.k; if (vis && o.classList.contains('oculto') && anim) later(() => o.classList.remove('oculto'), 300 + j * 180); else o.classList.toggle('oculto', !vis);
+        o.classList.toggle('quitada', m.quitadas.includes(k)); o.classList.toggle('elegida', m.elegida === k && m.fase === 'elegida');
+        o.classList.toggle('ok', ['acertada', 'fallada'].includes(m.fase) && k === q.correcta); o.classList.toggle('mal', m.fase === 'fallada' && k === m.elegida);
+      });
+      $$('.es-n', this.el).forEach(e => { const k = +e.dataset.n; e.classList.toggle('act', k === m.nivel && !m.fin); e.classList.toggle('hecho', k < m.nivel || (k === m.nivel && m.fase === 'acertada')); });
+      $$('.es-com i', this.el).forEach(i => i.classList.toggle('usado', m.usados.includes(i.dataset.c)));
+      const F = this.el.querySelector('.es-fin');
+      F.classList.toggle('on', !!m.fin);
+      if (m.fin) F.innerHTML = `<div><small>${esc(TX(m.fin === 'gana' ? '¡Escalera completa!' : m.fin === 'planta' ? 'Se planta con' : 'Se lleva'))}</small>${bigText(this.fmt(m.ganado))}</div>`;
+      if (anim) ev.forEach(e => {
+        if (['pregunta', 'elegida', 'cambio', 'planta'].includes(e.tipo)) tocar(e.tipo);
+        if (e.tipo === 'comodin') { tocar('comodin'); chispasEn(this.el.querySelector(`.es-com i[data-c="${e.k}"]`), 8); }
+        if (e.tipo === 'correcta') { tocar('correcta'); chispasEn(this.q.querySelector(`.opt[data-k="${e.k}"]`), 10); }
+        if (e.tipo === 'sube') later(() => tocar('sube'), 700);
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+        if (e.tipo === 'gana') later(() => { tocar('gana'); confetti(); }, 900);
+      });
+      suspense(anim && m.fase === 'elegida'); if (m.fase !== 'elegida') suspense(false);
+    }
+  };
+
+  /* ---------- Ahorcado ---------- */
+  RENDER.ahorcado = {
+    // Trazos del dibujo (se ven en orden según los fallos)
+    TRAZOS: ['M20 190 H120', 'M50 190 V20', 'M50 20 H130', 'M130 20 V45', 'circle', 'M130 85 V135', 'M130 98 L108 120 M130 98 L152 120', 'M130 135 L110 168 M130 135 L150 168', 'M50 55 L85 20', 'M20 190 L50 160', 'M80 190 L50 160', 'M100 30 L120 30'],
+    build(Z, reg, ctx) {
+      this.Z = Z; this.reg = reg; this.idx = -1; this.vacio = !(ctx.episodio.contenido.items || []).length;
+      if (this.vacio) { Z.innerHTML = `<div class="vacio"><span class="script" style="font-size:60px">${TX('Sin palabras')}</span></div>`; return; }
+      const max = Math.max(1, Math.min(12, Number(ctx.reglas.fallos) || 7)), dw = Math.min(520, reg.h * .95), c = CTX.tema.colores;
+      // Con menos de 12 fallos se reparten los trazos importantes (horca, cabeza, cuerpo, brazos, piernas)
+      const orden = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], prior = [4, 5, 6, 7, 3, 2, 1, 0, 8, 9, 10, 11].slice(0, max).sort((a, b) => a - b);
+      this.usar = prior;
+      const svg = this.usar.map((t, k) => this.TRAZOS[t] === 'circle' ? `<circle class="tz" data-k="${k}" cx="130" cy="65" r="20" pathLength="1"/>` : `<path class="tz" data-k="${k}" d="${this.TRAZOS[t]}" pathLength="1"/>`).join('');
+      Z.innerHTML = `<div class="ah">
+        <svg class="ah-d ent" viewBox="0 0 170 200" style="left:${reg.x}px;top:${reg.y + (reg.h - dw) / 2}px;width:${dw * .85}px;height:${dw}px;--n:${c.neon}">${svg}</svg>
+        <div class="ah-z" style="left:${reg.x + dw * .85 + 40}px;top:${reg.y}px;width:${reg.w - dw * .85 - 40}px;height:${reg.h}px">
+          <div class="ah-cat"></div><div class="ah-p"></div><div class="ah-pi"></div><div class="ah-us"></div><div class="ah-f"></div></div></div>`;
+      this.el = Z.querySelector('.ah'); void orden;
+    },
+    pintarPalabra(i) {
+      const it = CTX.episodio.contenido.items[i] || {}, txt = String(it.palabra || ''), z = this.el.querySelector('.ah-z');
+      const pal = txt.split(/\s+/).filter(Boolean), largo = Math.max(...pal.map(p => p.length), 1), anchoZ = z.offsetWidth || 1000;
+      const t = Math.max(44, Math.min(96, (anchoZ - 40) / Math.min(largo + 0.5, 14) - 10));
+      this.el.querySelector('.ah-p').innerHTML = pal.map(p => `<span class="ah-w">${[...p].map(ch => /[\p{L}\p{N}]/u.test(ch) ? `<i data-l="${esc(normL(ch))}" style="width:${t}px;height:${t * 1.25}px;font-size:${t * .78}px"><b>${esc(ch.toUpperCase())}</b></i>` : `<em style="font-size:${t * .78}px">${esc(ch)}</em>`).join('')}</span>`).join('');
+      this.el.querySelector('.ah-cat').textContent = it.categoria || '';
+      this.el.querySelector('.ah-pi').textContent = CTX.reglas.mostrarPista !== false ? (it.pista || '') : '';
+      this.idx = i;
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod; if (m.idx !== this.idx) this.pintarPalabra(m.idx);
+      const fin = m.fase !== 'jugando';
+      $$('.ah-p i', this.el).forEach((x, k) => { const on = fin || m.usadas.includes(x.dataset.l); if (on && !x.classList.contains('on') && anim) later(() => x.classList.add('on'), (k % 8) * 70); else x.classList.toggle('on', on); x.classList.toggle('perdida', m.fase === 'perdido' && !m.usadas.includes(x.dataset.l)); });
+      $$('.tz', this.el).forEach(t => t.classList.toggle('on', +t.dataset.k < m.fallos));
+      this.el.querySelector('.ah-d').classList.toggle('perdido', m.fase === 'perdido');
+      const mal = m.usadas.filter(l => !$$(`.ah-p i[data-l="${l}"]`, this.el).length);
+      this.el.querySelector('.ah-us').innerHTML = mal.map(l => `<s>${esc(l)}</s>`).join('');
+      const F = this.el.querySelector('.ah-f'); F.innerHTML = m.fase === 'resuelto' ? `<span class="script" style="font-size:64px">${esc(TX('¡Resuelto!'))}</span>` : m.fase === 'perdido' ? `<span class="script" style="font-size:56px;--neon:${esc(CTX.tema.colores.fallo)}">${esc(TX('¡Se acabó!'))}</span>` : '';
+      if (anim) ev.forEach(e => {
+        if (e.tipo === 'acierto') { tocar('acierto'); later(() => $$(`.ah-p i[data-l="${e.l}"]`, this.el).forEach(x => chispasEn(x, 3)), 200); }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+        if (e.tipo === 'resuelto') { tocar('resuelto'); confetti(); }
+        if (e.tipo === 'perdido') later(() => tocar('perdido'), 400);
+        if (e.tipo === 'cambio') tocar('cambio');
+      });
+    }
+  };
+
+  /* ---------- Duelo cara a cara ---------- */
+  RENDER.duelo = {
+    build(Z, reg, ctx) {
+      this.Z = Z; this.reg = reg; this.vacio = !(ctx.episodio.contenido.items || []).length || (ctx.episodio.jugadores || []).length < 2;
+      if (this.vacio) { Z.innerHTML = `<div class="vacio"><span class="script" style="font-size:60px">${TX('Hacen falta dos jugadores y preguntas')}</span></div>`; return; }
+      const div = curL === 'dividido', cw = div ? 330 : 420;
+      Z.innerHTML = `<div class="du">${[0, 1].map(k => `<div class="du-r ent" data-k="${k}" style="--i:${k};left:${k ? reg.x + reg.w - cw : reg.x}px;top:${reg.y + 20}px;width:${cw}px;height:${reg.h - 40}px"><div class="du-n"></div><div class="du-t"></div><div class="du-bar"><i></i></div></div>`).join('')}
+        <div class="du-q" style="left:${reg.x + cw + 40}px;top:${reg.y}px;width:${reg.w - 2 * cw - 80}px;height:${reg.h}px"><div class="du-img"></div><div class="hex du-p"><span></span></div><div class="du-res"></div></div></div>`;
+      this.el = Z.querySelector('.du'); this.idx = -1; this.ult = '';
+    },
+    apply(st, ev, anim) {
+      if (this.vacio) return;
+      const m = st.mod, js = CTX.episodio.jugadores, items = CTX.episodio.contenido.items, tot = Math.max(5, Number(CTX.reglas.segundos) || 45);
+      $$('.du-r', this.el).forEach(r => { const k = +r.dataset.k, j = js[m.js[k]] || {}; r.style.setProperty('--c', j.color || CTX.tema.colores.neon); r.querySelector('.du-n').textContent = j.nombre || ''; r.classList.toggle('act', k === m.turno && m.perdedor < 0); r.classList.toggle('pierde', m.perdedor === k); r.classList.toggle('gana', m.perdedor >= 0 && m.perdedor !== k); });
+      const P = this.el.querySelector('.du-p'), it = items[m.idx] || {}, img = recursoUrl(it.imagen);
+      const pintaQ = () => { P.querySelector('span').textContent = m.perdedor >= 0 ? `${TX('¡Gana')} ${(js[m.js[1 - m.perdedor]] || {}).nombre || ''}!` : (m.empezado ? it.pregunta || '' : TX('¿Preparados?')); const I = this.el.querySelector('.du-img'); I.style.backgroundImage = img && m.empezado && m.perdedor < 0 ? `url('${img}')` : ''; I.classList.toggle('on', !!(img && m.empezado && m.perdedor < 0)); };
+      const U = m.ultima, R = this.el.querySelector('.du-res');
+      const resp = anim && U && ev.some(e => e.tipo === 'acierto' || e.tipo === 'pasa');
+      if (resp && CTX.reglas.mostrarRespuesta !== false) { R.innerHTML = `<b class="${U.ok ? 'ok' : 'mal'}">${U.ok ? '✓' : '→'} ${esc((items[U.i] || {}).respuesta || '')}</b>`; R.classList.remove('on'); reflow(R); R.classList.add('on'); }
+      if (m.idx !== this.idx || ev.some(e => e.tipo === 'pierde' || e.tipo === 'empieza')) { this.idx = m.idx; P.classList.add('cambia'); later(() => { pintaQ(); P.classList.remove('cambia'); }, anim ? 160 : 0); } else pintaQ();
+      cancelAnimationFrame(this.raf);
+      const pinta = () => {
+        $$('.du-r', this.el).forEach(r => { const k = +r.dataset.k, rest = m.corriendo && k === m.turno ? Math.max(0, (m.finEn - CON.ahora()) / 1000) : m.t[k];
+          const txt = rest >= 10 ? String(Math.ceil(rest)) : rest > 0 ? rest.toFixed(1) : '0'; const T = r.querySelector('.du-t'); if (T.dataset.t !== txt) { T.innerHTML = bigText(txt); T.dataset.t = txt; }
+          r.querySelector('.du-bar i').style.width = (100 * Math.min(1, rest / tot)) + '%'; r.classList.toggle('alerta', m.corriendo && k === m.turno && rest <= 5 && rest > 0); });
+        if (m.corriendo) this.raf = requestAnimationFrame(pinta);
+      };
+      pinta();
+      if (anim) ev.forEach(e => {
+        if (['empieza', 'pasa', 'pausa', 'cambio'].includes(e.tipo)) tocar(e.tipo);
+        if (e.tipo === 'acierto') { tocar('acierto'); chispasEn(this.el.querySelector(`.du-r[data-k="${e.j}"] .du-t`), 8); }
+        if (e.tipo === 'ultimos') { for (let k = 0; k < 5; k++) later(() => { if (st.mod.corriendo) tocar('ultimos', { k }); }, k * 1000); }
+        if (e.tipo === 'pierde') { tocar('pierde'); shake(); later(confetti, 600); }
+      });
+    }
+  };
+
   /* ---------------- clasificación animada ---------------- */
   // Filas colocadas por puesto; al cambiar los puntos se recolocan deslizando (como en las galas de TV)
   let clasEl = null, clasSig = '';
@@ -952,6 +1148,67 @@
       el.querySelector('.cl-p').textContent = pos + 1; el.querySelector('.cl-b i').style.width = Math.max(2, 100 * f.puntos / max) + '%';
       const v = el.querySelector('.cl-v'); if (v.dataset.v !== String(f.puntos)) { v.dataset.v = f.puntos; v.innerHTML = bigText(String(Math.round(f.puntos * 100) / 100)); }
     });
+  }
+
+  /* ---------------- cuenta atrás para responder tras pulsar ---------------- */
+  let respEl = null, respRaf = 0;
+  function actualizarRespuesta(st) {
+    const P = st.pulsador || {}; cancelAnimationFrame(respRaf);
+    if (!(P.limite > 0 && P.ganador >= 0)) { if (respEl) respEl.classList.remove('on'); return; }
+    if (!respEl) { respEl = document.createElement('div'); respEl.className = 'resp-cd'; world.appendChild(respEl); }
+    const jg = (CTX.episodio.jugadores || [])[P.ganador] || {}, tot = Math.max(1, Number(((CTX.plantilla || {}).escena || {}).tiempoRespuesta) || 5);
+    respEl.style.setProperty('--c', jg.color || CTX.tema.colores.neon); respEl.classList.add('on');
+    let ult = -1;
+    const pinta = () => { const r = Math.max(0, (P.limite - CON.ahora()) / 1000), s = Math.ceil(r);
+      if (s !== ult) { ult = s; respEl.innerHTML = `<span>${esc(jg.nombre || '')}</span>${bigText(String(s))}<i style="width:${100 * r / tot}%"></i>`; if (s <= 3 && s > 0) tocar('tiempoAviso'); }
+      const i = respEl.querySelector('i'); if (i) i.style.width = (100 * r / tot) + '%';
+      if (r > 0) respRaf = requestAnimationFrame(pinta); else respEl.classList.remove('on'); };
+    pinta();
+  }
+
+  /* ---------------- torneo: cuadro de eliminatorias y podio ---------------- */
+  let cuadroEl = null, podioEl = null, cuadroSig = '', podioSig = '';
+  function actualizarTorneo(st, anim) {
+    if (!cuadroEl) return; const T = st.torneo || {}, PR = CTX.programa;
+    const verC = !!T.cuadro && PR && PR.tipo === 'eliminatorias' && PR.cuadro;
+    cuadroEl.classList.toggle('on', !!verC);
+    if (verC) {
+      const sig = JSON.stringify([PR.cuadro, PR.actual]);
+      if (sig !== cuadroSig) {
+        const R = PR.cuadro, nR = R.length, js = PR.jugadores, alto = 760, ancho = 1760, cw = Math.min(360, (ancho - (nR - 1) * 60) / nR);
+        const nom = i => i >= 0 ? esc((js[i] || {}).nombre || '') : i === -1 ? '—' : '?', col = i => i >= 0 ? esc((js[i] || {}).color || CTX.tema.colores.neon) : 'transparent';
+        const tituloR = k => { const q = nR - k; return TX(q === 1 ? 'Final' : q === 2 ? 'Semifinales' : q === 3 ? 'Cuartos' : q === 4 ? 'Octavos' : 'Ronda ' + (k + 1)); };
+        let h = `<div class="cu-t">${bigText(TX('Cuadro del torneo'))}</div><div class="cu" style="width:${ancho}px;height:${alto}px">`;
+        R.forEach((ronda, k) => {
+          const x = k * (cw + (ancho - nR * cw) / Math.max(1, nR - 1)), hueco = alto / ronda.length;
+          h += `<div class="cu-r" style="left:${x}px;width:${cw}px">${tituloR(k)}</div>`;
+          ronda.forEach((M, m) => {
+            const y = hueco * m + hueco / 2 - 58, act = PR.actual && PR.actual.r === k && PR.actual.m === m;
+            const fila = (i, lado) => `<div class="cu-j${M.g >= 0 && M.g === i ? ' gana' : M.g >= 0 && i >= 0 ? ' fuera' : ''}" style="--c:${col(i)}"><i></i><span>${nom(i)}</span>${M.puntos && i >= 0 ? `<b>${M.puntos[lado]}</b>` : ''}</div>`;
+            if (M.a === -1 && M.b === -1) return;
+            h += `<div class="cu-m${act ? ' act' : ''} ent" style="--i:${k * 4 + m};left:${x}px;top:${y}px;width:${cw}px">${fila(M.a, 0)}${fila(M.b, 1)}</div>`;
+            if (k < nR - 1) { const yn = (alto / R[k + 1].length) * Math.floor(m / 2) + alto / R[k + 1].length / 2, x2 = x + cw, xm = x2 + ((ancho - nR * cw) / Math.max(1, nR - 1)) / 2; h += `<svg class="cu-l" style="left:${x2}px;top:0;width:${xm - x2 + 2}px;height:${alto}px"><path d="M0 ${y + 58} H${xm - x2} V${yn}"/></svg>`; }
+          });
+        });
+        if (PR.campeon >= 0) h += `<div class="cu-c" style="left:${ancho - cw}px;top:${alto / 2 + 80}px;width:${cw}px"><span>🏆 ${esc(TX('Campeón'))}</span>${bigText(nom(PR.campeon))}</div>`;
+        cuadroEl.innerHTML = h + '</div>';
+        if (anim && !cuadroSig) tocar('presentar');
+        cuadroSig = sig;
+      }
+    } else cuadroSig = '';
+    // Podio: campeón y finalistas (eliminatorias) o los tres primeros (programa o ronda)
+    const verP = !!T.podio; podioEl.classList.toggle('on', verP);
+    if (verP) {
+      let tres = [];
+      if (PR && PR.tipo === 'eliminatorias' && PR.cuadro) { const F = PR.cuadro[PR.cuadro.length - 1][0], S = PR.cuadro[PR.cuadro.length - 2] || []; const g = F.g, seg = F.g >= 0 ? (F.a === g ? F.b : F.a) : -1, ter = S.map(M => M.g >= 0 ? (M.a === M.g ? M.b : M.a) : -1).filter(i => i >= 0)[0]; tres = [g, seg, ter === undefined ? -1 : ter].map(i => i >= 0 ? PR.jugadores[i] : null); }
+      else { const L = PR ? PR.jugadores.map(j => ({ nombre: j.nombre, color: j.color, puntos: j.puntos })) : (CTX.episodio.jugadores || []).map((j, i) => ({ nombre: j.nombre, color: j.color, puntos: st.marcador.puntos[i] || 0 })); if (PR) { const vivos = CTX.episodio.jugadores || []; L.forEach(f => { const k = vivos.findIndex(v => v.nombre === f.nombre); if (k >= 0) f.puntos = Math.max(f.puntos, st.marcador.puntos[k] || 0); }); } tres = L.sort((a, b) => b.puntos - a.puntos).slice(0, 3); }
+      const sig = JSON.stringify(tres);
+      if (sig !== podioSig) {
+        podioSig = sig; const orden = [1, 0, 2], alt = [300, 420, 220];
+        podioEl.innerHTML = `<div class="po">${orden.map(k => { const j = tres[k]; return j ? `<div class="po-c" style="--c:${esc(j.color || CTX.tema.colores.neon)};--d:${(2 - k) * 0.7}s"><div class="po-n">${esc(j.nombre || '')}${j.puntos !== undefined ? `<small>${esc(String(j.puntos))}</small>` : ''}</div><div class="po-b" style="height:${alt[k]}px">${bigText(String(k + 1))}</div></div>` : '<div class="po-c vacio"></div>'; }).join('')}</div>`;
+        if (anim) { fx(() => tocar('presentar'), 100); fx(() => { snd.tocar('synth:fanfarria'); confetti(); }, 2300); }
+      }
+    } else podioSig = '';
   }
 
   /* ---------------- piezas propias (texto, imagen, QR, reloj, chat) ---------------- */
@@ -1065,6 +1322,8 @@
     const fp = document.createElement('div'); fp.className = 'fpaviso'; world.appendChild(fp);
     construirExtras();
     clasEl = document.createElement('div'); clasEl.className = 'clasificacion'; world.appendChild(clasEl); clasSig = '';
+    cuadroEl = document.createElement('div'); cuadroEl.className = 'clasificacion torneo-cuadro'; world.appendChild(cuadroEl); cuadroSig = '';
+    podioEl = document.createElement('div'); podioEl.className = 'clasificacion torneo-podio'; world.appendChild(podioEl); podioSig = '';
     marcaAgua();
     primero = true;
   }
@@ -1093,13 +1352,17 @@
     world.classList.toggle('esc-portada', st.escena === 'portada'); world.classList.toggle('esc-vacia', st.escena === 'vacia');
     if (anim && ev.some(e => e.tipo === 'escena')) tocar('escena');
     if (R) R.apply(st, ev || [], anim);
-    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st); actualizarClasificacion(st, anim); actualizarPiezas(st);
+    actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st); actualizarClasificacion(st, anim); actualizarTorneo(st, anim); actualizarRespuesta(st); actualizarPiezas(st); aplicarAudio(st);
     if (anim) ev.forEach(e => {
+      if (e.tipo === 'sfx') snd.tocar(e.nombre, null, recursoUrl);
       if (e.tipo === 'puntos') tocar('puntos');
       if (e.tipo === 'tiempoAviso') tocar('tiempoAviso');
       if (e.tipo === 'tiempoFin') { tocar('tiempoFin'); shake(); }
       if (e.tipo === 'rotuloEntra') tocar('rotuloEntra'); if (e.tipo === 'rotuloSale') tocar('rotuloSale');
       if (e.tipo === 'pulsado') { tocar('pulsado'); mostrarPulsa(e.j); }
+      if (e.tipo === 'adelantado') tocar('adelantado');
+      if (e.tipo === 'respuestaTiempo') { tocar('respuestaTiempo'); shake(); }
+      if (e.tipo === 'cuadroEntra' || e.tipo === 'podioEntra') tocar(e.tipo);
       if (e.tipo === 'pulsadorArmado') tocar('pulsadorArmado');
       if (e.tipo === 'desempate') { tocar('desempate'); bannerTexto(TX('¡Desempate!')); }
       if (['apuesta', 'apuestaGanada', 'apuestaPerdida', 'comodin', 'votacionAbierta', 'votacionCerrada', 'turno', 'desempateFin'].includes(e.tipo)) tocar(e.tipo);
