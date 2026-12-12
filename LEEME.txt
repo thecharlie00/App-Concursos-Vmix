@@ -64,6 +64,17 @@ PREPARAR UN CONCURSO
 7. Hoja enlazada (en Contenido): el contenido puede venir de Google
    Sheets o de un CSV y actualizarse solo.
 
+TRANSICIONES (3.14)
+1. Transiciones → «Desde una plantilla…» o «＋ Nueva».
+2. Cada fila de la línea de tiempo es lo que se anima (toda la salida,
+   el marcador, una capa de color con texto…). Doble clic en una fila
+   añade un fotograma clave; arrastra los rombos para moverlos. Abajo
+   eliges el valor y la curva. Espacio reproduce la vista previa.
+3. Debajo van los sonidos y los cortes de vMix u OBS, en su momento.
+4. En Concursos → Ajustes y aspecto: «Transición de entrada» (al
+   cargarlo en el directo) y «de salida» (antes del siguiente).
+5. En el Directo, panel Transiciones: lanzar, cortar y «Sin animaciones».
+
 Para pasar una plantilla a otro ordenador: Concursos → «Exportar»
 crea un archivo .concurso con todo lo que usa (fotos, sonidos…).
 En el otro ordenador: Inicio → «Importar plantilla (.concurso)».

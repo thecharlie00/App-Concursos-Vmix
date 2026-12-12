@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.13.0';
+const VERSION = '3.14.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -116,11 +116,13 @@ function temaCon(tema, asp) {
   if (asp.fondo && asp.fondo.tipo) t.fondo = Object.assign({}, tema.fondo, lleno(asp.fondo));
   return t;
 }
+const TRE = require('../web/transicion-esquema');
+const transicionesProyecto = () => ((almacen.proyecto || {}).transiciones) || [];
 function contexto(par = partida) {
   const p = almacen.proyecto; if (!p) return null;
   const recursos = {}; p.recursos.forEach(r => { recursos[r.id] = { url: '/recursos/' + r.archivo, tipo: r.tipo, nombre: r.nombre }; });
   const L = licencia();
-  const base = { proyecto: { id: p.id, nombre: p.nombre }, tema: p.tema, recursos, version: VERSION, licencia: { edicion: L.edicion, marca: L.marca, pro: L.pro, piezas: LIC.puede(L, 'piezas') }, chat: chatPantalla() };
+  const base = { proyecto: { id: p.id, nombre: p.nombre }, tema: p.tema, recursos, version: VERSION, licencia: { edicion: L.edicion, marca: L.marca, pro: L.pro, piezas: LIC.puede(L, 'piezas') }, chat: chatPantalla(), transiciones: p.transiciones || [] };
   if (!par) return base;
   base.tema = temaCon(p.tema, par.plantilla && par.plantilla.aspecto);
   const def = definiciones()[par.plantilla.modulo];
@@ -145,7 +147,7 @@ function crearDemo(ws, forzar, reset) {
     id: 'demo', nombre: 'Contenido de ejemplo', plantillaId: pl.id, contenido: JSON.parse(JSON.stringify(EJEMPLOS[pl.modulo] || { items: [] })),
     jugadores: [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
     rotulos: { invitado: { nombre: 'Nombre del invitado', detalle: 'Invitado' }, presentador: { nombre: 'Presentador', detalle: 'Presenta' } }, crono: { segundos: 30 } };
-  const sb = new Partida({ almacen: almacenFalso, episodio: ep, plantilla: pl,
+  const sb = new Partida({ almacen: almacenFalso, episodio: ep, plantilla: pl, transiciones: transicionesProyecto,
     alEmitir: (estado, eventos) => enviar(JSON.stringify({ t: 'estado', estado, eventos, acciones: sb.acciones(), ahora: Date.now() })) });
   if (previo) { if (sb.huella() === previo.huella) { sb.estado = previo.estado; sb.limpiarTransitorios(); } else sb.estado.diseno = previo.estado.diseno; } // al editar se conserva la prueba
   demos.set(ws.sesion, { sb, plantilla: ws.demo });
@@ -396,11 +398,29 @@ function alEventos(eventos) {
   try { registrar(eventos); } catch (e) { console.error('Registro:', e.message); }
   // Automatizaciones: «cuando pasa X, haz Y» con cualquier atajo (OBS, sonidos, tienda, comodines…). En ensayo no se disparan.
   if (partida && !partida.estado.ensayo) for (const e of eventos) for (const r of ajObs().automatizaciones || []) if (r.evento === e.tipo && r.hacer && (!/^\/?(atajo\/)?obs\//.test(r.hacer) || ['obs', 'ambos'].includes(mezclador()))) setTimeout(() => ejecutarOrden(r.hacer), Number(r.retardo) || 0);
-  const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl || !Array.isArray(pl.vmix)) return;
+  // Salida cancelada (otra acción del operador): el concurso siguiente se carga ya
+  if (cargaPendiente && eventos.some(e => e.tipo === 'transicionCancelada' && e.origen === 'salida')) cargaPendiente.correr();
+  const p = almacen.proyecto, pl = partida && partida.plantilla; if (!p || !pl) return;
   const { ip, puerto } = p.ajustes.vmix || {}, mez = mezclador();
+  // Reglas «PlatóLive»: lanzar una transición cuando pasa algo (no son del mezclador: también funcionan en ensayo)
+  for (const e of eventos) for (const regla of (Array.isArray(pl.vmix) ? pl.vmix : [])) {
+    if (regla.mezclador !== 'plato' || regla.evento !== e.tipo || regla.funcion !== 'transicion' || !regla.input) continue;
+    if (/^transicion/.test(e.tipo) && e.id === regla.input) continue; // una transición no se relanza a sí misma
+    setTimeout(() => { if (partida) partida.ejecutar({ m: 'transicion', a: 'lanzar', id: regla.input, origen: 'regla' }, { interna: true }); }, Number(regla.retardo) || 0);
+  }
+  // Cortes del mezclador que van dentro de una transición (los programa el motor en su momento exacto)
+  if (!partida.estado.ensayo) for (const e of eventos) {
+    if (e.tipo !== 'transicionMezclador') continue;
+    const jug = partida.jugadores[partida.estado.marcador.turno];
+    if (e.plataforma === 'obs') { if (mez !== 'obs' && mez !== 'ambos') continue; const ord = ordenObs({ funcion: e.funcion, input: e.input, valor: e.valor }, jug); if (ord) obs.orden(ord).catch(err => avisoObs(err.message)); continue; }
+    if (mez !== 'vmix' && mez !== 'ambos') continue;
+    let input = String(e.input || ''); if (input.includes('{camara}')) { if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
+    vmix.funcion(ip, puerto, e.funcion, { Input: input, Value: e.valor }).catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control'));
+  }
+  if (!Array.isArray(pl.vmix)) return;
   if (partida.estado.ensayo) return;
   for (const e of eventos) for (const regla of pl.vmix) {
-    if (regla.evento !== e.tipo || !regla.funcion) continue;
+    if (regla.evento !== e.tipo || !regla.funcion || regla.mezclador === 'plato') continue;
     const jug = partida.jugadores[e.j !== undefined ? e.j : partida.estado.marcador.turno];
     if (regla.mezclador === 'obs') {
       // Acciones de OBS: {camara} = la escena o la fuente de OBS del jugador del evento
@@ -487,7 +507,22 @@ function infoPrograma() {
   if (c.tipo === 'eliminatorias' && v.cuadro) { const act = partidoActual(v.cuadro), cam = campeon(v.cuadro); Object.assign(base, { cuadro: v.cuadro.rondas, actual: act, campeon: cam, empate: !!v.empate, eliminados: [] }); base.jugadores.forEach((j, i) => { j.sigue = cam >= 0 ? i === cam : !v.cuadro.rondas.some(R => R.some(M => M.g >= 0 && (M.a === i || M.b === i) && M.g !== i)); }); }
   return base;
 }
-function cargarPartida(epId, { paso } = {}) {
+/* Transición de salida: antes de cambiar de concurso se reproduce la salida del que está en el aire y, cuando acaba,
+ * se carga el siguiente. Si el operador vuelve a pedir el cambio mientras tanto (o la salida se cancela), se carga ya:
+ * en directo manda el operador, nunca la animación. */
+let cargaPendiente = null;
+function conTransicionSalida(fn) {
+  if (cargaPendiente) { const c = cargaPendiente; cargaPendiente = null; clearTimeout(c.t); c.ok(null); return Promise.resolve().then(fn); } // con prisa: ya
+  const id = partida && partida.idTransicion('salida');
+  if (!id || !partida.defTransicion(id)) return Promise.resolve().then(fn);
+  partida.ejecutar({ m: 'transicion', a: 'lanzar', id, origen: 'salida' }, { interna: true });
+  const D = (partida.estado.transicion || {}).duracion || 0;
+  return new Promise((ok, mal) => {
+    const c = { ok, correr: () => { if (cargaPendiente !== c) return; cargaPendiente = null; clearTimeout(c.t); try { ok(fn()); } catch (e) { mal(e); } } };
+    c.t = setTimeout(c.correr, D + 60); cargaPendiente = c;
+  });
+}
+function cargarPartida(epId, { paso, entrada = true } = {}) {
   const p = almacen.proyecto; const ep = p.episodios.find(e => e.id === epId); if (!ep) throw new Error('Episodio no encontrado');
   const pl = p.plantillas.find(x => x.id === ep.plantillaId); if (!pl) throw new Error('El episodio no tiene plantilla');
   if (!MODULOS[pl.modulo]) throw new Error('Módulo desconocido: ' + pl.modulo);
@@ -508,12 +543,13 @@ function cargarPartida(epId, { paso } = {}) {
     extra.programa = { indices };
   }
   if (partida) partida.cerrar();
-  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos }, extra));
+  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos, transiciones: transicionesProyecto }, extra));
   if (extra.programa) partida.programa = extra.programa;
   if (extra.nueva) partida.guardar();
   try { registrar([{ tipo: 'cargado' }]); } catch (e) { }
   p.ajustes.directo = epId; almacen.guardar(p);
   refrescarTodo();
+  if (entrada) partida.lanzarEntrada(); // transición de entrada del concurso (no al abrir el programa y recuperar el directo)
   setTimeout(() => { try { comunidad.repintar(); } catch (e) { } }, 50);
   return partida;
 }
@@ -641,7 +677,7 @@ function atajo(partes, q, res) {
     const pos = partida ? esc.indexOf(partida.episodio.id) : -1;
     const dest = v1 === 'anterior' ? (pos <= 0 ? -1 : pos - 1) : v1 === 'primero' ? 0 : (pos < 0 ? 0 : pos + 1);
     if (dest < 0 || dest >= esc.length) return json(res, 409, { error: v1 === 'anterior' ? 'Ya estás en el primero' : 'Ya estás en el último' });
-    cargarPartida(esc[dest], { paso: v1 === 'anterior' ? 'anterior' : (dest === 0 && v1 === 'primero') ? 'primero' : 'siguiente' }); return json(res, 200, { ok: true, episodio: esc[dest], posicion: dest + 1, total: esc.length, programa: infoPrograma() });
+    conTransicionSalida(() => cargarPartida(esc[dest], { paso: v1 === 'anterior' ? 'anterior' : (dest === 0 && v1 === 'primero') ? 'primero' : 'siguiente' })).then(() => json(res, 200, { ok: true, episodio: esc[dest], posicion: dest + 1, total: esc.length, programa: infoPrograma() }), er => json(res, 409, { error: er.message })); return;
   }
   if (orden === 'programa' && v1 === 'ganador') {
     // Elegir a mano el ganador de un partido del cuadro (empate, o corregir): /atajo/programa/ganador/<ronda>-<partido>/<jugador | nadie>
@@ -651,7 +687,7 @@ function atajo(partes, q, res) {
     M.g = j; delete v.empate; avanzarCuadro(v.cuadro); guardarPrograma(v); refrescarTodo(); return json(res, 200, { ok: true, programa: infoPrograma() });
   }
   if (orden === 'programa') { if (v1 === 'reiniciar') { reiniciarPrograma(); if (partida) cargarPartida(partida.episodio.id, { paso: 'primero' }); refrescarTodo(); } return json(res, 200, { ok: true, programa: infoPrograma() }); }
-  if (orden === 'cargar') { const ep = almacen.proyecto && almacen.proyecto.episodios.find(x => x.id === v1 || x.nombre === v1); if (!ep) return json(res, 404, { error: 'Episodio no encontrado' }); cargarPartida(ep.id); return json(res, 200, { ok: true }); }
+  if (orden === 'cargar') { const ep = almacen.proyecto && almacen.proyecto.episodios.find(x => x.id === v1 || x.nombre === v1); if (!ep) return json(res, 404, { error: 'Episodio no encontrado' }); conTransicionSalida(() => cargarPartida(ep.id)).then(() => json(res, 200, { ok: true }), er => json(res, 409, { error: er.message })); return; }
   if (!partida) return json(res, 409, { error: 'No hay episodio en directo' });
   const e = partida.estado, alt = (val, actual) => val === 'alternar' || val === undefined ? !actual : val === 'on' || val === '1' || val === 'si';
   let acc = null;
@@ -681,6 +717,12 @@ function atajo(partes, q, res) {
     case 'sfx': acc = { m: 'sfx', nombre: /^(synth|rec):/.test(v1 || '') ? v1 : 'synth:' + (v1 || 'ding') }; break;
     case 'rankingchat': acc = { m: 'chatRanking', v: alt(v1, e.chat && e.chat.ranking), top: topChat() }; break;
     case 'alerta': acc = { m: 'alerta', tipo: 'texto', texto: decodeURIComponent(v1 || ''), quien: decodeURIComponent(v2 || '') }; break;
+    case 'transicion': {
+      if (v1 === 'cancelar') { acc = { m: 'transicion', a: 'cancelar' }; break; }
+      const nom = decodeURIComponent(v1 || ''), t = transicionesProyecto().find(x => x.id === nom || x.nombre === nom); if (!t) return json(res, 404, { error: 'Transición no encontrada: ' + nom });
+      acc = { m: 'transicion', a: 'lanzar', id: t.id, origen: 'atajo' }; break;
+    }
+    case 'animar': acc = { m: 'animar', v: alt(v1, !e.sinAnimar) }; break;
     case 'resolverApuesta': acc = { m: 'resolverApuesta', j: Number(v1), ok: v2 === 'ok' || v2 === '1' || v2 === 'si' }; break;
     default: return json(res, 404, { error: 'Orden desconocida: ' + orden });
   }
@@ -794,7 +836,7 @@ async function rutas(req, res) {
     if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
     if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
     if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = b.ejemplos ? crearProyectoEjemplo(b.nombre) : almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
-    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); almacen.abrir(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); almacen.abrir(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d, { entrada: false }); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
     if (ruta === '/api/proyectos/importar' && M === 'POST') { const b = await leerCuerpo(req); const id = almacen.importarProyecto(b.toString('utf8')); return json(res, 200, { id }); }
     if (ruta.startsWith('/api/proyectos/') && M === 'DELETE') {
       const id = ruta.split('/').pop(); if (!almacen.lista().some(x => x.id === id)) return json(res, 404, { error: 'No existe' });
@@ -810,6 +852,7 @@ async function rutas(req, res) {
       const p = await leerJSON(req); if (p.id !== almacen.actual) return json(res, 400, { error: 'El proyecto no coincide' });
       if (!p || !Array.isArray(p.plantillas) || !Array.isArray(p.episodios) || !p.tema) return json(res, 400, { error: 'Proyecto no válido' });
       p.recursos = almacen.proyecto.recursos; // los recursos solo se cambian por su API
+      { const vistos = new Set(); p.transiciones = (Array.isArray(p.transiciones) ? p.transiciones : []).slice(0, 200).map(TRE.normalizar).filter(t => t && !vistos.has(t.id) && vistos.add(t.id)); }
       p.ajustes = Object.assign({}, p.ajustes, { directo: almacen.proyecto.ajustes.directo }); // el episodio en directo lo decide el servidor
       almacen.guardar(p);
       aplicarAPartida(p);
@@ -839,7 +882,7 @@ async function rutas(req, res) {
       return res.end(JSON.stringify(d));
     }
     if (ruta === '/api/importar/concurso' && M === 'POST') { const b = await leerCuerpo(req); almacen.crearCopia('antes-de-importar'); const r = importarPaquete(b.toString('utf8'), u.searchParams.get('tema') === '1'); refrescarTodo(); return json(res, 200, r); }
-    if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); cargarPartida(b.episodio); return json(res, 200, { ok: true, recuperada: !!partida.recuperada }); }
+    if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); if (!almacen.proyecto.episodios.some(e => e.id === b.episodio)) return json(res, 404, { error: 'Episodio no encontrado' }); const r = await conTransicionSalida(() => cargarPartida(b.episodio)); return json(res, 200, { ok: true, recuperada: !!(r && r.recuperada), saltada: !r }); }
     if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
     if (ruta === '/api/fuente/sincronizar' && M === 'POST') { const b = await leerJSON(req); try { return json(res, 200, await sincronizarFuente(b.episodio, { forzar: !!b.forzar })); } catch (e) { return json(res, 400, { error: e.message }); } }
@@ -1014,7 +1057,7 @@ function arrancar() {
     else if (!almacen.lista().length) { const id = crearProyectoEjemplo('Proyecto de ejemplo'); almacen.abrir(id); }
     else almacen.abrir(almacen.lista()[0].id);
     const d = almacen.proyecto.ajustes.directo;
-    if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
+    if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d, { entrada: false }); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
   if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { });
   if (ajObs().auto) obs.conectar(); // OBS conectado en otra sesión: se reintenta solo hasta que OBS esté abierto // cuenta de Twitch conectada en otra sesión

@@ -376,3 +376,40 @@ button.grande { padding: 12px 20px; font-size: 16px; }
 .tipos-n { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; max-height: 60vh; overflow: auto; }
 @media (max-width: 900px) { .cc-lay { grid-template-columns: minmax(0, 1fr); } .cc-lista { position: static; max-height: 240px; } }
 .rd-prog { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 6px 2px; opacity: .9; } .rd-prog a { margin-left: 6px; font-size: 12px; }
+
+/* ---------- 3.14 · Transiciones: lista + editor de línea de tiempo ---------- */
+.tr-lay{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--pad);align-items:start}
+@media (max-width:900px){.tr-lay{grid-template-columns:1fr}}
+.te-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:var(--pad)}.te-cab .c{margin:0}
+.te-visor{display:grid;grid-template-columns:minmax(0,640px);gap:6px;margin-bottom:var(--pad)}
+.te-trans{gap:8px;align-items:flex-end}.te-t{font:600 13px ui-monospace,monospace;color:var(--tx2);padding-bottom:7px}
+.te-herr{gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.te-grid{display:grid;border:1px solid var(--lin);border-radius:6px;overflow:hidden;background:var(--pan2)}
+.te-nombres{border-right:1px solid var(--lin);background:var(--pan)}
+.te-nr,.te-regla{height:26px}
+.te-n{height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12.5px;border-top:1px solid var(--lin);white-space:nowrap;overflow:hidden}
+.te-n span{overflow:hidden;text-overflow:ellipsis}.te-nprop{padding-left:22px;color:var(--tx2)}
+.te-np{cursor:pointer;justify-content:space-between;background:var(--pan3)}.te-np b{overflow:hidden;text-overflow:ellipsis}.te-np.sel{box-shadow:inset 3px 0 0 var(--acc)}
+.te-np .peq{padding:0 7px;min-height:22px;height:22px}
+.te-scroll{overflow-x:auto;overflow-y:hidden;position:relative}
+.te-int{position:relative;padding-right:8px}
+.te-regla{position:relative;border-bottom:1px solid var(--lin2);cursor:ew-resize;background:var(--pan);touch-action:none}
+.te-mk{position:absolute;top:0;bottom:0;border-left:1px solid var(--lin2);padding:5px 0 0 4px;font:10.5px ui-monospace,monospace;color:var(--tx3);white-space:nowrap;pointer-events:none}
+.te-finl{position:absolute;top:0;height:9999px;border-left:2px dashed var(--tx3);opacity:.6;pointer-events:none}
+.te-fila{position:relative;height:30px;border-top:1px solid var(--lin);touch-action:none}
+.te-cabp{background:var(--pan3)}
+.te-tramo{position:absolute;top:14px;height:2px;background:var(--acc);opacity:.55;pointer-events:none}
+.te-ev{position:absolute;top:8px;width:14px;height:14px;margin-left:-7px;cursor:grab;touch-action:none;z-index:1}
+.te-ev:active{cursor:grabbing}
+.te-kf{background:var(--acc);transform:rotate(45deg) scale(.86);border:2px solid var(--pan)}
+.te-au{background:var(--pvw);border-radius:50%;border:2px solid var(--pan)}
+.te-mz{background:var(--amb);border-radius:2px;border:2px solid var(--pan)}
+.te-ev.sel{outline:2px solid var(--tx);outline-offset:1px;z-index:2}
+.te-cabezal{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--pgm);pointer-events:none;z-index:3}
+.te-cabezal::before{content:"";position:absolute;top:0;left:-7px;border:6px solid transparent;border-top:8px solid var(--pgm)}
+.te-curvas{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.te-curva{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 6px;min-width:82px;color:var(--tx2);font-size:11px}
+.te-curva.on{border-color:var(--acc);color:var(--tx);background:color-mix(in srgb,var(--acc) 14%,var(--pan2))}
+#teProp .c{max-width:520px}
+.te-mon{position:relative;border-radius:6px;padding:3px;background:var(--pan3)}
+.te-mon .rot{position:absolute;left:10px;top:9px;z-index:2;font:800 10.5px Inter;letter-spacing:1.2px;padding:2px 7px;border-radius:3px;background:rgba(0,0,0,.65);color:#fff}

@@ -306,7 +306,10 @@
       { k: 'comodines', label: 'Comodines de cada jugador (separados por comas; «50:50» y «Público» funcionan solos en Preguntas)', tipo: 'texto' },
       { k: 'turnoAlPulsar', label: 'Dar el turno a quien pulsa primero', tipo: 'bool', def: true },
       { k: 'tiempoRespuesta', label: 'Pulsadores: segundos para responder tras pulsar (0 = sin límite; sale una cuenta atrás)', tipo: 'numero', def: 0 },
-      { k: 'penalAdelanto', label: 'Pulsadores: segundos de castigo a quien pulsa antes de que se armen (0 = sin castigo)', tipo: 'numero', def: 0 }
+      { k: 'penalAdelanto', label: 'Pulsadores: segundos de castigo a quien pulsa antes de que se armen (0 = sin castigo)', tipo: 'numero', def: 0 },
+      // 3.14: transiciones de entrada (al cargarlo en el directo) y de salida (antes de pasar al siguiente)
+      { k: 'transicionEntrada', label: 'Transición de entrada (al cargarlo en el directo)', tipo: 'select', def: '', opciones: [['', '— Ninguna —']].concat((P.transiciones || []).map(t => [t.id, t.nombre])) },
+      { k: 'transicionSalida', label: 'Transición de salida (antes de pasar al concurso siguiente)', tipo: 'select', def: '', opciones: [['', '— Ninguna —']].concat((P.transiciones || []).map(t => [t.id, t.nombre])) }
     ], pl.escena, cambio));
     const fv = $('#fVen');
     [['invitado', 'Ventana izquierda'], ['presentadores', 'Ventana derecha']].forEach(([k, t]) => {
@@ -340,15 +343,27 @@
     });
     const FN_OBS = [['escena', 'Cambiar a la escena'], ['mostrar', 'Mostrar fuente'], ['ocultar', 'Ocultar fuente'], ['alternar', 'Mostrar u ocultar fuente'], ['media', 'Reiniciar vídeo o audio'], ['repeticion', 'Guardar repetición'], ['grabar', 'Empezar a grabar'], ['pararGrabacion', 'Parar la grabación']];
     const mezDe = r => r.mezclador === 'obs' ? 'obs' : 'vmix';
+    // Eventos de cualquier concurso que también sirven para las reglas (3.14)
+    const EV_REGLAS = Object.assign({}, d.eventos, { transicionInicio: 'Empieza una transición', transicionFin: 'Acaba una transición' });
     const pintaVmix = () => {
       const t = $('#tVmix'), MZ = mezcladorP(), dos = MZ === 'ambos';
       t.innerHTML = pl.vmix.length ? '' : '<p class="ayuda">Ninguna acción.</p>';
       pl.vmix.forEach((r, i) => {
+        if (r.mezclador === 'plato') { // regla de PlatóLive: lanzar una transición (no depende del mezclador)
+          const tr = document.createElement('div'); tr.className = 'regla-mez';
+          tr.innerHTML = `<span class="tag">Transición</span><label class="c crece">Cuando<select data-f="ev">${Object.entries(EV_REGLAS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+            <label class="c crece">Lanzar<select data-f="in">${(P.transiciones || []).map(t => `<option value="${esc(t.id)}">${esc(t.nombre)}</option>`).join('') || '<option value="">(crea una en Transiciones)</option>'}</select></label>
+            <label class="c">Retardo ms<input data-f="ret" type="number" min="0" style="width:90px"></label><button class="peq" title="Quitar">${I('papelera')}</button>`;
+          const g = k => $(`[data-f="${k}"]`, tr); g('ev').value = r.evento; g('in').value = r.input || ''; g('ret').value = r.retardo || 0;
+          if (!r.input && g('in').value) { r.input = g('in').value; }
+          g('ev').onchange = () => { r.evento = g('ev').value; cambio(); }; g('in').onchange = () => { r.input = g('in').value; cambio(); }; g('ret').oninput = () => { r.retardo = Number(g('ret').value) || 0; cambio(); };
+          tr.querySelector('button').onclick = () => { pl.vmix.splice(i, 1); cambio(); pintaVmix(); }; t.appendChild(tr); return;
+        }
         const tr = document.createElement('div'), obs = mezDe(r) === 'obs', apagada = (obs && !usaObs()) || (!obs && !usaVmix());
         tr.className = 'regla-mez' + (apagada ? ' apagada' : '');
         const campo = (et, html, cls = '') => `<label class="c ${cls}">${et}${html}</label>`;
         tr.innerHTML = `${dos ? campo('Mezclador', '<select data-f="mez"><option value="vmix">vMix</option><option value="obs">OBS</option></select>') : `<span class="tag">${obs ? 'OBS' : 'vMix'}</span>`}
-          ${campo('Cuando', `<select data-f="ev">${Object.entries(d.eventos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`, 'crece')}
+          ${campo('Cuando', `<select data-f="ev">${Object.entries(EV_REGLAS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`, 'crece')}
           ${campo('Acción', obs ? `<select data-f="fn">${FN_OBS.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>` : '<input data-f="fn" type="text" list="fnVmix" placeholder="Stinger1">', 'crece')}
           ${campo(obs ? 'Escena o fuente' : 'Entrada', `<input data-f="in" type="text" placeholder="${obs ? 'nombre o {camara}' : 'nº, nombre o {camara}'}" title="{camara} = ${obs ? 'la escena (al cambiar de escena) o la fuente de OBS' : 'la entrada de vMix'} del jugador que pulsa o tiene el turno (Concursos → Preguntas y jugadores)">`, 'crece')}
           ${campo(obs ? 'En la escena' : 'Valor', `<input data-f="val" type="text" placeholder="${obs ? 'vacío: la actual' : ''}">`)}
@@ -366,6 +381,8 @@
     pintaVmix();
     const mezNuevo = () => usaVmix() ? 'vmix' : 'obs';
     $('#vAdd').insertAdjacentHTML('afterend', ' <button id="vCam" class="peq" title="Cuando alguien pulsa primero, el mezclador pasa a su cámara (se pone en Concursos → Preguntas y jugadores)">＋ Pasar a la cámara de quien pulsa</button>');
+    $('#vCam').insertAdjacentHTML('afterend', ' <button id="vTr" class="peq" title="Cuando pase algo en el concurso, se reproduce una transición de la página Transiciones">＋ Lanzar una transición</button>');
+    $('#vTr').onclick = () => { if (!(P.transiciones || []).length) return toast('Primero crea una transición en la página Transiciones', true); pl.vmix.push({ mezclador: 'plato', evento: Object.keys(d.eventos)[0], funcion: 'transicion', input: P.transiciones[0].id, valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     $('#vCam').onclick = () => { if (usaVmix()) pl.vmix.push({ evento: 'pulsado', funcion: 'Cut', input: '{camara}', valor: '', retardo: 0 }); if (usaObs()) pl.vmix.push({ mezclador: 'obs', evento: 'pulsado', funcion: 'escena', input: '{camara}', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     $('#vAdd').onclick = () => { const z = mezNuevo(); pl.vmix.push(z === 'obs' ? { mezclador: 'obs', evento: Object.keys(d.eventos)[0], funcion: 'escena', input: '', valor: '', retardo: 0 } : { evento: Object.keys(d.eventos)[0], funcion: 'Stinger1', input: '', valor: '', retardo: 0 }); cambio(); pintaVmix(); };
     const ep = P.episodios.find(e => e.plantillaId === pl.id);
@@ -620,6 +637,44 @@
   };
 
   /* ================= TEMA ================= */
+  /* ================= TRANSICIONES (3.14) ================= */
+  // Lista a la izquierda y editor de línea de tiempo (transicion-editor.js) a la derecha
+  PAGINAS.transiciones = m => {
+    P.transiciones = P.transiciones || [];
+    const T = P.transiciones;
+    if (!UI.transicion || !T.some(t => t.id === UI.transicion)) UI.transicion = T[0] ? T[0].id : null;
+    m.innerHTML = `<h1>Transiciones</h1><p class="ayuda" style="margin-top:-6px">Animaciones con línea de tiempo para entrar y salir de cada concurso, cortinillas y cortes del mezclador a su tiempo. Se usan en Concursos (entrada y salida), en las acciones del mezclador y desde el Directo.</p>
+      <div class="tr-lay"><div><div class="tarj"><div class="lista" id="trL"></div>
+        <div class="botonera" style="margin-top:10px"><button class="oro" id="trNueva">＋ Nueva</button><button id="trPlant">Desde una plantilla…</button></div>
+        <div class="botonera" style="margin-top:6px"><button class="peq" id="trDup" ${UI.transicion ? '' : 'disabled'}>Duplicar</button><button class="peq" id="trDel" ${UI.transicion ? '' : 'disabled'}>Borrar</button></div></div></div>
+        <div id="trEd"></div></div>`;
+    const pintaLista = () => { $('#trL').innerHTML = T.length ? T.map(t => `<div class="it ${t.id === UI.transicion ? 'sel' : ''}" data-tr="${esc(t.id)}"><div class="crece"><b>${esc(t.nombre || 'Transición')}</b><br><small>${(t.duracionTotal / 1000).toLocaleString('es-ES')} s · ${(n => n + (n === 1 ? ' pista' : ' pistas'))((t.pistas || []).filter(p => p.tipo === 'visual').length)}${(t.eventosMezclador || []).length ? ' · mezclador' : ''}</small></div></div>`).join('') : '<p class="ayuda">Todavía no hay transiciones. Empieza con una plantilla.</p>'; $$('[data-tr]', m).forEach(b => b.onclick = () => { UI.transicion = b.dataset.tr; ir('transiciones'); }); };
+    pintaLista();
+    const nueva = t => { const n = PLTE.normalizar(Object.assign({}, t, { id: PLTE.nuevoId('tr') })); T.push(n); UI.transicion = n.id; cambiado(true); ir('transiciones'); };
+    $('#trNueva').onclick = () => nueva({ nombre: 'Transición ' + (T.length + 1), duracionTotal: 1000, pistas: [{ id: 'p1', tipo: 'visual', nombre: 'Toda la salida', objetivo: 'mundo' }], keyframes: [{ pistaId: 'p1', tiempoMs: 0, propiedad: 'opacidad', valor: 0 }, { pistaId: 'p1', tiempoMs: 1000, propiedad: 'opacidad', valor: 1 }] });
+    $('#trPlant').onclick = () => elegirOpcion('Empezar desde una plantilla', PLTE.plantillas().map((t, i) => [String(i), `${t.nombre} · ${(t.duracionTotal / 1000).toLocaleString('es-ES')} s`]), i => nueva(PLTE.plantillas()[Number(i)]));
+    const def = T.find(t => t.id === UI.transicion);
+    $('#trDup').onclick = () => def && nueva(Object.assign(clone(def), { nombre: def.nombre + ' (copia)' }));
+    $('#trDel').onclick = () => {
+      if (!def) return; const usos = P.plantillas.filter(p => { const e = p.escena || {}; return e.transicionEntrada === def.id || e.transicionSalida === def.id || (p.vmix || []).some(r => r.mezclador === 'plato' && r.input === def.id); });
+      if (!confirm(`¿Borrar la transición «${def.nombre}»?${usos.length ? `\n\nLa usan ${usos.length} concurso(s): dejarán de tenerla.` : ''}`)) return;
+      usos.forEach(p => { const e = p.escena || {}; if (e.transicionEntrada === def.id) e.transicionEntrada = ''; if (e.transicionSalida === def.id) e.transicionSalida = ''; p.vmix = (p.vmix || []).filter(r => !(r.mezclador === 'plato' && r.input === def.id)); });
+      P.transiciones = T.filter(t => t !== def); UI.transicion = null; cambiado(true); ir('transiciones');
+    };
+    if (!def) { $('#trEd').innerHTML = '<div class="tarj"><p class="ayuda">Crea una transición o elige una de la lista.</p></div>'; return; }
+    PLTED.montar($('#trEd'), {
+      def, esc, formCampos, probarSonido, elegir: elegirOpcion, alCambiar: () => cambiado(),
+      alRenombrar: () => { const b = $(`[data-tr="${CSS.escape(def.id)}"] b`, m); if (b) b.textContent = def.nombre || 'Transición'; },
+      episodios: P.episodios.filter(e => P.plantillas.some(p => p.id === e.plantillaId)).map(e => ({ id: e.id, nombre: e.nombre, plantillaId: e.plantillaId })),
+      fondoInicial: UI.trFondo || '', alFondo: v => { UI.trFondo = v; }, mezcladorDef: usaVmix() ? 'vmix' : 'obs',
+      sonidos: Object.entries(EC.LISTA_SYNTH).map(([k, v]) => ['synth:' + k, v]).concat(recs('audio').map(r => ['rec:' + r.id, '♪ ' + r.nombre]))
+    });
+  };
+  // Elegir una opción en una ventana (lo usan Transiciones y su editor)
+  function elegirOpcion(titulo, opciones, alElegir) {
+    modal(titulo, `<div class="lista">${opciones.map(([v, n]) => `<div class="it" data-op="${esc(v)}" tabindex="0"><b>${esc(n)}</b></div>`).join('')}</div>`, c => $$('[data-op]', c).forEach(b => b.onclick = () => { cerrarModal(); alElegir(b.dataset.op); }));
+  }
+
   PAGINAS.tema = m => {
     const t = P.tema; t.colores = t.colores || {}; t.fuentes = t.fuentes || {}; t.fondo = t.fondo || {}; t.efectos = t.efectos || {};
     m.innerHTML = `<h1>Tema</h1><p class="sub">El aspecto común de todos los concursos del proyecto: colores, letras, fondo y efectos.</p>
@@ -1011,6 +1066,7 @@
       ['', 'Pantalla completa / dividida', A + 'diseno/alternar'], ['', 'Marcador visible / oculto', A + 'marcador/alternar'], ['', 'Cronómetro iniciar / pausar', A + 'crono/alternar'], ['', 'Cronómetro reiniciar a 30 s', A + 'crono/reiniciar/30'],
       ['', 'Cronómetro visible / oculto', A + 'crono/visible/alternar'], ['', 'Rótulo invitado', A + 'rotulo/invitado/alternar'], ['', 'Rótulo presentadores', A + 'rotulo/presentador/alternar'], ['', 'Guías', A + 'guias/alternar'], ['', 'Ensayo', A + 'ensayo/alternar'], ['', 'Estado (JSON, para mostrar puntos)', A + 'estado'], ['Escaleta'], ['', 'Siguiente concurso', A + 'escaleta/siguiente'], ['', 'Concurso anterior', A + 'escaleta/anterior'], ['', 'Primer concurso', A + 'escaleta/primero']];
     (LIVE.ctx && LIVE.ctx.episodio ? LIVE.ctx.episodio.jugadores || [] : []).forEach((j, i) => L.push(['', `Turno: ${j.nombre}`, A + 'turno/' + i], ['', `+100 a ${j.nombre}`, A + `puntos/${i}/100`], ['', `−100 a ${j.nombre}`, A + `puntos/${i}/-100`]));
+    if ((P && P.transiciones || []).length) { L.push(['Transiciones']); P.transiciones.forEach(t => L.push(['', `Lanzar «${t.nombre}»`, A + 'transicion/' + encodeURIComponent(t.id)])); L.push(['', 'Cortar la transición', A + 'transicion/cancelar'], ['', 'Con / sin animaciones', A + 'animar/alternar']); }
     const fin = () => L.map(x => x[2] ? [x[0], x[1], conPin(x[2])] : x);
     const ctx = LIVE.ctx; if (!ctx || !ctx.plantilla) return fin();
     const d = MODS[ctx.plantilla.modulo], items = ctx.episodio.contenido.items || [], est = LIVE.estado;
@@ -1234,6 +1290,7 @@
     { k: 'com', t: 'Escena, marcador y cronómetro', col: 1, html: '<div class="tarj" id="dCom"></div>' },
     { k: 'gra', t: 'Clasificación y piezas', col: 1, html: '<div class="tarj" id="dGra"></div>' },
     { k: 'son', t: 'Música y efectos', col: 1, html: '<div class="tarj" id="dSon"></div>' },
+    { k: 'tra', t: 'Transiciones', col: 1, html: '<div class="tarj" id="dTra"></div>' },
     { k: 'chk', t: 'Comprobaciones', col: 1, html: '<div class="tarj"><h2>Comprobaciones</h2><ul class="check ayuda" id="dChk"></ul></div>' }
   ];
   PAGINAS.directo = m => {
@@ -1286,6 +1343,7 @@
     if ($('#dJue') && !escribiendoEn($('#dJue')) && cambia('jue', [CTX_VER, e.chat && e.chat.sorteo, e.chat && e.chat.apuesta, e.chat && e.chat.superv, e.chat && e.chat.meta])) pintaJuegosChat();
     if (cambia('gra', [CTX_VER, e.clasificacion, e.piezas, e.torneo, (e.marcador || {}).puntos])) pintaGrafismo();
     if (cambia('son', [e.audio, P && P.recursos.length])) pintaSonido();
+    if ($('#dTra') && cambia('tra', [CTX_VER, e.transicion, e.sinAnimar, e.ensayo, (P && P.transiciones || []).map(t => t.id + t.nombre)])) pintaTransiciones();
     if (!$('#dCom') || escribiendoEn($('#dCom'))) { pintaChecks(); return; }
     if (!cambia('com', [CTX_VER, e.escena, e.diseno, e.rotulos, e.marcador, e.desempate, e.crono, e.ensayo, e.guias])) { pintaChecks(); return; }
     const js = ctx.episodio.jugadores || [], r = e.rotulos, coms = String((ctx.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
@@ -1390,6 +1448,19 @@
     } catch (e) {}
     requestAnimationFrame(leerMandos);
   })();
+  /* ---------- transiciones en el directo (3.14) ---------- */
+  function pintaTransiciones() {
+    const c = $('#dTra'), e = LIVE.estado; if (!c) return;
+    const L = (P && P.transiciones) || [], T = e && e.transicion, sonando = T && T.estado === 'reproduciendo';
+    c.innerHTML = `<h2 style="margin-top:0">Transiciones <button class="peq ${e && e.sinAnimar ? 'on oro' : ''}" id="trAn" title="Sin animaciones: las salidas saltan al final y los cortes del mezclador de las transiciones salen ya">${e && e.sinAnimar ? 'Sin animaciones' : 'Con animaciones'}</button></h2>
+      ${T ? `<p class="ayuda" style="margin:0 0 8px">${sonando ? '▶ Sonando' : T.estado === 'cancelada' ? '✕ Cortada' : '✓ Terminada'}: <b>${esc(T.nombre || T.id)}</b>${T.origen === 'entrada' ? ' (entrada del concurso)' : T.origen === 'salida' ? ' (salida del concurso)' : ''} ${sonando ? '<button class="peq" id="trCan">Cortar</button>' : T.estado === 'terminada' ? '<button class="peq" id="trCan" title="Si se quedó puesta al acabar (por ejemplo, un fundido a negro), la quita de la salida">Quitar de la salida</button>' : ''}</p>` : ''}
+      ${L.length ? `<div class="botonera">${L.map(t => `<button class="peq" data-trl="${esc(t.id)}">${esc(t.nombre)}</button>`).join('')}</div>` : '<p class="ayuda">Crea transiciones en la página <a href="#transiciones">Transiciones</a>.</p>'}
+      ${e && e.ensayo ? '<p class="ayuda" style="margin:6px 0 0">En ensayo se ven, pero sus cortes del mezclador no se envían.</p>' : ''}`;
+    if (!e) return;
+    $$('[data-trl]', c).forEach(b => b.onclick = () => enviarVivo({ m: 'transicion', a: 'lanzar', id: b.dataset.trl, origen: 'manual' }));
+    const can = $('#trCan', c); if (can) can.onclick = () => enviarVivo({ m: 'transicion', a: 'cancelar' });
+    $('#trAn', c).onclick = () => enviarVivo({ m: 'animar', v: !!e.sinAnimar });
+  }
   /* ---------- votación del público ---------- */
   function pintaVotacion() {
     const c = $('#dVot'), { ctx, estado: e } = LIVE; if (!c || !e || escribiendoEn(c)) return;

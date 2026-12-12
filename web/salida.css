@@ -861,3 +861,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 @media (prefers-reduced-motion: reduce) { .rr-burbujas { animation: none; } .rr-f.cae { animation: none; } }
 
 .rr-q span { opacity: 1 !important; color: var(--texto); }
+
+/* 3.14 · capas propias de las transiciones (encima de todo lo de la salida) */
+.tr-capa { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; pointer-events: none; will-change: clip-path, opacity, transform; }
+.tr-capa span { font-family: var(--f-grande); font-size: 132px; line-height: 1; color: var(--texto, #fff); text-align: center; padding: 0 120px; text-shadow: 0 6px 40px rgba(0,0,0,.45); }

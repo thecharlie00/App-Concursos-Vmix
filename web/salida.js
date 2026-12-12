@@ -1417,7 +1417,34 @@
 
   /* ---------------- construcción y aplicación ---------------- */
   let zonaEl = null;
+  /* ---------------- transiciones (3.14): ver transicion-runtime.js ---------------- */
+  const TRANS_ED = Q.get('transicion') === '1'; // vista previa del editor de transiciones
+  const TR = PLT.crear({
+    stage, snd, recursoUrl, ahora: () => { try { return CON.ahora(); } catch (e) { return Date.now(); } }, // CON se crea más abajo
+    buscar(obj, sel) {
+      if (obj === 'mundo') return world; if (obj === 'zona') return zonaEl; if (obj === 'marcador') return marcEl; if (obj === 'crono') return cronoEl;
+      if (obj === 'letrero') return world.querySelector('.marquee');
+      if (obj === 'selector' && sel) { try { return stage.querySelector(sel); } catch (e) { console.warn('Selector no válido: ' + sel); return null; } }
+      return null;
+    }
+  });
+  let trClave = '', TDEF = null, trMs = 0;
+  // Delega en el motor de transiciones cuando cambia estado.transicion (otra transición, o la misma que acaba o se cancela)
+  function sincronizarTransicion(st) {
+    if (TRANS_ED) return; // en el editor manda el editor, no el estado
+    const T = st && st.transicion, k = T ? `${T.n}:${T.inicio}:${T.estado}` : '';
+    if (k === trClave) return;
+    const misma = T && trClave.startsWith(`${T.n}:${T.inicio}:`); trClave = k;
+    try {
+      if (!T || T.estado === 'cancelada') return TR.cancelar();
+      if (misma && T.estado === 'terminada') return; // la de esta pantalla ya acabó (o está acabando) sola con su reloj
+      const def = ((CTX && CTX.transiciones) || []).find(x => x.id === T.id);
+      if (!def) { console.warn('Transición desconocida: ' + T.id); return TR.cancelar(); }
+      TR.reproducir(def, T, { animar: !st.sinAnimar });
+    } catch (e) { console.warn('Transición descartada', e); try { TR.cancelar(); } catch (e2) { } }
+  }
   function construir() {
+    TR.limpiar(); trClave = '';
     timers.forEach(clearTimeout); timers = []; suspense(false);
     world.className = 'world'; world.innerHTML = '';
     document.body.classList.remove('huecos');
@@ -1455,6 +1482,7 @@
     soEl = document.createElement('div'); soEl.className = 'clasificacion sorteo'; world.appendChild(soEl); soSig = '';
     marcaAgua();
     primero = true;
+    if (TRANS_ED && TDEF) TR.verEn(TDEF, trMs); // el editor sigue viendo la transición aunque cambie el concurso de fondo
   }
   // Edición Gratis: marca de agua discreta en la salida
   function marcaAgua() { if (CTX && CTX.licencia && CTX.licencia.marca) world.insertAdjacentHTML('beforeend', '<div class="marca-agua">PlatóLive <b>Free</b></div>'); }
@@ -1500,6 +1528,7 @@
       if (e.tipo === 'piezaEntra' || e.tipo === 'piezaSale') tocar(e.tipo === 'piezaEntra' ? 'rotuloEntra' : 'rotuloSale');
     });
     if (lastP === null) lastP = st.p; else if (st.p > lastP) { lastP = st.p; presentar(); }
+    sincronizarTransicion(st);
   }
 
   /* ---------------- conexión ---------------- */
@@ -1525,6 +1554,21 @@
     }
   }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
   window.__salida = { aplicar: (s, e) => aplicar(s, e) };
+  // Editor de transiciones: la página de la app manda {tipo:'def'|'seek'|'play'|'pausa'} y esta salida contesta {tipo:'frameActual'|'fin'}
+  if (TRANS_ED) {
+    const decir = m => { try { parent.postMessage(m, location.origin); } catch (e) { } };
+    addEventListener('message', ev => {
+      if (ev.origin !== location.origin || !ev.data || typeof ev.data.tipo !== 'string') return;
+      const m = ev.data;
+      try {
+        if (m.tipo === 'def') { TDEF = m.def; trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
+        else if (m.tipo === 'seek' && TDEF) { trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
+        else if (m.tipo === 'play' && TDEF) { snd.desbloquear(); TR.probar(TDEF, Number(m.desde) || 0, t => { trMs = t; decir({ tipo: 'frameActual', tiempoMs: t }); }, () => { trMs = TDEF.duracionTotal; decir({ tipo: 'fin', tiempoMs: trMs }); if (TDEF.alAcabar !== 'mantener') TR.verEn(TDEF, trMs); }); }
+        else if (m.tipo === 'pausa') { trMs = TR.pausar(); decir({ tipo: 'frameActual', tiempoMs: trMs }); }
+      } catch (e) { console.warn('Vista previa de la transición', e); }
+    });
+    decir({ tipo: 'listo' });
+  }
   // Lo que necesitan los renderizadores que viven en otros archivos (salida34.js)
   window.PLS = { RENDER, W, H, stage, world, snd, CON, esc, bigText, later, fx, reflow, $$, recursoUrl, tocar, sparkle, chispasEn, confetti, shake, suspense, TX, fmtNum, bannerTexto, normL, mulberry32,
     get CTX() { return CTX; }, get curL() { return curL; }, get ST() { return ST; } };

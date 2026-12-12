@@ -55,7 +55,7 @@ class Almacen {
     if (!p) throw new Error('No se encuentra el proyecto ' + id);
     p.tema = Object.assign(JSON.parse(JSON.stringify(TEMA_DEF)), p.tema || {});
     ['colores', 'fuentes', 'fondo', 'efectos'].forEach(k => { p.tema[k] = Object.assign({}, TEMA_DEF[k], p.tema[k] || {}); });
-    p.plantillas = p.plantillas || []; p.episodios = p.episodios || []; p.recursos = p.recursos || [];
+    p.plantillas = p.plantillas || []; p.episodios = p.episodios || []; p.recursos = p.recursos || []; p.transiciones = Array.isArray(p.transiciones) ? p.transiciones : [];
     p.ajustes = Object.assign({ vmix: { ip: '127.0.0.1', puerto: 8088 } }, p.ajustes || {});
     ['recursos', 'partidas', 'copias'].forEach(s => fs.mkdirSync(path.join(this.carpeta(id), s), { recursive: true }));
     this.actual = id; this.proyecto = p; this.ajustes.ultimo = id; this.guardarAjustes();

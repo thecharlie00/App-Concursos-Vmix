@@ -1,5 +1,16 @@
 # Novedades
 
+## 3.14.0 (diciembre 2026) — Transiciones con línea de tiempo
+- **Página nueva «Transiciones»:** diseña animaciones con una línea de tiempo. Cada pista anima toda la salida, la zona del concurso, el marcador, el cronómetro, el letrero, cualquier elemento (por selector CSS) o una **capa propia** (color, degradado, imagen y texto encima). Se animan opacidad, posición, escala, giro, desenfoque, barrido y color.
+- Fotogramas clave como rombos que se **arrastran** con el ratón o el dedo, doble clic para añadir y flechas para afinar 10 ms. Cada tramo tiene su **curva** (lineal, suave, rebote, a saltos… o una propia).
+- En la misma línea de tiempo van **sonidos** y **cortes de vMix u OBS** en su momento exacto. Los manda el programa una sola vez, aunque haya varias salidas abiertas. En ensayo no se envían.
+- **Vista previa** con la salida de verdad y un concurso de fondo: reproducir, pausar y mover el cabezal.
+- Cinco plantillas para empezar: barrido de color, entrada con zoom, fundido a negro, cortinilla con título y marcador que entra desde abajo.
+- **Cada concurso puede tener transición de entrada** (al cargarlo en el directo) **y de salida** (antes de pasar al siguiente de la escaleta; si vuelves a pulsar, pasa ya).
+- Las acciones del mezclador de cada concurso pueden **lanzar una transición** cuando pasa algo («cuando acierte, cortinilla»). También hay eventos «Empieza / Acaba una transición».
+- En el Directo: panel **Transiciones** para lanzarlas, cortarlas y el interruptor **Con / sin animaciones** (sin animaciones, las salidas saltan al final y los cortes del mezclador salen ya). También con atajos: `/atajo/transicion/<nombre>`, `/atajo/transicion/cancelar`, `/atajo/animar/alternar`.
+- Todas las pantallas van **sincronizadas con la hora del programa**: una salida que se conecta a mitad entra en el punto exacto y una que se desfasa se corrige sola. Si el operador actúa a mitad (Siguiente, cambiar de escena…), la transición se corta y la salida salta al instante a como debe estar.
+
 ## 3.13.0 (diciembre 2026) — «Cuanto más rara, mejor»
 - **Concurso nuevo, al estilo de Krillion:** una pregunta con muchas respuestas válidas («Di una fruta»). La que diría cualquiera vale 10 puntos; la más rara, 100. En pantalla es un mar por capas: cada respuesta baja a su profundidad, de la superficie (10) al abismo (100 = 1000 m), con burbujas, chispas y confeti en las más raras.
 - Contra el reloj (25 segundos por defecto). Cada respuesta que no vale **resta segundos** (3 por defecto) y al acabar el tiempo la pregunta se cierra sola y enseña las que nadie dijo.
