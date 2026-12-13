@@ -1,5 +1,17 @@
 # Novedades
 
+## 3.16.0 (diciembre 2026) — Las respuestas no salen del control
+- **Las pantallas ya no reciben las respuestas.** Hasta ahora cada salida recibía el episodio entero, con todas las soluciones dentro. Alguien con acceso al navegador de una salida (o a la red) podía verlas. Desde esta versión, las salidas de vMix u OBS, la pantalla del recinto, la vista previa y la prueba del editor solo reciben lo que ya se ha revelado:
+  - las letras que se han dicho;
+  - las respuestas acertadas;
+  - la posición de los paneles girados;
+  - las cajas abiertas;
+  - las cartas giradas.
+
+  El control y el presentador lo siguen viendo todo. En pantalla no cambia nada.
+- **El chat ya no resuelve solo.** Si alguien del chat escribe la respuesta, te aparece en el Directo como «¿Acierto del chat?» con dos botones: **Dar por buena** (se resuelve, sale su nombre y suma en el ranking) o **✕** (no pasa nada). Ninguna respuesta se da por buena sin que lo decidas tú.
+- El nombre original de las fotos y los audios (que a veces es la respuesta) tampoco llega a las pantallas.
+
 ## 3.15.0 (diciembre 2026) — Transiciones profesionales
 - **Precisión de fotograma.** Cada transición tiene su velocidad de fotogramas (25, 30, 50 o 60). Todos los tiempos se ajustan a ella al guardar, y las salidas se corrigen solas si se separan más de un fotograma de la hora del programa.
 - **Preroll de 120 ms.** La orden llega a todas las pantallas antes de que la transición empiece, así arrancan a la vez.

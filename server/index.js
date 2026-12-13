@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.15.0';
+const VERSION = '3.16.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -117,6 +117,7 @@ function temaCon(tema, asp) {
   return t;
 }
 const TRE = require('../web/transicion-esquema');
+const PUB = require('./publico');
 const transicionesProyecto = () => ((almacen.proyecto || {}).transiciones) || [];
 // Margen antes de empezar una transición: las pantallas reciben la orden antes de que arranque (por defecto 120 ms)
 const prerollMs = () => { const v = Number((((almacen.proyecto || {}).ajustes || {}).transiciones || {}).prerollMs); return Number.isFinite(v) ? Math.max(0, Math.min(2000, v)) : 120; };
@@ -141,7 +142,10 @@ function crearDemo(ws, forzar, reset) {
   const contexto0 = contexto, contextoDemo = sb => { const c = contexto0(sb); if (gal && c) { if (gal.tema) c.tema = Object.assign({}, c.tema, gal.tema); c.recursos = Object.assign({}, c.recursos); (gal.recursos || []).forEach(r => { c.recursos[r.id] = { url: `/api/galeria/recurso?a=${encodeURIComponent(ws.demo.slice(8))}&id=${encodeURIComponent(r.id)}`, tipo: r.tipo, nombre: r.nombre }; }); } return c; };
   const enviar = m => clientesDemo(ws.sesion).forEach(c => c.send(m));
   let d = demos.get(ws.sesion);
-  if (d && !forzar && d.plantilla === ws.demo && d.sb) { ws.send(JSON.stringify({ t: 'completo', ctx: contextoDemo(d.sb), estado: d.sb.estado, acciones: d.sb.acciones(), ahora: Date.now(), demo: true })); return; }
+  // Los botones de prueba del editor (demoControl) ven todo; la vista previa de la prueba, la vista pública
+  const completoDemo = (sb, control) => { if (control) return JSON.stringify({ t: 'completo', ctx: contextoDemo(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true });
+    const v = vistaDe(sb, sb.estado); return JSON.stringify({ t: 'completo', ctx: ctxPublico(contextoDemo(sb), v), estado: estadoPublico(sb.estado, v), acciones: [], ahora: Date.now(), demo: true }); };
+  if (d && !forzar && d.plantilla === ws.demo && d.sb) { ws.send(completoDemo(d.sb, ws.demoControl)); return; }
   const previo = d && d.sb && d.plantilla === ws.demo && !reset ? { estado: d.sb.estado, huella: d.sb.huella() } : null;
   if (d && d.sb) d.sb.cancelarTimers();
   if (!pl || !MODULOS[pl.modulo]) { demos.delete(ws.sesion); enviar(JSON.stringify({ t: 'completo', ctx: contexto(null), estado: null, acciones: [], ahora: Date.now() })); return; }
@@ -150,13 +154,16 @@ function crearDemo(ws, forzar, reset) {
     jugadores: [{ nombre: 'Jugador 1', color: '#ff3d63' }, { nombre: 'Jugador 2', color: '#3d6bff' }],
     rotulos: { invitado: { nombre: 'Nombre del invitado', detalle: 'Invitado' }, presentador: { nombre: 'Presentador', detalle: 'Presenta' } }, crono: { segundos: 30 } };
   const sb = new Partida({ almacen: almacenFalso, episodio: ep, plantilla: pl, transiciones: transicionesProyecto,
-    alEmitir: (estado, eventos) => enviar(JSON.stringify({ t: 'estado', estado, eventos, acciones: sb.acciones(), ahora: Date.now() })) });
+    alEmitir: (estado, eventos) => { const cs = clientesDemo(ws.sesion); let full = null, pub = null;
+      cs.forEach(c => c.send(c.demoControl ? (full = full || JSON.stringify({ t: 'estado', estado, eventos, acciones: sb.acciones(), ahora: Date.now() })) : (pub = pub || mensajePublico(sb, estado, eventos)))); } });
   if (previo) { if (sb.huella() === previo.huella) { sb.estado = previo.estado; sb.limpiarTransitorios(); } else sb.estado.diseno = previo.estado.diseno; } // al editar se conserva la prueba
   demos.set(ws.sesion, { sb, plantilla: ws.demo });
-  enviar(JSON.stringify({ t: 'completo', ctx: contextoDemo(sb), estado: sb.estado, acciones: sb.acciones(), ahora: Date.now(), demo: true }));
+  const cs = clientesDemo(ws.sesion); let full = null, pub = null;
+  cs.forEach(c => c.send(c.demoControl ? (full = full || completoDemo(sb, true)) : (pub = pub || completoDemo(sb, false))));
 }
 function refrescarTodo() {
-  difundir(mensajeCompleto(), c => c.rol !== 'demo' && !esMovil(c));
+  difundir(mensajeCompleto(false), c => c.rol !== 'demo' && !esMovil(c) && !esPublico(c));
+  difundir(mensajeCompleto(true), c => c.rol !== 'demo' && esPublico(c));
   difundir(mensajeMini(), esMovil);
   const hechas = new Set();
   for (const c of clientes) if (c.rol === 'demo' && c.readyState === 1 && !hechas.has(c.sesion)) { hechas.add(c.sesion); crearDemo(c, true); }
@@ -170,7 +177,35 @@ function mensajeMini() {
     marcador: e && e.marcador.visible ? { puntos: e.marcador.puntos, turno: e.marcador.turno } : null, desempate: e ? e.desempate : null });
 }
 const esMovil = c => c.rol === 'pulsador' || c.rol === 'votante';
-function mensajeCompleto() { return JSON.stringify({ t: 'completo', ctx: contexto(), estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [], ahora: Date.now() }); }
+/* 3.16 · Filtro de respuestas. Solo la app de control y el presentador reciben el contenido completo del episodio.
+   Las salidas, el recinto, la vista previa y las pruebas reciben la vista pública (server/publico.js): sin ninguna
+   solución que aún no se haya revelado, y sin botones. Cualquier papel que no esté en esta lista es público. */
+const ROLES_COMPLETOS = new Set(['control', 'presentador']);
+const esPublico = c => !ROLES_COMPLETOS.has(c.rol) && !esMovil(c);
+const SIN_FILTRO = process.env.PLATOLIVE_SIN_FILTRO === '1'; // solo para las pruebas que comparan la pantalla con y sin filtro
+function vistaDe(par, estado) {
+  if (!par || !estado || SIN_FILTRO) return null;
+  return PUB.vistaPublica(par.plantilla.modulo, ((par.episodio || {}).contenido || {}).items || [], estado.mod, par.reglas);
+}
+function ctxPublico(ctx, v) {
+  if (!ctx || !ctx.episodio || !v) return ctx;
+  // El nombre original de cada archivo puede ser la respuesta («cancion-ganadora.mp3»): a las pantallas solo va la dirección
+  const recursos = {}; Object.entries(ctx.recursos || {}).forEach(([id, r]) => { recursos[id] = { url: r.url, tipo: r.tipo }; });
+  return Object.assign({}, ctx, { publico: true, recursos, reglas: v.reglas, episodio: Object.assign({}, ctx.episodio, { contenido: Object.assign({}, ctx.episodio.contenido, { items: v.items }) }) });
+}
+const estadoPublico = (estado, v) => (v && estado ? Object.assign({}, estado, { mod: v.mod }) : estado);
+/** Mensaje de estado para las pantallas públicas. Las filas van solo cuando cambian (al revelar algo). */
+function mensajePublico(par, estado, eventos) {
+  const v = vistaDe(par, estado), m = { t: 'estado', estado: estadoPublico(estado, v), eventos: PUB.eventosPublicos(v, eventos), acciones: [], ahora: Date.now() };
+  if (v && par) { const j = JSON.stringify(v.items); if (j !== par._itemsPublicos) { par._itemsPublicos = j; m.items = v.items; } }
+  return JSON.stringify(m);
+}
+function mensajeCompleto(publico) {
+  const ctx = contexto(), e = partida ? partida.estado : null;
+  if (!publico) return JSON.stringify({ t: 'completo', ctx, estado: e, acciones: partida ? partida.acciones() : [], ahora: Date.now() });
+  const v = vistaDe(partida, e);
+  return JSON.stringify({ t: 'completo', ctx: ctxPublico(ctx, v), estado: estadoPublico(e, v), acciones: [], ahora: Date.now() });
+}
 
 
 /* --------------------------- chat en directo (Twitch / YouTube) --------------------------- */
@@ -182,9 +217,10 @@ const chat = crearChat({
     if (c.votos && V && V.abierta) { voto = leerVoto(m.texto, V.opciones.length); if (voto >= 0 && !partida.votar(voto, m.plataforma + ':' + m.usuario, V.id)) voto = -1; }
     const comando = comunidad.mensaje(m);
     if (voto >= 0) comunidad.voto(m);
-    const acierta = !comando && voto < 0 && chatAdivina(m);
-    if (acierta) comunidad.acierto(m);
-    difundir(JSON.stringify({ t: 'chat', m: Object.assign({}, m, { voto, acierta }) }), c2 => !esMovil(c2) && c2.rol !== 'demo');
+    // 3.16 · Solo sugerir: si el mensaje parece la respuesta, el operador lo ve marcado y decide. La pantalla no lo marca.
+    const sugerida = !comando && voto < 0 && chatAdivina(m);
+    difundir(JSON.stringify({ t: 'chat', m: Object.assign({}, m, { voto, acierta: false, sugerida }) }), c2 => c2.rol === 'control');
+    difundir(JSON.stringify({ t: 'chat', m: Object.assign({}, m, { voto, acierta: false }) }), c2 => !esMovil(c2) && c2.rol !== 'demo' && c2.rol !== 'control');
   },
   alEstado: s => difundir(JSON.stringify({ t: 'chatEstado', chat: s }), c => c.rol === 'control')
 });
@@ -195,18 +231,43 @@ const ajJuego = () => (almacen.ajustes.chatJuego = Object.assign({ adivina: true
 const rankingChat = () => (almacen.ajustes.rankingChat = almacen.ajustes.rankingChat || {});
 let tRanking = null; const guardarRanking = () => { clearTimeout(tRanking); tRanking = setTimeout(() => almacen.guardarAjustes(), 1000); };
 const topChat = () => CJ.topRanking(rankingChat(), 10);
-// ¿El mensaje es la respuesta? El primero que acierta resuelve la prueba, suma al ranking y sale en pantalla
+/* 3.16 · «Solo sugerir». El programa nunca da por buena una respuesta él solo: si un mensaje del chat se parece a una
+   respuesta en juego, se apunta como SUGERENCIA y solo la ve el operador (Directo → Chat). Al confirmarla pasa lo de
+   siempre (resuelve, sale el nombre, suma al ranking); al descartarla no pasa nada. Antes de confirmar se vuelve a
+   comprobar que esa respuesta sigue en juego: si la prueba cambió, la sugerencia ya no vale. */
+let sugerencias = []; // { id, ts, clave, episodio, plataforma, usuario, nombre, color, texto, respuesta, accion, args, puntos }
+const difundirSugerencias = () => difundir(JSON.stringify({ t: 'sugerencias', lista: sugerencias }), c => c.rol === 'control');
+const claveObjetivo = (o, ep) => [ep, o.accion, JSON.stringify(o.args || {}), o.respuesta].join('|');
+function objetivosChat() {
+  if (!partida) return [];
+  const mod = partida.plantilla.modulo; if (!CJ.MODULOS_CHAT.includes(mod)) return [];
+  return CJ.objetivos(mod, partida.estado.mod, ((partida.episodio || {}).contenido || {}).items || [], partida.mod);
+}
+// ¿El mensaje parece la respuesta? Se sugiere al operador (el primero de cada persona y respuesta)
 function chatAdivina(m) {
   const J = ajJuego(); if (!J.adivina || !partida || !m || m.plataforma === 'sistema') return false;
-  const mod = partida.plantilla.modulo; if (!CJ.MODULOS_CHAT.includes(mod)) return false;
-  const items = ((partida.episodio || {}).contenido || {}).items || [];
-  const obj = CJ.objetivos(mod, partida.estado.mod, items, partida.mod).find(o => CJ.coincide(m.texto, o.respuesta, J.tolerante !== false));
+  const obj = objetivosChat().find(o => CJ.coincide(m.texto, o.respuesta, J.tolerante !== false));
   if (!obj) return false;
+  const clave = claveObjetivo(obj, partida.episodio.id);
+  if (sugerencias.some(x => x.clave === clave && x.plataforma === m.plataforma && x.usuario === m.usuario)) return true;
   const pts = obj.puntos != null ? Math.max(0, Number(obj.puntos) || 0) : Math.max(0, Number(J.puntos) || 0); // en «Cuanto más rara» vale lo rara que sea
-  CJ.sumarRanking(rankingChat(), m.plataforma + ':' + m.usuario, m.nombre || m.usuario, m.color, pts); guardarRanking();
-  comunidad.decir(`🎉 {usuario} lo ha acertado: ${obj.respuesta}${pts ? ` (+${pts} en el ranking)` : ''}`, m);
-  partida.ejecutar({ m: 'chatGana', sinCartel: mod === 'rara', accion: obj.accion, args: Object.assign({ quien: m.nombre || m.usuario }, obj.args), nombre: m.nombre || m.usuario, color: m.color, respuesta: obj.respuesta, puntos: pts, top: topChat() });
-  return true;
+  sugerencias.push({ id: 'sg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), clave, episodio: partida.episodio.id, plataforma: m.plataforma, usuario: m.usuario, nombre: m.nombre || m.usuario, color: m.color, texto: String(m.texto || '').slice(0, 120), respuesta: obj.respuesta, accion: obj.accion, args: obj.args || {}, puntos: pts });
+  if (sugerencias.length > 30) sugerencias = sugerencias.slice(-30);
+  difundirSugerencias(); return true;
+}
+function decidirSugerencia(id, confirmar) {
+  if (id === '*') { sugerencias = []; difundirSugerencias(); return { ok: true }; }
+  const s = sugerencias.find(x => x.id === id); if (!s) return { error: 'Esa sugerencia ya no está' };
+  if (!confirmar) { sugerencias = sugerencias.filter(x => x.id !== id); difundirSugerencias(); return { ok: true }; }
+  const obj = partida && partida.episodio.id === s.episodio ? objetivosChat().find(o => claveObjetivo(o, s.episodio) === s.clave) : null;
+  if (!obj) { sugerencias = sugerencias.filter(x => x.clave !== s.clave); difundirSugerencias(); return { error: 'Esa respuesta ya no está en juego (la prueba cambió o ya se resolvió)' }; }
+  const m = { plataforma: s.plataforma, usuario: s.usuario, nombre: s.nombre, color: s.color, texto: s.texto }, mod = partida.plantilla.modulo;
+  comunidad.acierto(m);
+  CJ.sumarRanking(rankingChat(), m.plataforma + ':' + m.usuario, m.nombre || m.usuario, m.color, s.puntos); guardarRanking();
+  comunidad.decir(`🎉 {usuario} lo ha acertado: ${obj.respuesta}${s.puntos ? ` (+${s.puntos} en el ranking)` : ''}`, m);
+  partida.ejecutar({ m: 'chatGana', sinCartel: mod === 'rara', accion: obj.accion, args: Object.assign({ quien: m.nombre || m.usuario }, obj.args), nombre: m.nombre || m.usuario, color: m.color, respuesta: obj.respuesta, puntos: s.puntos, top: topChat() });
+  sugerencias = sugerencias.filter(x => x.clave !== s.clave); difundirSugerencias();
+  return { ok: true };
 }
 
 /* --------------------------- Comunidad: monedas, comandos, tienda, sorteos, apuestas, «Último en pie» y metas --------------------------- */
@@ -328,7 +389,7 @@ const clientes = new Set();
 function difundir(msg, filtro) { for (const c of clientes) if (c.readyState === 1 && (!filtro || filtro(c))) c.send(msg); }
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x'); ws.rol = u.searchParams.get('rol') || 'salida'; ws.salida = u.searchParams.get('salida') || '';
-  ws.autorizado = autorizado(req, new URL(req.url, 'http://x')); ws.ip = req.socket.remoteAddress || ''; ws.demo = u.searchParams.get('demo') || ''; ws.demoEp = u.searchParams.get('episodio') || ''; ws.sesion = u.searchParams.get('sesion') || ('s' + Math.random());
+  ws.autorizado = autorizado(req, new URL(req.url, 'http://x')); ws.ip = req.socket.remoteAddress || ''; ws.demo = u.searchParams.get('demo') || ''; ws.demoControl = u.searchParams.get('controles') === '1' && ws.autorizado; ws.demoEp = u.searchParams.get('episodio') || ''; ws.sesion = u.searchParams.get('sesion') || ('s' + Math.random());
   if (ws.demo) ws.rol = 'demo';
   ws.vivo = true; ws.on('pong', () => ws.vivo = true);
   clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
@@ -341,7 +402,7 @@ wss.on('connection', (ws, req) => {
     if (!ws.puedePulsar) { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este enlace de pulsador no es válido. Pide uno nuevo a realización.' })); ws.close(); return; }
   }
   if (ws.rol === 'votante') ws.votante = String(u.searchParams.get('v') || '').slice(0, 40) || ('anon' + Math.random());
-  if (ws.rol === 'demo') crearDemo(ws); else if (esMovil(ws)) ws.send(mensajeMini()); else ws.send(mensajeCompleto());
+  if (ws.rol === 'demo') crearDemo(ws); else if (esMovil(ws)) ws.send(mensajeMini()); else { ws.send(mensajeCompleto(esPublico(ws))); if (ws.rol === 'control' && sugerencias.length) ws.send(JSON.stringify({ t: 'sugerencias', lista: sugerencias })); }
   difundirConexiones();
   ws.on('message', data => {
     let m; try { m = JSON.parse(data); } catch (e) { return; } if (!m || typeof m !== 'object') return;
@@ -363,7 +424,8 @@ function difundirConexiones() {
   difundir(JSON.stringify({ t: 'conexiones', salidas, pulsadores, votantes: [...clientes].filter(c => c.rol === 'votante').length, controles: [...clientes].filter(c => c.rol === 'control').length }), c => c.rol === 'control');
 }
 function alEmitir(estado, eventos) {
-  difundir(JSON.stringify({ t: 'estado', estado, eventos, acciones: partida ? partida.acciones() : [], ahora: Date.now() }), c => c.rol !== 'demo' && !esMovil(c));
+  difundir(JSON.stringify({ t: 'estado', estado, eventos, acciones: partida ? partida.acciones() : [], ahora: Date.now() }), c => c.rol !== 'demo' && !esMovil(c) && !esPublico(c));
+  if ([...clientes].some(c => c.rol !== 'demo' && esPublico(c))) difundir(mensajePublico(partida, estado, eventos), c => c.rol !== 'demo' && esPublico(c));
   difundir(mensajeMini(), esMovil);
 }
 // Acciones de vMix asociadas a eventos de la plantilla
@@ -533,6 +595,7 @@ function conTransicionSalida(fn) {
   });
 }
 function cargarPartida(epId, { paso, entrada = true } = {}) {
+  if (sugerencias.length) { sugerencias = []; difundirSugerencias(); } // las del chat son de la prueba que se va
   const p = almacen.proyecto; const ep = p.episodios.find(e => e.id === epId); if (!ep) throw new Error('Episodio no encontrado');
   const pl = p.plantillas.find(x => x.id === ep.plantillaId); if (!pl) throw new Error('El episodio no tiene plantilla');
   if (!MODULOS[pl.modulo]) throw new Error('Módulo desconocido: ' + pl.modulo);
@@ -771,11 +834,11 @@ async function sincronizarFuente(epId, { forzar = false } = {}) {
     if (enJuego && !forzar) { ep.fuente.pendiente = true; ep.fuente.error = 'Cambia el número de filas y este episodio está en directo: pulsa «Actualizar ahora» cuando quieras aplicarlo (la partida empieza de nuevo).'; }
     else if (!igual) { ep.contenido.items = items; }
     almacen.guardar(p); if (!igual && !ep.fuente.pendiente) aplicarAPartida(p);
-    refrescarTodo(); difundir(JSON.stringify({ t: 'fuente', episodio: ep.id, items: ep.contenido.items, fuente: ep.fuente }), c => !esMovil(c) && c.rol !== 'demo');
+    refrescarTodo(); difundir(JSON.stringify({ t: 'fuente', episodio: ep.id, items: ep.contenido.items, fuente: ep.fuente }), c => !esMovil(c) && c.rol !== 'demo' && !esPublico(c)); // filas completas: solo control
     return { ok: true, cambiado: !igual && !ep.fuente.pendiente, filas: items.length, faltanImagenes, pendiente: ep.fuente.pendiente };
   } catch (e) {
     ep.fuente.error = e.message; ep.fuente.ultima = Date.now(); almacen.guardar(p);
-    difundir(JSON.stringify({ t: 'fuente', episodio: ep.id, fuente: ep.fuente }), c => !esMovil(c) && c.rol !== 'demo');
+    difundir(JSON.stringify({ t: 'fuente', episodio: ep.id, fuente: ep.fuente }), c => !esMovil(c) && c.rol !== 'demo' && !esPublico(c));
     throw e;
   }
 }
@@ -929,6 +992,8 @@ async function rutas(req, res) {
       almacen.guardarAjustes(); refrescarTodo(); return json(res, 200, chat.info());
     }
     if (ruta === '/api/chatjuego' && M === 'GET') return json(res, 200, { ajustes: ajJuego(), top: CJ.topRanking(rankingChat(), 50), total: Object.keys(rankingChat()).length, modulos: CJ.MODULOS_CHAT });
+    if (ruta === '/api/chat/sugerencias' && M === 'GET') return json(res, 200, { lista: sugerencias });
+    if (ruta === '/api/chat/sugerencia' && M === 'POST') { if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' }); const b = await leerJSON(req); const r = decidirSugerencia(String(b.id || ''), b.accion === 'confirmar'); return json(res, r.error ? 409 : 200, Object.assign(r, { lista: sugerencias })); }
     if (ruta === '/api/chatjuego' && M === 'POST') {
       const b = await leerJSON(req), J = ajJuego();
       if (b.adivina !== undefined) J.adivina = !!b.adivina; if (b.tolerante !== undefined) J.tolerante = !!b.tolerante; if (b.puntos !== undefined) J.puntos = Math.max(0, Math.min(1000, Number(b.puntos) || 0));

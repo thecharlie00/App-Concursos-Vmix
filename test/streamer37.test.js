@@ -48,8 +48,15 @@ const estado = async () => (await j('/api/directo/estado')).estado;
   }));
   assert.ok(!(await post('/api/chat', { accion: 'twitch', canal: 'canal' })).error);
   await espera(800);
-  e = await estado();
-  assert.strictEqual(e.mod.fase, 'acertado', 'el acierto del chat resuelve la prueba');
+  // 3.16 · Solo sugerir: el chat no resuelve nada por sí solo; el operador ve las sugerencias y decide
+  e = await estado(); assert.strictEqual(e.mod.fase, 'jugando', 'sin confirmar no se resuelve');
+  let sg = (await j('/api/chat/sugerencias')).lista;
+  assert.deepStrictEqual(sg.map(x => x.usuario), ['leo', 'zoe'], 'las dos coincidencias quedan sugeridas, en orden');
+  assert.ok((await post('/api/chat/sugerencia', { id: sg[1].id, accion: 'descartar' })).ok, 'descartar una');
+  const conf = await post('/api/chat/sugerencia', { id: sg[0].id, accion: 'confirmar' }); assert.ok(conf.ok, JSON.stringify(conf));
+  assert.deepStrictEqual(conf.lista, [], 'al confirmar se van las de la misma respuesta');
+  await espera(150); e = await estado();
+  assert.strictEqual(e.mod.fase, 'acertado', 'el acierto confirmado resuelve la prueba');
   assert.strictEqual(e.chat.gana.n, 'leo', 'el primero que acierta'); assert.strictEqual(e.chat.gana.p, 15);
   assert.deepStrictEqual(e.marcador.puntos, ptsAntes, 'los concursantes no suman por el chat');
   let jg = await j('/api/chatjuego'); assert.deepStrictEqual(jg.top.map(x => [x.n, x.p]), [['leo', 15]], 'zoe llegó tarde');
@@ -59,8 +66,14 @@ const estado = async () => (await j('/api/directo/estado')).estado;
   // Con «adivina» apagado no pasa nada
   await j('/atajo/mod/siguiente'); await post('/api/chatjuego', { adivina: false });
   await post('/api/chat', { accion: 'prueba', texto: ep.contenido.items[1].respuesta }); await espera(150);
-  e = await estado(); assert.strictEqual(e.mod.fase, 'jugando');
+  e = await estado(); assert.strictEqual(e.mod.fase, 'jugando'); assert.deepStrictEqual((await j('/api/chat/sugerencias')).lista, []);
+  // Una sugerencia de una prueba que ya cambió no vale al confirmarla
   await post('/api/chatjuego', { adivina: true });
+  await post('/api/chat', { accion: 'prueba', texto: ep.contenido.items[1].respuesta }); await espera(150);
+  sg = (await j('/api/chat/sugerencias')).lista; assert.strictEqual(sg.length, 1);
+  await j('/atajo/mod/siguiente'); await espera(100);
+  const vieja = await post('/api/chat/sugerencia', { id: sg[0].id, accion: 'confirmar' }); assert.ok(vieja.error, 'ya no está en juego');
+  e = await estado(); assert.notStrictEqual(e.mod.fase, 'acertado');
   await post('/api/chat', { accion: 'pararTwitch' }); tw.close();
 
   /* ---- cuenta de Twitch (de mentira) ---- */

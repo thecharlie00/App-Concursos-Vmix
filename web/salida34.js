@@ -19,7 +19,7 @@
     build(Z, reg, ctx) { this.v = !(ctx.episodio.contenido.items || []).length; if (this.v) return vacio(Z, 'Sin palabras'); Z.innerHTML = caja(reg, 1500, 'cd') + '<div class="cd-top"><span class="cd-n"></span><span class="cd-r"></span></div><div class="cd-l"></div><div class="hex cd-q"><span></span></div><div class="cd-ch"></div></div>'; this.el = Z.querySelector('.cd'); },
     apply(st, ev, anim) {
       if (this.v) return; const m = st.mod, it = items()[m.idx] || {}, prev = items()[m.idx - 1], el = this.el;
-      const letra = String(prev ? prev.respuesta : it.respuesta || '').trim(); const L = prev ? normL(letra.slice(-1)) : normL(String(it.respuesta || '').trim().slice(0, 1));
+      const letra = String(prev ? prev.respuesta : it.respuesta || '').trim(); const L = it.empieza != null ? normL(String(it.empieza)) : prev ? normL(letra.slice(-1)) : normL(String(it.respuesta || '').trim().slice(0, 1)); // empieza: vista pública (3.16)
       pinta(el, '.cd-l', m.fin ? '' : `<small>${esc(TX('Empieza por'))}</small>${bigText(L || '?')}`);
       el.querySelector('.cd-q span').textContent = m.fin ? TX('¡Cadena terminada!') : it.pregunta || '';
       pinta(el, '.cd-n', `${Math.min(m.idx + 1, items().length)} / ${items().length}`); pinta(el, '.cd-r', `${esc(TX('Racha'))} <b>${m.racha}</b> · ${esc(TX('mejor'))} ${m.mejor}`);
@@ -34,7 +34,7 @@
     build(Z, reg, ctx) { this.v = !(ctx.episodio.contenido.items || []).length; if (this.v) return vacio(Z, 'Sin frases'); Z.innerHTML = caja(reg, 1560, 'hu', 'display:flex;flex-direction:column;justify-content:center;gap:30px') + '<div class="hu-cat"></div><div class="hex hu-f"></div></div>'; this.el = Z.querySelector('.hu'); },
     apply(st, ev, anim) {
       if (this.v) return; const m = st.mod, it = items()[m.idx] || {}, p = partesHueco(it.frase), el = this.el, ver = m.fase !== 'jugando';
-      let k = 0; const hueco = [...p.palabra].map(ch => { if (!/[\p{L}\p{N}]/u.test(ch)) return `<em>${esc(ch)}</em>`; const on = ver || k++ < m.letras; return `<i class="${on ? 'on' : ''}"><b>${esc(ch.toUpperCase())}</b></i>`; }).join('');
+      let k = 0; const hueco = [...p.palabra].map(ch => { if (ch !== '\u2022' && !/[\p{L}\p{N}]/u.test(ch)) return `<em>${esc(ch)}</em>`; const on = ver || k++ < m.letras; return `<i class="${on ? 'on' : ''}"><b>${esc(ch.toUpperCase())}</b></i>`; }).join('');
       pinta(el, '.hu-cat', esc(it.categoria || '')); pinta(el, '.hu-f', `<span>${esc(p.antes)}</span><span class="hu-h ${m.fase}">${hueco}</span><span>${esc(p.despues)}</span>`);
       if (anim) ev.forEach(e => { if (['pista', 'acierto', 'fallo', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'acierto') { chispasEn(el.querySelector('.hu-h'), 12); confetti(); } if (e.tipo === 'fallo') shake(); });
     }
@@ -73,6 +73,7 @@
       if (this.v) return; const m = st.mod, it = items()[m.idx] || {}, L = lineas(it.respuestas).slice(0, 12), el = this.el;
       if (m.idx !== this.idx) { this.idx = m.idx; el.querySelector('.ls-q span').textContent = it.pregunta || ''; const filas = Math.ceil(L.length / 2), h = Math.min(86, (this.reg.h - 190) / Math.max(1, filas) - 12);
         el.querySelector('.ls-g').innerHTML = L.map((t, i) => `<div class="ls-i" data-i="${i}" style="height:${h}px;order:${(i % filas) * 2 + Math.floor(i / filas)}"><b>${i + 1}</b><span>${esc(t)}</span></div>`).join(''); el.querySelector('.ls-g').style.gridTemplateRows = `repeat(${filas}, auto)`; }
+      $$('.ls-i', el).forEach(x => { const sp = x.querySelector('span'), t = L[+x.dataset.i]; if (sp && t != null && sp.textContent !== t) sp.textContent = t; }); // 3.16: llegan al destaparse
       $$('.ls-i', el).forEach(x => { const i = +x.dataset.i, on = m.rev.includes(i); x.classList.toggle('on', on); x.classList.toggle('falta', m.fin && !on); });
       if (anim) ev.forEach(e => { if (['destapa', 'rendirse', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'destapa') chispasEn(el.querySelector(`.ls-i[data-i="${e.i}"]`), 6); if (e.tipo === 'completa') { tocar('completa'); confetti(); } });
     }
@@ -86,8 +87,11 @@
     apply(st, ev, anim) {
       if (this.v) return; const m = st.mod, base = m.b * 4, el = this.el, IT = items(), word = w => this.palabras(IT[base + Math.floor(w / 4)])[w % 4] || '';
       const fh = Math.min(120, (this.reg.h - 90) / 4 - 14);
-      const hechos = m.hechos.map((g, k) => `<div class="cx-b" style="--g:${GRUPO_COL[g % 4]};height:${fh}px;animation-delay:${k ? 0 : 0}s"><b>${esc((IT[base + g] || {}).grupo || '')}</b><span>${this.palabras(IT[base + g]).map(esc).join(' · ')}</span></div>`).join('');
-      const resto = m.orden.filter(w => !m.hechos.includes(Math.floor(w / 4))).map(w => `<div class="cx-w ${m.sel.includes(w) ? 'sel' : ''} ${m.ult && !m.ult.ok && m.ult.sel.includes(w) && ev.some(e => e.tipo === 'fallo' || e.tipo === 'casi') ? 'mal' : ''}" style="height:${fh}px"><span>${esc(word(w))}</span></div>`).join('');
+      // 3.16: la vista pública trae las palabras ya en el orden del tablero (m.palabras) y solo los grupos resueltos (m.grupos)
+      const G = m.grupos || m.hechos.map(g => ({ g, nombre: (IT[base + g] || {}).grupo || '', palabras: this.palabras(IT[base + g]) }));
+      const W = m.palabras || m.orden.filter(w => !m.hechos.includes(Math.floor(w / 4))).map(w => ({ t: word(w), sel: m.sel.includes(w), mal: !!(m.ult && !m.ult.ok && m.ult.sel.includes(w)) }));
+      const hechos = G.map(x => `<div class="cx-b" style="--g:${GRUPO_COL[x.g % 4]};height:${fh}px"><b>${esc(x.nombre)}</b><span>${x.palabras.map(esc).join(' · ')}</span></div>`).join('');
+      const resto = W.map(x => `<div class="cx-w ${x.sel ? 'sel' : ''} ${x.mal && ev.some(e => e.tipo === 'fallo' || e.tipo === 'casi') ? 'mal' : ''}" style="height:${fh}px"><span>${esc(x.t)}</span></div>`).join('');
       el.querySelector('.cx-g').innerHTML = hechos + resto;
       pinta(el, '.cx-f', m.fin ? `<span class="script" style="font-size:46px">${esc(TX(m.hechos.length === 4 && m.fallos < Math.max(1, num(R().fallos, 4)) ? '¡Panel resuelto!' : 'Se acabaron los intentos'))}</span>` : `${esc(TX('Fallos'))}: ${'<i></i>'.repeat(Math.max(0, num(R().fallos, 4) - m.fallos))}${'<i class="x"></i>'.repeat(m.fallos)}`);
       if (anim) ev.forEach(e => { if (['marca', 'grupo', 'fallo', 'casi', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'grupo') chispasEn($$('.cx-b', el)[m.hechos.length - 1], 12); if (e.tipo === 'fallo' || e.tipo === 'casi') shake(); if (e.tipo === 'casi') bannerTexto(TX('¡A una!')); if (e.tipo === 'fin') { tocar('fin'); if (m.hechos.length === 4) confetti(); } });
@@ -254,12 +258,14 @@
 
   /* 20. Hundir la flota (los barcos se colocan con web/compartido.js, igual que en el servidor) */
   RENDER.flota = {
-    build(Z, reg, ctx) { const { L, B } = colocarBarcos(ctx.reglas); this.L = L; this.B = B; const s = Math.min(reg.h, 780), cs = s / L;
+    build(Z, reg, ctx, st) { const T = st && st.mod && st.mod.tablero, { L, B } = T ? { L: T.L, B: [] } : colocarBarcos(ctx.reglas); this.L = L; this.B = B; /* T: vista pública (3.16), sin la semilla */ const s = Math.min(reg.h, 780), cs = s / L;
       Z.innerHTML = `<div class="fl" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px;height:${reg.h}px"><div class="fl-t" style="width:${s}px;height:${s}px;grid-template-columns:repeat(${L},1fr)">${Array.from({ length: L * L }, (_, c) => `<div class="fl-c" data-c="${c}"><span>${String.fromCharCode(65 + Math.floor(c / L))}${c % L + 1}</span></div>`).join('')}</div><div class="fl-z"><div class="fl-b"></div><div class="hex fl-q"><span></span></div><div class="fl-d"></div></div></div>`; this.el = Z.querySelector('.fl'); },
     apply(st, ev, anim) {
-      const m = st.mod, el = this.el, it = items()[m.idx] || {}, B = this.B;
+      const m = st.mod, el = this.el, it = items()[m.idx] || {}, T = m.tablero;
+      // Con la vista pública solo se sabe el tamaño de cada barco, si está hundido y, al final, dónde estaba
+      const B = T ? T.barcos.map(b => b.celdas || Array.from({ length: b.largo }, () => -1)) : this.B, hund = b => T ? T.barcos[B.indexOf(b)].hundido : b.every(c => m.tiros[c] === 'h');
       $$('.fl-c', el).forEach(d => { const c = +d.dataset.c, t = m.tiros[c], barco = B.some(b => b.includes(c)); d.className = 'fl-c' + (t === 'a' ? ' agua' : t === 't' ? ' tocado' : t === 'h' ? ' hundido' : m.fin && barco ? ' barco' : ''); });
-      pinta(el, '.fl-b', B.map(b => `<div class="${b.every(c => m.tiros[c] === 'h') ? 'hundido' : ''}">${'<i></i>'.repeat(b.length)}</div>`).join(''));
+      pinta(el, '.fl-b', B.map(b => `<div class="${hund(b) ? 'hundido' : ''}">${'<i></i>'.repeat(b.length)}</div>`).join(''));
       el.querySelector('.fl-q span').textContent = m.fin ? TX('¡Flota hundida!') : it.pregunta || '';
       pinta(el, '.fl-d', m.disparos > 0 && !m.fin ? `🎯 ${m.disparos} ${esc(TX(m.disparos === 1 ? 'disparo' : 'disparos'))}` : '');
       if (anim) ev.forEach(e => { if (['disparo', 'agua', 'fallo', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'tocado') { tocar('tocado'); shake(); chispasEn(el.querySelector(`.fl-c[data-c="${e.c}"]`), 6); } if (e.tipo === 'hundido') { tocar('hundido'); bannerTexto(TX('¡Hundido!')); } if (e.tipo === 'fin') { tocar('fin'); confetti(); } });

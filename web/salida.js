@@ -184,13 +184,18 @@
       for (let s = 0; s < N; s++) { const r = Math.floor(s / cols), inRow = Math.min(cols, N - r * cols), c = s % cols, rowW = inRow * cw + gap * (inRow - 1); this.slots.push([Math.round(cx - rowW / 2 + c * (cw + gap)), Math.round(y0 + r * (d.h + rgap))]); }
       const inner = d.th - 32, fmt = reglas.formatoOrdinal;
       const ord = n => fmt === 'es' ? [n, 'º'] : fmt === 'num' ? [n, ''] : [n, ({ 1: 'r', 2: 'n', 3: 'r', 4: 't' })[n] || 'è'];
+      // 3.16: en la vista pública la posición real (pos) y la fecha solo llegan al revelar el panel
+      this.trasera = (f, i) => { const p = f.pos != null ? f.pos : (CTX.publico ? -1 : i); if (p < 0) return ''; const [n, suf] = ord(p + 1), withDate = reglas.mostrarFecha !== false && f.fecha;
+        return `<span class="on" style="font-size:${Math.round(inner * .98)}px">${bigText(String(n), suf)}</span>${withDate ? `<div class="date script" style="font-size:${Math.round(Math.min(inner * .36, cw * .085))}px">${esc(f.fecha)}</div>` : ''}`; };
+      this.posDe = i => { const f = (CTX.episodio.contenido.items || [])[i] || {}; return f.pos != null ? f.pos : i; };
+      this.itemsVistos = items;
       items.forEach((f, i) => {
         const [n, suf] = ord(i + 1), withDate = reglas.mostrarFecha !== false && f.fecha;
         const el = document.createElement('div'); el.className = 'card ent'; el.style.width = cw + 'px'; el.style.setProperty('--i', BP[i]);
         const img = recursoUrl(f.imagen);
         el.innerHTML = `<div class="photo${img ? '' : ' noimg'}" style="height:${d.ph}px">${img ? `<img src="${esc(img)}">` : ''}<div class="ph">${esc(f.titulo)}</div><div class="letter" style="transform:scale(${Math.min(1.15, Math.max(.55, cw / 400))});transform-origin:0 0"><span>${String.fromCharCode(65 + BP[i])}</span></div></div>` +
           (capOn ? `<div class="cap" style="font-size:${d.ch}px">${esc(f.titulo)}</div>` : '') +
-          `<div class="tile" style="height:${d.th}px"><div class="flip"><div class="face front"><span class="q" style="font-size:${Math.round(inner * .78)}px">?</span></div><div class="face back"><span class="on" style="font-size:${Math.round(inner * .98)}px">${bigText(String(n), suf)}</span>${withDate ? `<div class="date script" style="font-size:${Math.round(Math.min(inner * .36, cw * .085))}px">${esc(f.fecha)}</div>` : ''}</div></div><i class="flash"></i><i class="halo"></i></div>`;
+          `<div class="tile" style="height:${d.th}px"><div class="flip"><div class="face front"><span class="q" style="font-size:${Math.round(inner * .78)}px">?</span></div><div class="face back">${this.trasera(f, i)}</div></div><i class="flash"></i><i class="halo"></i></div>`;
         const im = el.querySelector('img'); if (im) im.onerror = () => el.querySelector('.photo').classList.add('noimg');
         el.style.left = this.slots[BP[i]][0] + 'px'; el.style.top = this.slots[BP[i]][1] + 'px';
         Z.appendChild(el); this.cards.push(el);
@@ -216,6 +221,8 @@
     },
     apply(st, ev, anim) {
       if (!this.cards.length) return;
+      const IT = CTX.episodio.contenido.items || [];
+      if (IT !== this.itemsVistos) { this.itemsVistos = IT; this.cards.forEach((el, i) => { const b = el.querySelector('.face.back'); if (b) b.innerHTML = this.trasera(IT[i] || {}, i); }); }
       const s = st.mod, prev = this.prev || { e: s.e.map(() => 0), o: false }, reveals = [];
       s.e.forEach((v, i) => {
         const el = this.cards[i]; if (!el) return;
@@ -232,7 +239,7 @@
       const ordering = anim && s.o && !prev.o, unordering = anim && !s.o && prev.o;
       const place = () => {
         if (!s.o && this.banner) this.banner.classList.remove('on');
-        this.cards.forEach((el, i) => { const sl = this.slots[s.o ? i : this.BP[i]]; if (ordering || unordering) { el.style.transitionDelay = (i * 70) + 'ms'; el.classList.add('moving'); later(() => { el.classList.remove('moving'); el.style.transitionDelay = ''; }, 1150 + i * 70); } el.style.left = sl[0] + 'px'; el.style.top = sl[1] + 'px'; });
+        this.cards.forEach((el, i) => { const sl = this.slots[s.o ? this.posDe(i) : this.BP[i]]; if (ordering || unordering) { el.style.transitionDelay = (i * 70) + 'ms'; el.classList.add('moving'); later(() => { el.classList.remove('moving'); el.style.transitionDelay = ''; }, 1150 + i * 70); } el.style.left = sl[0] + 'px'; el.style.top = sl[1] + 'px'; });
         if (ordering) { tocar('desordenado', { dur: 1.1 }); later(() => { if (this.banner) this.banner.classList.add('on'); confetti(); tocar('ordenado'); }, 1250 + this.cards.length * 70); }
         else if (unordering) tocar('desordenado', { baja: true });
         if (s.o && !anim && this.banner) this.banner.classList.add('on');
@@ -335,6 +342,9 @@
   };
 
   /* ---------- Panel de letras ---------- */
+  const OC = '\u2022'; // 3.16: letra que la vista pública aún no enseña (server/publico.js)
+  // Pone en las casillas ya dibujadas las letras que llegan al revelarse (en el mismo orden en que se dibujaron)
+  const sincronizarLetras = (casillas, chars, poner) => { if (casillas.length !== chars.length) return; casillas.forEach((c, k) => poner(c, chars[k])); };
   const normL = ch => ch.toUpperCase().replace('Ñ', '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace('\u0001', 'Ñ');
   RENDER.letras = {
     build(Z, reg, ctx, st) { this.reg = reg; this.Z = Z; this.idx = -1; this.vacio = !(ctx.episodio.contenido.items || []).length; if (this.vacio) Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin paneles</span></div>'; },
@@ -354,7 +364,7 @@
       const fila = l => { const pad = izq ? 0 : Math.floor((cols - l.length) / 2), cells = []; for (let c = 0; c < cols; c++) { const ch2 = l[c - pad]; cells.push(ch2 === undefined || ch2 === ' ' ? null : ch2); } return cells; };
       const fs = Math.round(ch * .62), dim = `width:${cw}px;height:${ch}px`;
       let html = `<div class="marco" style="--lt-gap:${gap}px">`;
-      lineas.forEach(l => { html += '<div class="fila">' + fila(l).map(c => { if (c === null) return `<div class="cas vacia" style="${dim}"><div class="in"><div class="f"></div></div></div>`; const esL = /[A-ZÁÉÍÓÚÜÑÇ]/i.test(c); return esL ? `<div class="cas letra" data-l="${normL(c)}" style="${dim}"><div class="in"><div class="f"></div><div class="b" style="font-size:${fs}px">${esc(c)}</div></div></div>` : `<div class="cas signo" style="${dim}"><div class="in"><div class="f" style="font-size:${fs}px">${esc(c)}</div></div></div>`; }).join('') + '</div>'; });
+      lineas.forEach(l => { html += '<div class="fila">' + fila(l).map(c => { if (c === null) return `<div class="cas vacia" style="${dim}"><div class="in"><div class="f"></div></div></div>`; const esL = c === OC || /[A-ZÁÉÍÓÚÜÑÇ]/i.test(c); return esL ? `<div class="cas letra" data-l="${c === OC ? '' : normL(c)}" style="${dim}"><div class="in"><div class="f"></div><div class="b" style="font-size:${fs}px">${esc(c)}</div></div></div>` : `<div class="cas signo" style="${dim}"><div class="in"><div class="f" style="font-size:${fs}px">${esc(c)}</div></div></div>`; }).join('') + '</div>'; });
       html += `</div><div class="hex cat">${esc(it.categoria || '')}</div>${verPista ? `<div class="pista script">${esc(it.pista)}</div>` : ''}<div class="usadas"${verUsadas ? '' : ' hidden'}></div>`;
       const col = (k, v) => /^#[0-9a-f]{3,8}$/i.test(String(R[k] || '')) ? `${v}:${R[k]};` : '';
       this.Z.innerHTML = `<div class="lt ent" style="left:${reg.x}px;top:${reg.y}px;width:${reg.w}px;height:${reg.h}px;justify-content:center;${col('colorCasilla', '--lt-cas')}${col('colorLetra', '--lt-letra')}${col('colorVacia', '--lt-vacia')}${col('colorMarco', '--lt-marco')}">${html}</div>`;
@@ -365,6 +375,8 @@
       if (this.vacio) return;
       const m = st.mod; if (m.idx !== this.idx) this.pintar(m.idx);
       const frase = (CTX.episodio.contenido.items[m.idx] || {}).frase || '';
+      sincronizarLetras([...this.el.querySelectorAll('.cas:not(.vacia)')], [...String(frase).toUpperCase().split(/\s*[\/|]\s*/).join(' ')].filter(ch => !/\s/.test(ch)), (c, ch) => {
+        if (!c.classList.contains('letra')) return; const l = ch === OC ? '' : normL(ch); if (c.dataset.l !== l) { c.dataset.l = l; const b = c.querySelector('.b'); if (b) b.textContent = ch; } });
       this.el.querySelector('.usadas').innerHTML = m.usadas.map(l => `<span class="${[...frase].some(ch => normL(ch) === l) ? 'si' : 'no'}">${l}</span>`).join('');
       const casillas = [...this.el.querySelectorAll('.cas.letra')];
       const debeVer = c => m.resuelto || m.usadas.includes(c.dataset.l);
@@ -431,7 +443,8 @@
       else {
         if (this.carta && this.cartaIdx !== m.abierta) this.cerrarCarta(false);
         if (!this.carta) this.abrirCarta(m.abierta, anim);
-        const c = this.carta; c.querySelector('.resp').classList.toggle('on', m.fase === 'respuesta');
+        const c = this.carta, rsp = c.querySelector('.resp'), trs = (CTX.episodio.contenido.items[m.abierta] || {}).respuesta || (CTX.publico ? '\u00a0' : ''); /* hueco con altura: la tarjeta no se mueve */ if (rsp.textContent !== trs) rsp.textContent = trs; // 3.16: llega con la fase «respuesta»
+        rsp.classList.toggle('on', m.fase === 'respuesta');
         c.classList.toggle('ok', m.resultado === 'ok'); c.classList.toggle('mal', m.resultado === 'mal');
       }
       if (anim) ev.forEach(e => {
@@ -537,7 +550,7 @@
       this.img = this.marco.querySelector('img'); this.cv = this.marco.querySelector('canvas');
       if (this.cv) { this.cv.width = F.w; this.cv.height = F.h; if (this.img) this.img.onload = () => { this.pasoPintado = -1; this.dibujar(this.ultimo || 0, false); }; }
       const pz = this.rv.querySelector('.pista'); pz.textContent = r.mostrarPista !== false ? (it.pista || '') : ''; pz.className = 'pista script';
-      const rs = this.rv.querySelector('.resp'); rs.textContent = it.respuesta || ''; rs.classList.remove('on');
+      const rs = this.rv.querySelector('.resp'); rs.textContent = it.respuesta || (CTX.publico ? '\u00a0' : ''); rs.classList.remove('on');
     },
     dibujar(paso, resuelto) {
       this.ultimo = paso; const tot = this.total(), F = this.F;
@@ -567,7 +580,8 @@
       } else this.dibujar(m.paso, resuelto);
       const vale = this.marco.querySelector('.vale');
       if (vale) { vale.style.display = resuelto ? 'none' : ''; vale.innerHTML = bigText(String(Math.max(0, (Number(r.puntosInicio) || 0) - m.paso * (Number(r.restaPaso) || 0)))); }
-      this.rv.querySelector('.resp').classList.toggle('on', resuelto);
+      const rsp = this.rv.querySelector('.resp'), trs = (CTX.episodio.contenido.items[m.idx] || {}).respuesta || (CTX.publico ? '\u00a0' : ''); if (rsp.textContent !== trs) rsp.textContent = trs; // 3.16: llega al resolver (hasta entonces, un hueco con altura)
+      rsp.classList.toggle('on', resuelto);
       if (anim) ev.forEach(e => {
         if (e.tipo === 'descubre') tocar('descubre', { k: m.paso % 6 });
         if (e.tipo === 'cambio') tocar('cambio');
@@ -640,6 +654,9 @@
     apply(st, ev, anim) {
       if (this.vacio) return;
       const m = st.mod; if (m.idx !== this.idx) this.pintar(m.idx);
+      // 3.16: las respuestas llegan a la pantalla a medida que se revelan; se escriben en su hueco
+      const Lv = listaResp(CTX.episodio.contenido.items[m.idx]); if (JSON.stringify(Lv) !== JSON.stringify(this.L)) { this.L = Lv;
+        $$('.hue', this.el).forEach(h => { const a = Lv[+h.dataset.k], em = h.querySelector('.b em'), b = h.querySelector('.b b'); if (a && em) { em.textContent = a.texto; if (b) b.textContent = a.puntos || ''; } }); }
       this.el.querySelector('.preg').classList.toggle('oculto', m.fase === 'oculta');
       const todas = ev.find(e => e.tipo === 'todas');
       $$('.hue', this.el).forEach(h => { const k = +h.dataset.k, ver = m.reveladas.includes(k), antes = h.classList.contains('ver');
@@ -804,7 +821,8 @@
     apply(st, ev, anim) {
       if (this.vacio) return;
       const m = st.mod, it = CTX.episodio.contenido.items[m.idx] || {}, r = CTX.reglas, L = this.lista(it), el = this.el;
-      if (m.idx !== this.idx) { this.idx = m.idx; el.querySelector('.pi-l').innerHTML = L.map((t, k) => `<div class="pi-p" data-k="${k}"><i>${k + 1}</i><span>${esc(t)}</span></div>`).join(''); }
+      if (m.idx !== this.idx || $$('.pi-p', el).length !== L.length) { this.idx = m.idx; el.querySelector('.pi-l').innerHTML = L.map((t, k) => `<div class="pi-p" data-k="${k}"><i>${k + 1}</i><span>${esc(t)}</span></div>`).join(''); }
+      $$('.pi-p span', el).forEach((sp, k) => { if (L[k] != null && sp.textContent !== L[k]) sp.textContent = L[k]; }); // 3.16: cada pista llega al darla
       el.querySelector('.pi-cat').textContent = r.mostrarCategoria !== false && it.categoria ? it.categoria : '';
       const val = Math.max(0, (Number(r.puntosInicio) || 0) - (Math.max(1, m.vistas) - 1) * (Number(r.restaPista) || 0));
       el.querySelector('.pi-val').innerHTML = Number(r.puntosInicio) ? bigText(String(val)) + `<small>${TX('puntos')}</small>` : '';
@@ -925,7 +943,8 @@
     apply(st, ev, anim) {
       if (this.vacio) return;
       const m = st.mod, el = this.el;
-      if (JSON.stringify(m.orden) !== this.orden) { this.orden = JSON.stringify(m.orden); $$('.pj-c', el).forEach(c => { c.querySelector('.pj-f').innerHTML = this.cara(m.orden[+c.dataset.p]); const sp = c.querySelector('.pj-f > span'); if (sp) { let f = Math.min(44, this.L.ch * .3); sp.style.fontSize = f + 'px'; } }); }
+      // 3.16: en la vista pública las cartas cerradas llegan como −1; la cara que ya se vio se queda dibujada
+      if (JSON.stringify(m.orden) !== this.orden) { this.orden = JSON.stringify(m.orden); $$('.pj-c', el).forEach(c => { const k = m.orden[+c.dataset.p]; if (k == null || k < 0 || c.dataset.k === String(k)) return; c.dataset.k = k; c.querySelector('.pj-f').innerHTML = this.cara(k); const sp = c.querySelector('.pj-f > span'); if (sp) { let f = Math.min(44, this.L.ch * .3); sp.style.fontSize = f + 'px'; } }); }
       $$('.pj-c', el).forEach(c => { const p = +c.dataset.p, it = Math.floor(m.orden[p] / 2), hecha = m.hechas.includes(it);
         c.classList.toggle('vuelta', hecha || m.abiertas.includes(p) || !!m.fin); c.classList.toggle('hecha', hecha); c.classList.remove('mal'); });
       const n = m.orden.length / 2; el.querySelector('.pj-info').innerHTML = m.fin ? `<span class="script" style="font-size:54px;color:var(--oro)">${esc(CTX.reglas.textoFin || '¡Todas las parejas!')}</span>` : `${m.hechas.length} / ${n} ${TX('parejas')} · ${m.intentos} ${TX('intentos')}`;
@@ -963,7 +982,7 @@
     colocarCartas(m, anim) {
       const L = this.L; $$('.od-c', this.el).forEach(c => {
         const i = +c.dataset.i, sol = m.fase === 'solucion', g = this.rondas()[m.r] || [];
-        let p = sol ? g.indexOf(i) : m.prop.indexOf(i), x, y;
+        let p = sol ? (m.sol || g).indexOf(i) : m.prop.indexOf(i), x, y; // m.sol: la solución, en la vista pública (3.16)
         if (p >= 0) { x = L.x0 + p * (L.cw + L.gap); y = L.yH; } else { const k = this.posBaraja[i]; x = L.x0 + k * (L.cw + L.gap); y = L.yB; }
         c.style.left = x + 'px'; c.style.top = y + 'px'; c.classList.toggle('puesta', p >= 0);
         const res = m.fase === 'comprobado' ? m.res[m.prop.indexOf(i)] : sol ? 1 : 0;
@@ -1066,7 +1085,7 @@
       const it = CTX.episodio.contenido.items[i] || {}, txt = String(it.palabra || ''), z = this.el.querySelector('.ah-z');
       const pal = txt.split(/\s+/).filter(Boolean), largo = Math.max(...pal.map(p => p.length), 1), anchoZ = z.offsetWidth || 1000;
       const t = Math.max(44, Math.min(96, (anchoZ - 40) / Math.min(largo + 0.5, 14) - 10));
-      this.el.querySelector('.ah-p').innerHTML = pal.map(p => `<span class="ah-w">${[...p].map(ch => /[\p{L}\p{N}]/u.test(ch) ? `<i data-l="${esc(normL(ch))}" style="width:${t}px;height:${t * 1.25}px;font-size:${t * .78}px"><b>${esc(ch.toUpperCase())}</b></i>` : `<em style="font-size:${t * .78}px">${esc(ch)}</em>`).join('')}</span>`).join('');
+      this.el.querySelector('.ah-p').innerHTML = pal.map(p => `<span class="ah-w">${[...p].map(ch => ch === OC || /[\p{L}\p{N}]/u.test(ch) ? `<i data-l="${ch === OC ? '' : esc(normL(ch))}" style="width:${t}px;height:${t * 1.25}px;font-size:${t * .78}px"><b>${esc(ch.toUpperCase())}</b></i>` : `<em style="font-size:${t * .78}px">${esc(ch)}</em>`).join('')}</span>`).join('');
       this.el.querySelector('.ah-cat').textContent = it.categoria || '';
       this.el.querySelector('.ah-pi').textContent = CTX.reglas.mostrarPista !== false ? (it.pista || '') : '';
       this.idx = i;
@@ -1074,6 +1093,8 @@
     apply(st, ev, anim) {
       if (this.vacio) return;
       const m = st.mod; if (m.idx !== this.idx) this.pintarPalabra(m.idx);
+      sincronizarLetras($$('.ah-p i', this.el), [...String((CTX.episodio.contenido.items[m.idx] || {}).palabra || '')].filter(ch => ch === OC || /[\p{L}\p{N}]/u.test(ch)), (x, ch) => {
+        const l = ch === OC ? '' : normL(ch); if (x.dataset.l !== l) { x.dataset.l = l; x.querySelector('b').textContent = ch.toUpperCase(); } });
       const fin = m.fase !== 'jugando';
       $$('.ah-p i', this.el).forEach((x, k) => { const on = fin || m.usadas.includes(x.dataset.l); if (on && !x.classList.contains('on') && anim) later(() => x.classList.add('on'), (k % 8) * 70); else x.classList.toggle('on', on); x.classList.toggle('perdida', m.fase === 'perdido' && !m.usadas.includes(x.dataset.l)); });
       $$('.tz', this.el).forEach(t => t.classList.toggle('on', +t.dataset.k < m.fallos));
@@ -1556,6 +1577,8 @@
       if (CTX && CTX.chat && CTX.chat.pantalla === false) return;
       chatLista.push(m.m); if (chatLista.length > 30) chatLista.shift(); pintarChat();
     } else if (m.t === 'estado') {
+      // 3.16: con el filtro de respuestas, las filas que se acaban de revelar llegan con el estado
+      if (m.items && CTX && CTX.episodio) CTX.episodio.contenido = Object.assign({}, CTX.episodio.contenido, { items: m.items });
       if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
       try { aplicar(m.estado, m.eventos || []); }
       catch (e) { console.error('Error al dibujar, se reconstruye la salida', e); try { pend = null; ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; construir(); primero = true; aplicar(ST, []); } catch (e2) { console.error(e2); } }

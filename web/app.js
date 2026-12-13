@@ -10,6 +10,7 @@
   const snd = EC.Sonidos();
 
   let MEZ = null; // 3.15: estado y latencia de vMix/OBS (llega cada 10 s)
+  let SUGERENCIAS = []; // 3.16: aciertos del chat que esperan al operador
   let P = null, MODS = {}, INFO = {}, PAGINA = '', LIVE = { ctx: null, estado: null, acciones: [] }, CONEX = { salidas: [], controles: 0 }, CHAT = { info: null, lista: [] };
   const UI = { plantilla: null, episodio: null, demo: null };
 
@@ -249,7 +250,7 @@
     cont.innerHTML = `<div class="prev"><iframe src="${url}"></iframe></div>` + (conControles ? `<div class="fila" style="margin:8px 0"><b>Prueba</b><span class="ayuda crece">No afecta al directo. Haz clic dentro para activar el sonido.</span><button class="peq" id="dReini">↺ Reiniciar prueba</button></div><div id="dCtl"></div>` : '');
     if (UI.demo) UI.demo.cerrar();
     const st = { ctx: null, estado: null, acciones: [] };
-    UI.demo = EC.conectar({ rol: 'demo', demo: plantillaId, episodio: episodioId || '', sesion: SESION }, msg => {
+    UI.demo = EC.conectar({ rol: 'demo', demo: plantillaId, episodio: episodioId || '', sesion: SESION, controles: '1' }, msg => {
       if (msg.t === 'completo') { st.ctx = msg.ctx; st.estado = msg.estado; st.acciones = msg.acciones || []; }
       else if (msg.t === 'estado') { st.estado = msg.estado; st.acciones = msg.acciones || []; }
       UI.demoEstado = st.estado;
@@ -1628,6 +1629,7 @@
     else if (msg.t === 'mezcladores') { MEZ = msg.mezcladores; if (PAGINA === 'directo') pintaTransiciones(); }
     else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); pintaTransiciones(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
+    else if (msg.t === 'sugerencias') { SUGERENCIAS = msg.lista || []; if (PAGINA === 'directo') pintaSugerencias(); }
     else if (msg.t === 'chat') { CHAT.lista.push(msg.m); if (CHAT.lista.length > 60) CHAT.lista.shift(); if (PAGINA === 'directo') pintaChatLista(); if (msg.m && msg.m.acierta && PAGINA === 'salidas') setTimeout(pintaJuegoChat, 300); }
     else if (msg.t === 'obsEstado') { OBS = msg.obs; if (PAGINA === 'directo') pintaObsDirecto(); }
     else if (msg.t === 'twitchEstado') { TWITCH = Object.assign({}, TWITCH, msg.twitch); if (PAGINA === 'directo') pintaPrediccion(); if (PAGINA === 'salidas') pintaTwitch(); }
@@ -1816,7 +1818,7 @@
     const c = $('#jgCard'); if (!c) return;
     const r = await api('/api/chatjuego'), a = r.ajustes || {};
     c.innerHTML = `<h2 style="margin-top:0">El chat juega</h2>
-      <p class="ayuda">El público escribe la respuesta en el chat. El primero que acierta resuelve la prueba, sale su nombre en pantalla y suma puntos en el ranking del chat. Los concursantes del plató no reciben esos puntos. Funciona en ${r.modulos ? r.modulos.length : 17} concursos de respuesta escrita (rosco, ahorcado, pistas, zoom, Top 10, 100 personas dijeron…).</p>
+      <p class="ayuda">El público escribe la respuesta en el chat. Si un mensaje coincide con la respuesta, te aparece en el Directo como «¿Acierto del chat?»: al darlo por bueno se resuelve la prueba, sale su nombre en pantalla y suma puntos en el ranking del chat. El programa nunca lo da por bueno solo. Los concursantes del plató no reciben esos puntos. Funciona en ${r.modulos ? r.modulos.length : 17} concursos de respuesta escrita (rosco, ahorcado, pistas, zoom, Top 10, 100 personas dijeron…).</p>
       <div class="fila"><label class="ch"><input type="checkbox" id="jgOn" ${a.adivina ? 'checked' : ''}> El chat puede adivinar</label><label class="ch"><input type="checkbox" id="jgTo" ${a.tolerante !== false ? 'checked' : ''}> Perdonar una errata en respuestas largas</label><label class="c">Puntos por acierto<input id="jgPt" type="number" min="0" max="1000" value="${Number(a.puntos) || 0}" style="width:90px"></label></div>
       <h3>Ranking del chat <span class="tag">${r.total} personas</span></h3>
       <div class="rk-tabla">${(r.top || []).slice(0, 10).map((x, i) => `<div><b>${i + 1}</b><span style="color:${esc(x.c || 'inherit')}">${esc(x.n)}</span><span class="ayuda">${x.a} ${x.a === 1 ? 'acierto' : 'aciertos'}</span><b>${x.p}</b></div>`).join('') || '<span class="ayuda">Todavía nadie ha acertado desde el chat.</span>'}</div>
@@ -1828,7 +1830,7 @@
     $('#jgPt', c).onchange = e => post({ puntos: Number(e.target.value) });
     $('#jgRe', c).onclick = () => { if (confirm('¿Borrar el ranking del chat y empezar de cero?')) post({ accion: 'reiniciarRanking' }); };
     $('#jgPr', c).onclick = async () => {
-      const resp = prompt('Escribe la respuesta como lo haría alguien del chat (tiene que ser la correcta de la prueba que está en directo):'); if (!resp) return;
+      const resp = prompt('Escribe la respuesta como lo haría alguien del chat (tiene que ser la correcta de la prueba que está en directo). Te aparecerá en el Directo para confirmarla:'); if (!resp) return;
       await api('/api/chat', { method: 'POST', body: { accion: 'prueba', nombre: 'Prueba', texto: resp } }); setTimeout(pintaJuegoChat, 400);
     };
   }
@@ -1991,7 +1993,7 @@
     if (!c.dataset.hecho) {
       c.dataset.hecho = '1';
       c.innerHTML = `<h2 style="margin-top:0">Chat en directo <span id="dChE"></span></h2><p class="ayuda" id="dChA"></p>
-        <div class="fila"><button class="peq" id="dChR">Ranking del chat</button><button class="peq" id="dChJ">El chat juega…</button></div><div id="dPred" hidden></div><div class="chatlista" id="dChL"></div>`;
+        <div class="fila"><button class="peq" id="dChR">Ranking del chat</button><button class="peq" id="dChJ">El chat juega…</button></div><div id="dPred" hidden></div><div id="dSug"></div><div class="chatlista" id="dChL"></div>`;
       $('#dChJ', c).onclick = () => ir('salidas');
       $('#dChR', c).onclick = () => api('/api/chatjuego', { method: 'POST', body: { accion: 'ranking', v: !(LIVE.estado && LIVE.estado.chat && LIVE.estado.chat.ranking) } });
       if (!TWITCH) api('/api/twitch').then(t => { TWITCH = t; pintaPrediccion(); }).catch(() => { });
@@ -2000,9 +2002,16 @@
     pintaPrediccion();
     $('#dChE', c).innerHTML = est('Twitch', I2.twitch || {}) + ' ' + est('YouTube', I2.youtube || {}) + ' ' + est('Kick', I2.kick || {});
     $('#dChA', c).innerHTML = (I2.twitch || {}).activo || (I2.youtube || {}).activo || (I2.kick || {}).activo ? (V && V.abierta ? 'Votación abierta: el chat vota con A, B, C… o 1, 2, 3.' : 'Abre una votación y el chat podrá votar.') : 'Sin conectar. Configúralo en <a href="#salidas">Salidas y mezclador → Chat en directo</a>.';
-    pintaChatLista();
+    pintaChatLista(); pintaSugerencias();
   }
-  function pintaChatLista() { const l = $('#dChL'); if (!l) return; const abajo = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.innerHTML = CHAT.lista.slice(-40).map(m => `<div class="${m.voto >= 0 ? 'voto' : ''}${m.acierta ? ' acierta' : ''}"><span class="pl ${esc(m.plataforma)}">${esc(m.plataforma)}</span><b>${esc(m.nombre)}</b> ${esc(m.texto)}${m.voto >= 0 ? ` <span class="tag">voto ${String.fromCharCode(65 + m.voto)}</span>` : ''}${m.acierta ? ' <span class="tag vivo">¡acierto!</span>' : ''}</div>`).join('') || '<span class="ayuda">Aún no hay mensajes.</span>'; if (abajo) l.scrollTop = l.scrollHeight; }
+  /* 3.16 · Solo sugerir: los mensajes del chat que parecen la respuesta esperan a que el operador los dé por buenos */
+  function pintaSugerencias() {
+    const c = $('#dSug'); if (!c) return; const L = SUGERENCIAS;
+    c.innerHTML = L.length ? `<div class="sug"><div class="fila"><b>¿Acierto del chat?</b><span class="ayuda crece">Nada sale en pantalla hasta que lo confirmes.</span>${L.length > 1 ? '<button class="peq" data-sg="*">Descartar todas</button>' : ''}</div>` +
+      L.slice().reverse().map(x => `<div class="sug-i"><span class="pl ${esc(x.plataforma)}">${esc(x.plataforma)}</span><b style="color:${esc(x.color || 'inherit')}">${esc(x.nombre)}</b> <span>${esc(x.texto)}</span> <span class="ayuda">→ ${esc(x.respuesta)}${x.puntos ? ` · +${x.puntos}` : ''}</span><span class="crece"></span><button class="peq oro" data-sg="${esc(x.id)}" data-ok="1">✓ Dar por buena</button><button class="peq" data-sg="${esc(x.id)}">✕</button></div>`).join('') + '</div>' : '';
+    $$('[data-sg]', c).forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('/api/chat/sugerencia', { method: 'POST', body: { id: b.dataset.sg, accion: b.dataset.ok ? 'confirmar' : 'descartar' } }); if (r.error) toast(r.error, true); if (r.lista) { SUGERENCIAS = r.lista; pintaSugerencias(); } });
+  }
+  function pintaChatLista() { const l = $('#dChL'); if (!l) return; const abajo = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.innerHTML = CHAT.lista.slice(-40).map(m => `<div class="${m.voto >= 0 ? 'voto' : ''}${m.acierta ? ' acierta' : ''}"><span class="pl ${esc(m.plataforma)}">${esc(m.plataforma)}</span><b>${esc(m.nombre)}</b> ${esc(m.texto)}${m.voto >= 0 ? ` <span class="tag">voto ${String.fromCharCode(65 + m.voto)}</span>` : ''}${m.sugerida ? ' <span class="tag">¿acierto?</span>' : ''}${m.acierta ? ' <span class="tag vivo">¡acierto!</span>' : ''}</div>`).join('') || '<span class="ayuda">Aún no hay mensajes.</span>'; if (abajo) l.scrollTop = l.scrollHeight; }
   /* clasificación y piezas propias en el directo */
   const piezaVisible = pz => { const e = LIVE.estado; return e && e.piezas && pz.id in e.piezas ? !!e.piezas[pz.id] : pz.visible !== false; };
   function pintaGrafismo() {

@@ -86,6 +86,12 @@ En el otro ordenador: Inicio → «Importar plantilla (.concurso)».
 Para traer el concurso anterior (Concurso2026): Inicio → Importar
 «Antes o después» y selecciona a la vez el config.js y las fotos.
 
+LAS RESPUESTAS NO SALEN DEL CONTROL (3.16)
+Las salidas de vMix u OBS, la pantalla del recinto y las vistas previas
+solo reciben lo que ya se ha revelado. Las respuestas las ven el control
+y el presentador. Si el chat escribe la respuesta, te sale en el Directo
+como «¿Acierto del chat?»: nada se da por bueno hasta que lo confirmas.
+
 EN VMIX
 1. Salidas y mezclador: copia la dirección «Concurso completo».
 2. vMix → Add Input → Web Browser → pega la dirección, 1920×1080.

@@ -196,8 +196,12 @@ body.sin-teclas button .kb{display:none}
 .chatlista{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}
 .chatlista div{padding:5px 8px;border-radius:7px;background:var(--pan2)}
 .chatlista div.voto{border-left:3px solid var(--amb)}
-.chatlista .pl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-right:6px;padding:1px 5px;border-radius:4px;background:var(--pan3)}
-.chatlista .pl.twitch{background:#6441a5;color:#fff}.chatlista .pl.youtube{background:#e62117;color:#fff}
+.sug{margin-top:8px;border:1px solid var(--amb);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--amb) 10%,transparent)}
+.sug .fila{margin:0}
+.sug-i{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.sug-i span:not(.ayuda):not(.pl):not(.crece){overflow-wrap:anywhere}
+.chatlista .pl,.sug .pl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-right:6px;padding:1px 5px;border-radius:4px;background:var(--pan3)}
+.chatlista .pl.twitch,.sug .pl.twitch{background:#6441a5;color:#fff}.chatlista .pl.youtube,.sug .pl.youtube{background:#e62117;color:#fff}
 .lic{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:var(--pan2);border:1px solid var(--lin);margin-bottom:10px}
 .lic b{font-size:18px}.lic.pro{border-color:var(--amb)}
 .ia-prev{max-height:340px;overflow:auto;margin:10px 0}
@@ -299,7 +303,7 @@ table.t th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600
 #dChR.on { border-color: var(--acc, #3b82f6); color: var(--acc, #3b82f6); }
 /* ---- 3.8 · comunidad del chat ---- */
 .cm-fila { margin-top: 6px; } .cm-l:empty + button { margin-top: 4px; }
-.chatlista .pl.kick { background: #53fc18; color: #0b1a05; } .chatlista .pl.bot { background: var(--acc, #3b82f6); color: #fff; }
+.chatlista .pl.kick, .sug .pl.kick { background: #53fc18; color: #0b1a05; } .chatlista .pl.bot { background: var(--acc, #3b82f6); color: #fff; }
 #dJue h3 { margin: 12px 0 6px; } #dJue .fila { flex-wrap: wrap; gap: 6px; }
 /* ---- 3.9 · OBS ---- */
 .obs-esc { display: flex; flex-wrap: wrap; gap: 6px; }

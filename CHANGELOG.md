@@ -3,6 +3,39 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las notas para usuarios (en lenguaje llano) están en `NOVEDADES.md`.
 
+## [3.16.0] - 2026-12-13
+
+### Seguridad
+- **Filtro de respuestas por papel** (`server/publico.js`). Solo `control` y `presentador` reciben el contenido completo del episodio. Las salidas, el recinto, la vista previa, la prueba del editor y cualquier papel desconocido reciben la vista pública `vistaPublica(modulo, filas, estado, reglas) → { items, mod, reglas, ev }`: sin ninguna solución que aún no se haya revelado y con `acciones: []`.
+  - Campos que se quitan hasta revelarse (respuesta, opción correcta, explicación, valor, fecha, coordenadas, nombres…).
+  - Textos que se descubren letra a letra (panel, ahorcado, palabra que falta) con las letras no dichas cambiadas por `•`.
+  - Secretos de orden: «Antes o después» y «Ordena» mandan las filas en el orden del tablero; la posición real llega al revelar (`pos`) o al enseñar la solución (`mod.sol`). Los índices de los eventos se traducen (`eventosPublicos`).
+  - Secretos de estado: parejas (`orden` −1 en las cartas cerradas, sin semilla), cajas (`reparto` −1 sin abrir), bomba (sin `finEn`), hundir la flota (sin `reglas.semilla`; `mod.tablero` con tamaños, hundidos y, al final, las celdas), conexiones (palabras ya en el orden del tablero, sin su número, y solo los grupos resueltos).
+  - Si el filtro de un concurso falla, a la pantalla no va ninguna fila (antes vacío que una respuesta).
+- Las filas reveladas viajan con el estado (`m.items`) solo cuando cambian.
+- El contexto público lleva `publico: true` y `recursos` sin el nombre original de los archivos (puede ser la respuesta).
+- El mensaje `fuente` (filas que llegan de una hoja) ya solo va al control.
+- `PLATOLIVE_SIN_FILTRO=1` desactiva el filtro. Es solo para las pruebas que comparan la pantalla con y sin filtro.
+
+### Cambiado
+- **Solo sugerir.** El programa nunca da por buena una respuesta él solo. Un mensaje del chat que coincide con una respuesta en juego queda como sugerencia y solo la ve el operador.
+  - Rutas `GET /api/chat/sugerencias` y `POST /api/chat/sugerencia` (`confirmar` | `descartar`; `id: "*"` descarta todas). Mensaje `{ t: 'sugerencias' }` solo para el control.
+  - Al confirmar se vuelve a comprobar que la respuesta sigue en juego y entonces resuelve, suma al ranking y la anuncia como antes.
+  - Las sugerencias se borran al cargar otro episodio.
+  - Las pantallas ya no marcan ningún mensaje del chat como acierto.
+- Prueba del editor: la vista previa recibe la vista pública. La conexión de los botones (`controles=1`, autorizada) recibe todo.
+- Renderers adaptados a la vista pública: paneles, letras, ahorcado, palabra que falta, cadena (`empieza`), 100 personas, lista oculta, pistas, tablero, foto que se revela, parejas, ordena, conexiones y hundir la flota. Los textos que llegan al revelar se escriben en lo ya dibujado, sin reconstruir.
+
+### Pruebas
+- `test/unit/publico.test.js`:
+  - ningún concurso deja ver una solución al empezar;
+  - casos de orden y de estado;
+  - lo revelado sí llega;
+  - paseo al azar de 300 acciones por concurso, comprobando que el filtro nunca falla.
+- `test/filtro316.test.js` (servidor real): qué recibe por WebSocket cada papel.
+- `test/streamer37.test.js` cubre el flujo de sugerencias (confirmar, descartar y una sugerencia caducada).
+- Comparación de capturas con y sin filtro, con las mismas acciones en dos copias del programa, para los 42 concursos.
+
 ## [3.15.0] - 2026-12-13
 
 ### Añadido
