@@ -4,6 +4,7 @@ const fs = require('fs');
 const { MODULOS, reglasCon } = require('./modulos');
 
 const clone = o => JSON.parse(JSON.stringify(o));
+const { crearPlanificador } = require('./planificador');
 // Acciones del operador que interrumpen una transición en curso
 const INTERRUMPEN = ['mod', 'escena', 'diseno', 'reiniciar', 'presentar'];
 // Guardado en disco agrupado: varias acciones seguidas se guardan en una sola escritura (como mucho 150 ms después).
@@ -13,7 +14,12 @@ function guardarTodo() { for (const fn of [...PENDIENTES.values()]) { try { fn()
 process.on('exit', guardarTodo);
 
 class Partida {
-  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva, transiciones }) {
+  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva, transiciones, preroll, latencia }) {
+    // 3.15: margen antes de empezar una transición (para que todas las pantallas reciban la orden a tiempo) y
+    // latencia medida de cada mezclador (para adelantar los cortes). Funciones: se leen en el momento de lanzar.
+    this.preroll = typeof preroll === 'function' ? preroll : () => (preroll == null ? 120 : Number(preroll) || 0);
+    this.latencia = typeof latencia === 'function' ? latencia : () => 0;
+    this.plan = crearPlanificador();
     // Transiciones del proyecto: se leen al lanzarlas (función, no copia) para usar siempre la versión guardada
     this.transicionesDe = typeof transiciones === 'function' ? transiciones : () => (Array.isArray(transiciones) ? transiciones : []);
     this.almacen = almacen; this.episodio = episodio; this.plantilla = plantilla;
@@ -30,6 +36,9 @@ class Partida {
     const huella = this.huella();
     if (!nueva && guardada && guardada.huella === huella && guardada.estado && ((guardada.estado.marcador || {}).puntos || []).length === this.jugadores.length) {
       this.estado = guardada.estado; this.historial = guardada.historial || []; this.recuperada = true;
+      // La transición que sonaba al cerrar se guarda aparte: retomarTransicion() la continúa si el programa se reinició
+      // en mitad; si el operador vuelve a cargar el concurso, no vuelve (una salida que tapaba la pantalla, por ejemplo)
+      this.transicionPrevia = guardada.estado.transicion ? clone(guardada.estado.transicion) : null;
       this.normalizar(); this.limpiarTransitorios();
       this.estado.transicion = null; // la transición de la vez anterior (p. ej. una salida que tapaba la pantalla) no vuelve
     } else this.estado = this.inicial();
@@ -241,41 +250,67 @@ class Partida {
     this.alEmitir(this.estado, eventos);
     if (eventos.length) this.alEventos(eventos);
   }
-  /* ---------- transiciones (3.14) ----------
-   * El servidor solo guarda CUÁNDO empezó (hora absoluta) y en qué estado está. Cada salida calcula el punto exacto
-   * con su reloj sincronizado: así todas las pantallas van a la vez aunque se conecten a mitad.
-   * Los eventos del mezclador se lanzan AQUÍ y no en las salidas: si los lanzara cada salida, con tres salidas
-   * abiertas vMix recibiría tres cortes. */
+  /* ---------- transiciones (3.14 / 3.15) ----------
+   * El servidor solo guarda CUÁNDO empieza (hora absoluta, con un margen de preroll para que la orden llegue a todas
+   * las pantallas antes de empezar) y en qué estado está. Cada salida calcula el punto exacto con su reloj
+   * sincronizado: así todas van a la vez aunque se conecten a mitad.
+   * Los cortes del mezclador se lanzan AQUÍ, con el planificador (hora absoluta, se recalcula en cada vuelta) y
+   * adelantados la latencia medida si el evento lo pide. Si los lanzara cada salida, con tres salidas abiertas vMix
+   * recibiría tres cortes. */
   defTransicion(id) { try { return (this.transicionesDe() || []).find(t => t && t.id === id) || null; } catch (e) { return null; } }
   transicion(acc, eventos) {
     const S = this.estado, T = S.transicion;
     if (acc.a === 'lanzar') {
       const def = this.defTransicion(String(acc.id || '')); if (!def) return;
       if (T && T.estado === 'reproduciendo') this.cancelarTransicion(eventos);
-      this.cancelarTimers('transicion');
-      // «Sin animaciones»: la transición dura 0 (las salidas saltan al final) y los cortes del mezclador van todos ya
-      const rapido = !!S.sinAnimar, n = ((T && T.n) || 0) + 1, inicio = Date.now(), D = rapido ? 0 : Math.max(0, Number(def.duracionTotal) || 0);
-      S.transicion = { id: def.id, nombre: def.nombre, n, inicio, duracion: D, estado: 'reproduciendo', origen: String(acc.origen || 'manual'), interrumpible: def.interrumpible !== false };
+      this.plan.cancelar('transicion');
+      // «Sin animaciones»: dura 0 (las salidas saltan al final) y los cortes del mezclador van todos ya
+      const rapido = !!S.sinAnimar, n = ((T && T.n) || 0) + 1, D = rapido ? 0 : Math.max(0, Number(def.duracionTotal) || 0);
+      const pre = rapido ? 0 : Math.max(0, Math.min(2000, Number(this.preroll()) || 0)), inicio = Date.now() + pre;
+      S.transicion = { id: def.id, nombre: def.nombre, n, inicio, duracion: D, finEn: inicio + D, estado: 'reproduciendo', origen: String(acc.origen || 'manual'),
+        interrumpible: def.interrumpible !== false, alAbortar: def.alAbortar || 'saltarAlFinal', puntoDeCorteMs: def.puntoDeCorteMs == null ? null : (rapido ? 0 : def.puntoDeCorteMs) };
       eventos.push({ tipo: 'transicionInicio', id: def.id, origen: S.transicion.origen });
-      (def.eventosMezclador || []).forEach((e, i) => this.programar(rapido ? 0 : Math.max(0, e.tiempoMs), () => this.ejecutar({ m: 'transicion', a: 'mezclador', n, i }, { interna: true }), 'transicion'));
-      this.programar(D, () => this.ejecutar({ m: 'transicion', a: 'fin', n }, { interna: true }), 'transicion');
+      this.programarTransicion(def, S.transicion, rapido);
     } else if (acc.a === 'mezclador') {
       if (!T || T.n !== acc.n || T.estado !== 'reproduciendo') return;
       const def = this.defTransicion(T.id), e = def && (def.eventosMezclador || [])[acc.i]; if (!e) return;
-      eventos.push({ tipo: 'transicionMezclador', id: T.id, plataforma: e.plataforma, funcion: e.funcion, input: e.input, valor: e.valor });
+      eventos.push({ tipo: 'transicionMezclador', id: T.id, plataforma: e.plataforma, funcion: e.funcion, input: e.input, valor: e.valor, previsto: acc.previsto, retrasoMs: acc.retraso || 0 });
     } else if (acc.a === 'fin') {
       if (!T || T.n !== acc.n || T.estado !== 'reproduciendo') return;
       T.estado = 'terminada'; eventos.push({ tipo: 'transicionFin', id: T.id, origen: T.origen });
     } else if (acc.a === 'cancelar') {
       // También quita una que ya acabó y se quedó puesta («se queda como acaba»): las salidas la retiran al momento
-      if (T && T.estado === 'terminada') { T.estado = 'cancelada'; T.cancelada = Date.now(); eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen }); }
+      if (T && T.estado === 'terminada') { T.estado = 'cancelada'; T.cancelada = Date.now(); T.alAbortar = 'revertir'; eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen }); }
       else this.cancelarTransicion(eventos);
     }
   }
+  /** Programa los cortes y el final de una transición. `desde`: al retomar tras un reinicio, lo que ya pasó no se repite. */
+  programarTransicion(def, T, rapido, desde = -Infinity) {
+    const n = T.n;
+    (def.eventosMezclador || []).forEach((e, i) => {
+      const previsto = T.inicio + (rapido ? 0 : e.tiempoMs), comp = !rapido && e.compensarLatencia !== false ? Math.max(0, Number(this.latencia(e.plataforma)) || 0) : 0;
+      if (previsto < desde) return;
+      this.plan.en(previsto - comp, retraso => this.ejecutar({ m: 'transicion', a: 'mezclador', n, i, previsto, retraso: Math.round(retraso) }, { interna: true }), 'transicion');
+    });
+    this.plan.en(T.finEn != null ? T.finEn : T.inicio + T.duracion, () => this.ejecutar({ m: 'transicion', a: 'fin', n }, { interna: true }), 'transicion');
+  }
   cancelarTransicion(eventos) {
     const T = this.estado.transicion; if (!T || T.estado !== 'reproduciendo') return;
-    this.cancelarTimers('transicion'); // los cortes del mezclador que faltaban ya no se mandan
-    T.estado = 'cancelada'; T.cancelada = Date.now(); eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen });
+    this.plan.cancelar('transicion'); // los cortes del mezclador que faltaban ya no se mandan
+    T.estado = 'cancelada'; T.cancelada = Date.now(); eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen, alAbortar: T.alAbortar });
+  }
+  /**
+   * Tras reiniciar el programa en mitad de una transición: si aún no ha acabado, sigue en su punto exacto (los cortes
+   * que ya salieron no se repiten); si acabó mientras estaba parado, queda en su estado final. Devuelve si había algo.
+   */
+  retomarTransicion() {
+    const T = this.transicionPrevia; this.transicionPrevia = null;
+    if (!T) return false; const def = this.defTransicion(T.id); if (!def) return false;
+    const ahora = Date.now(), fin = T.finEn != null ? T.finEn : T.inicio + T.duracion;
+    if (T.estado === 'reproduciendo' && fin > ahora) { this.estado.transicion = T; this.programarTransicion(def, T, T.duracion === 0, ahora); }
+    else this.estado.transicion = Object.assign({}, T, { estado: T.estado === 'cancelada' ? 'cancelada' : 'terminada' });
+    this.guardar(); this.alEmitir(this.estado, [{ tipo: 'transicionRetomada', id: T.id }]);
+    return true;
   }
   /** Transición de entrada o salida del concurso: la de la plantilla o, si no tiene, la que declare el módulo. */
   idTransicion(cual) { const e = this.plantilla.escena || {}; return e[cual === 'salida' ? 'transicionSalida' : 'transicionEntrada'] || this.mod[cual === 'salida' ? 'transicionSalida' : 'transicionEntrada'] || ''; }
@@ -376,7 +411,7 @@ class Partida {
   }
   programar(ms, fn, grupo) { const t = setTimeout(() => { this.timers = this.timers.filter(x => x.t !== t); fn(); }, ms); this.timers.push({ t, grupo }); }
   cancelarTimers(grupo) { this.timers.filter(x => !grupo || x.grupo === grupo).forEach(x => clearTimeout(x.t)); this.timers = this.timers.filter(x => grupo && x.grupo !== grupo); }
-  cerrar() { this.cancelarTimers(); clearTimeout(this.tEmitir); this.guardarYa(); }
+  cerrar() { this.cancelarTimers(); this.plan.detener(); clearTimeout(this.tEmitir); this.guardarYa(); }
 }
 
 module.exports = { Partida, guardarTodo };

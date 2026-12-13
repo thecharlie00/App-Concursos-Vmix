@@ -74,6 +74,10 @@ TRANSICIONES (3.14)
 4. En Concursos → Ajustes y aspecto: «Transición de entrada» (al
    cargarlo en el directo) y «de salida» (antes del siguiente).
 5. En el Directo, panel Transiciones: lanzar, cortar y «Sin animaciones».
+6. (3.15) Para un stinger de vMix: tipo «Stinger», pon el punto de corte
+   (línea roja) donde el gráfico tapa todo y un corte de mezclador ahí.
+   Con «Probar en mezclador» lo ensayas de verdad desde el editor.
+   La latencia de vMix y OBS se ve en el panel Transiciones del Directo.
 
 Para pasar una plantilla a otro ordenador: Concursos → «Exportar»
 crea un archivo .concurso con todo lo que usa (fotos, sonidos…).

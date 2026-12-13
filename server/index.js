@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.14.0';
+const VERSION = '3.15.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -118,6 +118,8 @@ function temaCon(tema, asp) {
 }
 const TRE = require('../web/transicion-esquema');
 const transicionesProyecto = () => ((almacen.proyecto || {}).transiciones) || [];
+// Margen antes de empezar una transición: las pantallas reciben la orden antes de que arranque (por defecto 120 ms)
+const prerollMs = () => { const v = Number((((almacen.proyecto || {}).ajustes || {}).transiciones || {}).prerollMs); return Number.isFinite(v) ? Math.max(0, Math.min(2000, v)) : 120; };
 function contexto(par = partida) {
   const p = almacen.proyecto; if (!p) return null;
   const recursos = {}; p.recursos.forEach(r => { recursos[r.id] = { url: '/recursos/' + r.archivo, tipo: r.tipo, nombre: r.nombre }; });
@@ -233,6 +235,14 @@ const { crearObs } = require('./obs');
 const ajObs = () => (almacen.ajustes.obs = Object.assign({ host: '127.0.0.1', puerto: 4455, clave: '', auto: false, automatizaciones: [] }, almacen.ajustes.obs));
 const infoObs = () => { const a = ajObs(); return Object.assign({}, obs.estado(), { host: a.host, puerto: a.puerto, hayClave: !!a.clave, auto: a.auto, automatizaciones: a.automatizaciones || [] }); };
 const obs = crearObs({ leer: ajObs, alEstado: () => difundir(JSON.stringify({ t: 'obsEstado', obs: infoObs() }), c => c.rol === 'control') });
+// 3.15: puente común con los mezcladores (latencia medida cada 10 s, órdenes de transición con 500 ms y sin reintentos)
+const { crearMezcladores } = require('./mezclador');
+const jugTurno = () => partida && partida.jugadores[partida.estado.marcador.turno];
+const MZ = crearMezcladores({
+  datosVmix: () => ((almacen.proyecto || {}).ajustes || {}).vmix || {}, obs, ordenObs: r => ordenObs(r, jugTurno()),
+  usa: p => { const m = mezclador(); return m === p || m === 'ambos'; },
+  alCambio: est => difundir(JSON.stringify({ t: 'mezcladores', mezcladores: est }), c => c.rol === 'control')
+});
 const avisoObs = texto => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'OBS: ' + texto }), c => c.rol === 'control');
 
 /* --------------------------- Twitch con la cuenta del streamer (encuestas, predicciones, puntos de canal) --------------------------- */
@@ -348,7 +358,7 @@ wss.on('connection', (ws, req) => {
 });
 setInterval(() => { for (const c of clientes) { if (!c.vivo) { c.terminate(); continue; } c.vivo = false; try { c.ping(); } catch (e) {} } }, 5000);
 function difundirConexiones() {
-  const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', '') }));
+  const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', ''), fps: (c.info || {}).fps, audio: (c.info || {}).audio })); // fps y audio: cada 5 s (3.15)
   const pulsadores = [...clientes].filter(c => c.rol === 'pulsador' && c.j >= 0).map(c => ({ j: c.j, ip: (c.ip || '').replace('::ffff:', '') }));
   difundir(JSON.stringify({ t: 'conexiones', salidas, pulsadores, votantes: [...clientes].filter(c => c.rol === 'votante').length, controles: [...clientes].filter(c => c.rol === 'control').length }), c => c.rol === 'control');
 }
@@ -411,11 +421,11 @@ function alEventos(eventos) {
   // Cortes del mezclador que van dentro de una transición (los programa el motor en su momento exacto)
   if (!partida.estado.ensayo) for (const e of eventos) {
     if (e.tipo !== 'transicionMezclador') continue;
-    const jug = partida.jugadores[partida.estado.marcador.turno];
-    if (e.plataforma === 'obs') { if (mez !== 'obs' && mez !== 'ambos') continue; const ord = ordenObs({ funcion: e.funcion, input: e.input, valor: e.valor }, jug); if (ord) obs.orden(ord).catch(err => avisoObs(err.message)); continue; }
-    if (mez !== 'vmix' && mez !== 'ambos') continue;
-    let input = String(e.input || ''); if (input.includes('{camara}')) { if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
-    vmix.funcion(ip, puerto, e.funcion, { Input: input, Value: e.valor }).catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control'));
+    if (!MZ.adaptadores[e.plataforma] || !(mez === e.plataforma || mez === 'ambos')) continue;
+    const jug = jugTurno(); let input = String(e.input || '');
+    if (e.plataforma === 'vmix' && input.includes('{camara}')) { if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
+    // Si el mezclador no responde, la transición sigue (imagen y sonido) y solo se avisa: nunca se para la emisión
+    MZ.enviar(e.plataforma, e.funcion, input, e.valor).catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: `${e.plataforma === 'obs' ? 'OBS' : 'vMix'}: ${err.message} (la transición sigue)` }), c => c.rol === 'control'));
   }
   if (!Array.isArray(pl.vmix)) return;
   if (partida.estado.ensayo) return;
@@ -516,7 +526,7 @@ function conTransicionSalida(fn) {
   const id = partida && partida.idTransicion('salida');
   if (!id || !partida.defTransicion(id)) return Promise.resolve().then(fn);
   partida.ejecutar({ m: 'transicion', a: 'lanzar', id, origen: 'salida' }, { interna: true });
-  const D = (partida.estado.transicion || {}).duracion || 0;
+  const T = partida.estado.transicion || {}, D = Math.max(0, (T.finEn || Date.now()) - Date.now()); // incluye el preroll
   return new Promise((ok, mal) => {
     const c = { ok, correr: () => { if (cargaPendiente !== c) return; cargaPendiente = null; clearTimeout(c.t); try { ok(fn()); } catch (e) { mal(e); } } };
     c.t = setTimeout(c.correr, D + 60); cargaPendiente = c;
@@ -543,7 +553,7 @@ function cargarPartida(epId, { paso, entrada = true } = {}) {
     extra.programa = { indices };
   }
   if (partida) partida.cerrar();
-  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos, transiciones: transicionesProyecto }, extra));
+  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos, transiciones: transicionesProyecto, preroll: prerollMs, latencia: MZ.latencia }, extra));
   if (extra.programa) partida.programa = extra.programa;
   if (extra.nueva) partida.guardar();
   try { registrar([{ tipo: 'cargado' }]); } catch (e) { }
@@ -931,6 +941,13 @@ async function rutas(req, res) {
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ranking-chat.csv"' });
       return res.end('\ufeff' + filas.map(f => f.map(v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'));
     }
+    if (ruta === '/api/mezcladores' && M === 'GET') return json(res, 200, MZ.estados());
+    if (ruta === '/api/mezcladores/medir' && M === 'POST') { await MZ.medirTodo(); return json(res, 200, MZ.estados()); }
+    // Editor de transiciones: «Probar en mezclador» manda una orden suelta (en ensayo no)
+    if (ruta === '/api/mezcladores/probar' && M === 'POST') {
+      const b = await leerJSON(req); if (partida && partida.estado.ensayo) return json(res, 409, { error: 'En ensayo no se manda nada al mezclador' });
+      try { await MZ.enviar(b.plataforma === 'obs' ? 'obs' : 'vmix', String(b.funcion || ''), String(b.input || ''), String(b.valor || '')); return json(res, 200, { ok: true }); } catch (e) { return json(res, 502, { error: e.message }); }
+    }
     if (ruta === '/api/obs' && M === 'GET') return json(res, 200, infoObs());
     if (ruta === '/api/obs' && M === 'POST') {
       const b = await leerJSON(req), a = ajObs();
@@ -1057,10 +1074,11 @@ function arrancar() {
     else if (!almacen.lista().length) { const id = crearProyectoEjemplo('Proyecto de ejemplo'); almacen.abrir(id); }
     else almacen.abrir(almacen.lista()[0].id);
     const d = almacen.proyecto.ajustes.directo;
-    if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d, { entrada: false }); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); }
+    if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d, { entrada: false }); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); if (partida.retomarTransicion()) console.log('  Transición retomada tras el reinicio'); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
   if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { });
   if (ajObs().auto) obs.conectar(); // OBS conectado en otra sesión: se reintenta solo hasta que OBS esté abierto // cuenta de Twitch conectada en otra sesión
+  MZ.arrancar();
   escuchar(PUERTO, 20);
 }
 const sinNavegador = () => process.argv.includes('--sin-navegador') || !!process.env.ESTUDIO_SIN_NAVEGADOR || !!process.env.PLATOLIVE_SIN_NAVEGADOR;

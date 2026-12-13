@@ -1,5 +1,24 @@
 # Novedades
 
+## 3.15.0 (diciembre 2026) — Transiciones profesionales
+- **Precisión de fotograma.** Cada transición tiene su velocidad de fotogramas (25, 30, 50 o 60). Todos los tiempos se ajustan a ella al guardar, y las salidas se corrigen solas si se separan más de un fotograma de la hora del programa.
+- **Preroll de 120 ms.** La orden llega a todas las pantallas antes de que la transición empiece, así arrancan a la vez.
+- **Stingers de mezclador:** tipo «Stinger» con **punto de corte** (la línea roja): el instante en que el gráfico tapa toda la pantalla y el mezclador puede cortar sin que se vea.
+- **Latencia del mezclador medida** cada 10 s y visible en el Directo. Cada corte puede adelantarse lo que tarda en llegar a vMix u OBS. Si el mezclador no responde, la transición sigue igual y solo se avisa.
+- **Si se corta a mitad:** salta al final, vuelve a como estaba o se congela en ese fotograma (y «Quitar de la salida» la retira).
+- **Reiniciar el programa en mitad de una transición** ya no deja nada a medias: se retoma en su punto exacto y los cortes que ya salieron no se repiten.
+- **Sonido programado en el reloj de audio**, con fundido de entrada y de salida y panorama. Si el navegador de una salida tiene el sonido bloqueado, el Directo lo avisa.
+- **Editor nuevo:** vista previa en el centro, inspector a la derecha y línea de tiempo debajo.
+  - Deshacer y rehacer.
+  - Selección múltiple con recuadro, copiar y pegar, mover en bloque y estirar el tiempo de una selección (Alt).
+  - Imán a fotogramas, marcadores, punto de corte y otros fotogramas (Mayús lo quita).
+  - Editor de curvas con dos manejadores y curvas con nombre.
+  - Marcadores de colores, pistas bloqueadas y silenciadas, forma de onda de los sonidos.
+  - Atajos: Espacio, K, M, ←/→ fotograma a fotograma, Ctrl+Z.
+  - La vista previa enseña los cortes del mezclador; con «Probar en mezclador» los manda de verdad.
+- Nuevas propiedades: escala horizontal, escala vertical y color del texto. Las de transformación se componen siempre en el mismo orden (mover → girar → escalar).
+- Las transiciones de la 3.14 se pasan solas al formato nuevo al abrir el proyecto.
+
 ## 3.14.0 (diciembre 2026) — Transiciones con línea de tiempo
 - **Página nueva «Transiciones»:** diseña animaciones con una línea de tiempo. Cada pista anima toda la salida, la zona del concurso, el marcador, el cronómetro, el letrero, cualquier elemento (por selector CSS) o una **capa propia** (color, degradado, imagen y texto encima). Se animan opacidad, posición, escala, giro, desenfoque, barrido y color.
 - Fotogramas clave como rombos que se **arrastran** con el ratón o el dedo, doble clic para añadir y flechas para afinar 10 ms. Cada tramo tiene su **curva** (lineal, suave, rebote, a saltos… o una propia).

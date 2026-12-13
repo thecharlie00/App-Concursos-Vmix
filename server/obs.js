@@ -8,7 +8,7 @@ const WebSocket = require('ws'), crypto = require('crypto');
 const sha = t => crypto.createHash('sha256').update(t).digest('base64');
 
 function crearObs({ leer, alEstado }) {
-  let ws = null, reintento = null, n = 0, quiere = false;
+  let ws = null, reintento = null, n = 0, quiere = false, espera = 1000; // reintentos: 1 s, 2 s, 4 s… hasta 30 s
   const pend = new Map();
   let estado = { conectado: false, error: '', escenas: [], escena: '', version: '' };
   const avisar = c => { estado = Object.assign({}, estado, c); try { alEstado(estado); } catch (e) { } };
@@ -22,7 +22,7 @@ function crearObs({ leer, alEstado }) {
         const d = { rpcVersion: 1, eventSubscriptions: 4 /* escenas */ };
         if (m.d.authentication) d.authentication = sha(sha(String(c.clave || '') + m.d.authentication.salt) + m.d.authentication.challenge);
         sock.send(JSON.stringify({ op: 1, d })); estado.version = m.d.obsWebSocketVersion || '';
-      } else if (m.op === 2) { avisar({ conectado: true, error: '' }); refrescar().catch(() => { }); }
+      } else if (m.op === 2) { espera = 1000; avisar({ conectado: true, error: '' }); refrescar().catch(() => { }); }
       else if (m.op === 5 && m.d.eventType === 'CurrentProgramSceneChanged') avisar({ escena: m.d.eventData.sceneName });
       else if (m.op === 5 && /^Scene(Created|Removed|NameChanged)$/.test(m.d.eventType)) refrescar().catch(() => { });
       else if (m.op === 7) { const p = pend.get(m.d.requestId); if (!p) return; pend.delete(m.d.requestId); clearTimeout(p.t); const st = m.d.requestStatus || {}; st.result ? p.ok(m.d.responseData || {}) : p.mal(new Error(st.comment || 'OBS no ha podido hacerlo (código ' + st.code + ')')); }
@@ -32,7 +32,7 @@ function crearObs({ leer, alEstado }) {
       for (const p of pend.values()) p.mal(new Error('Se ha cortado la conexión con OBS')); pend.clear();
       const err = codigo === 4009 ? 'La contraseña de OBS no es correcta' : estado.conectado ? 'Se ha perdido la conexión con OBS' : (estado.error || 'No se encuentra OBS. ¿Está abierto y con el servidor WebSocket activado?');
       avisar({ conectado: false, error: err });
-      if (quiere && codigo !== 4009) reintento = setTimeout(conectar, 5000);
+      if (quiere && codigo !== 4009) { reintento = setTimeout(conectar, espera); espera = Math.min(30000, espera * 2); }
     });
     sock.on('error', e => { estado.error = /ECONNREFUSED/.test(e.message) ? 'No se encuentra OBS. ¿Está abierto y con el servidor WebSocket activado?' : 'OBS: ' + e.message; });
   }

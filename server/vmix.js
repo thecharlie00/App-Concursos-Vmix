@@ -24,10 +24,12 @@ async function estado(ip, puerto) {
   const tag = t => { const m = x.match(new RegExp(`<${t}>([^<]*)</${t}>`)); return m ? m[1] : ''; };
   return { version: tag('version'), edicion: tag('edition'), programa: Number(tag('active')) || 0, preview: Number(tag('preview')) || 0, entradas };
 }
-async function funcion(ip, puerto, fn, params = {}) {
+async function funcion(ip, puerto, fn, params = {}, { ms = 2500 } = {}) {
   const q = new URLSearchParams(Object.assign({ Function: fn }, Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''))));
-  const r = await peticion(ip, puerto, '/api/?' + q.toString());
+  const r = await peticion(ip, puerto, '/api/?' + q.toString(), ms);
   if (r.status !== 200) throw new Error('vMix respondió ' + r.status + ' a ' + fn);
   return true;
 }
-module.exports = { estado, funcion };
+/** Ida y vuelta de una petición pequeña a vMix (ms). Para medir la latencia. */
+async function medir(ip, puerto, ms = 1500) { const t = process.hrtime.bigint(); const r = await peticion(ip, puerto, '/api/?Function=', ms); if (r.status === 401) throw new Error('vMix pide contraseña'); return Number(process.hrtime.bigint() - t) / 1e6; }
+module.exports = { estado, funcion, medir };

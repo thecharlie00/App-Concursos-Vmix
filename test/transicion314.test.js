@@ -8,10 +8,10 @@ const raro = TRE.normalizar({ id: 'x y<', nombre: 'A'.repeat(200), duracionTotal
   keyframes: [{ pistaId: 'p1', tiempoMs: -5, propiedad: 'opacidad', valor: 7, easing: 'cubic-bezier(2,0,1,1)' }, { pistaId: 'p1', tiempoMs: 0, propiedad: 'opacidad', valor: 0 }, { pistaId: 'zz', tiempoMs: 0, propiedad: 'x', valor: 1 }, { pistaId: 'p2', tiempoMs: 10, propiedad: 'hack', valor: 1 }, { pistaId: 'p2', tiempoMs: 10, propiedad: 'x', valor: 'abc', easing: 'steps(3)' }],
   eventosMezclador: [{ tiempoMs: 100, plataforma: 'obs', funcion: 'borrarTodo' }, { tiempoMs: 50, funcion: 'Cut;rm', input: '{camara}' }], eventosAudio: [{ tiempoMs: 0, sonidoId: 'javascript:1' }, { tiempoMs: 5, sonidoId: 'synth:ding', volumen: 3 }] });
 assert.ok(/^[\w-]+$/.test(raro.id) && raro.id !== 'x y<', 'id seguro');
-assert.strictEqual(raro.nombre.length, 60); assert.strictEqual(raro.duracionTotal, 60000);
-assert.strictEqual(raro.pistas[0].objetivo, 'mundo'); assert.strictEqual(raro.pistas[1].selectorDOM, '.marcadorx');
-assert.deepStrictEqual(raro.keyframes.map(k => [k.pistaId, k.tiempoMs, k.propiedad, k.valor, k.easing]), [['p1', 0, 'opacidad', 1, 'linear'], ['p2', 10, 'x', 0, 'steps(3)']], 'fuera de rango, duplicados, pistas y propiedades que no existen');
-assert.deepStrictEqual(raro.eventosMezclador.map(e => [e.tiempoMs, e.plataforma, e.funcion]), [[50, 'vmix', 'Cutrm'], [100, 'obs', 'escena']]);
+assert.strictEqual(raro.nombre.length, 60); assert.strictEqual(raro.duracionTotal, 30000);
+assert.strictEqual(raro.pistas[0].objetivo, 'mundo'); assert.strictEqual(raro.pistas[1].selectorDOM, '', 'un selector con llaves no se acepta');
+assert.deepStrictEqual(raro.keyframes.map(k => [k.pistaId, k.tiempoMs, k.propiedad, k.valor, k.easing]), [['p1', 0, 'opacidad', 1, 'linear'], ['p2', 20, 'x', 0, 'steps(3)']], 'fuera de rango, duplicados, pistas y propiedades que no existen');
+assert.deepStrictEqual(raro.eventosMezclador.map(e => [e.tiempoMs, e.plataforma, e.funcion]), [[60, 'vmix', 'Cutrm'], [100, 'obs', 'escena']]);
 assert.deepStrictEqual(raro.eventosAudio.map(e => [e.sonidoId, e.volumen]), [['synth:ding', 1]]);
 assert.strictEqual(TRE.easingOk('cubic-bezier(.34, 1.56, .64, 1)'), 'cubic-bezier(0.34,1.56,0.64,1)');
 assert.strictEqual(TRE.normalizar(null), null);
@@ -25,7 +25,7 @@ const larga = TRE.normalizar({ id: 'tr2', nombre: 'Larga', duracionTotal: 5000, 
 const terca = Object.assign({}, larga, { id: 'tr3', interrumpible: false });
 const TRS = [def, larga, terca];
 const crear = (escena = {}) => { const ev = []; const P = new Partida({ plantilla: { id: 'pl', modulo: 'preguntas', reglas: {}, escena }, episodio: { id: 'e', contenido: EJEMPLOS.preguntas, jugadores: [{ nombre: 'A' }, { nombre: 'B' }] },
-  almacen: { leerJSON: () => null, escribirJSON() { }, rutaPartida: () => '/tmp/no' }, alEmitir() { }, alEventos: e => ev.push(...e), transiciones: () => TRS }); return { P, ev }; };
+  almacen: { leerJSON: () => null, escribirJSON() { }, rutaPartida: () => '/tmp/no' }, alEmitir() { }, alEventos: e => ev.push(...e), transiciones: () => TRS, preroll: 0 }); return { P, ev }; };
 
 (async () => {
   let { P, ev } = crear();
@@ -42,7 +42,7 @@ const crear = (escena = {}) => { const ev = []; const P = new Partida({ plantill
   // Cancelar a mano: no salen los cortes pendientes
   ev.length = 0; P.ejecutar({ m: 'transicion', a: 'lanzar', id: 'tr2' }); P.ejecutar({ m: 'transicion', a: 'cancelar' });
   assert.strictEqual(P.estado.transicion.estado, 'cancelada'); assert.ok(ev.some(e => e.tipo === 'transicionCancelada'));
-  assert.ok(!P.timers.some(x => x.grupo === 'transicion'), 'sin temporizadores pendientes');
+  assert.strictEqual(P.plan.pendientes('transicion'), 0, 'sin temporizadores pendientes');
 
   // Interrupción: «Siguiente» a mitad de la entrada la cancela; las acciones internas no
   P.ejecutar({ m: 'transicion', a: 'lanzar', id: 'tr2' }); const n = P.estado.transicion.n;

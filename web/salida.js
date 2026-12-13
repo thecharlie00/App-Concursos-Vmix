@@ -1421,6 +1421,8 @@
   const TRANS_ED = Q.get('transicion') === '1'; // vista previa del editor de transiciones
   const TR = PLT.crear({
     stage, snd, recursoUrl, ahora: () => { try { return CON.ahora(); } catch (e) { return Date.now(); } }, // CON se crea más abajo
+    // Vista previa del editor: los cortes del mezclador se enseñan (no se mandan) y se avisa al editor
+    alMezclador: Q.get('transicion') === '1' ? e => { avisoMezclador(e); try { parent.postMessage({ tipo: 'mezclador', evento: e }, location.origin); } catch (er) { } } : null,
     buscar(obj, sel) {
       if (obj === 'mundo') return world; if (obj === 'zona') return zonaEl; if (obj === 'marcador') return marcEl; if (obj === 'crono') return cronoEl;
       if (obj === 'letrero') return world.querySelector('.marquee');
@@ -1429,6 +1431,11 @@
     }
   });
   let trClave = '', TDEF = null, trMs = 0;
+  function avisoMezclador(e) {
+    const d = document.createElement('div'); d.className = 'tr-aviso';
+    d.textContent = `${e.plataforma === 'obs' ? 'OBS' : 'vMix'} · ${e.funcion}${e.input ? ' · ' + e.input : ''}`;
+    stage.appendChild(d); setTimeout(() => d.remove(), 1400);
+  }
   // Delega en el motor de transiciones cuando cambia estado.transicion (otra transición, o la misma que acaba o se cancela)
   function sincronizarTransicion(st) {
     if (TRANS_ED) return; // en el editor manda el editor, no el estado
@@ -1436,7 +1443,8 @@
     if (k === trClave) return;
     const misma = T && trClave.startsWith(`${T.n}:${T.inicio}:`); trClave = k;
     try {
-      if (!T || T.estado === 'cancelada') return TR.cancelar();
+      if (!T) return TR.limpiar();
+      if (T.estado === 'cancelada' && misma) return TR.abortar(T); // la estaba reproduciendo: su política alAbortar, ya
       if (misma && T.estado === 'terminada') return; // la de esta pantalla ya acabó (o está acabando) sola con su reloj
       const def = ((CTX && CTX.transiciones) || []).find(x => x.id === T.id);
       if (!def) { console.warn('Transición desconocida: ' + T.id); return TR.cancelar(); }
@@ -1554,6 +1562,13 @@
     }
   }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
   window.__salida = { aplicar: (s, e) => aplicar(s, e) };
+  // 3.15: cada 5 s la salida dice al programa a cuántos fotogramas por segundo va y si el navegador le deja sonar
+  // (el operador lo ve en el Directo). Va dentro del mensaje «info» que ya existía.
+  if (!PREVIEW && !DEMO) {
+    let nfr = 0, t0 = performance.now(); const contar = () => { nfr++; requestAnimationFrame(contar); }; requestAnimationFrame(contar);
+    setInterval(() => { const t = performance.now(), fps = Math.round(nfr * 1000 / Math.max(1, t - t0)); nfr = 0; t0 = t;
+      CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA, fps, audio: snd.estadoAudio ? snd.estadoAudio() : '' } }); }, 5000);
+  }
   // Editor de transiciones: la página de la app manda {tipo:'def'|'seek'|'play'|'pausa'} y esta salida contesta {tipo:'frameActual'|'fin'}
   if (TRANS_ED) {
     const decir = m => { try { parent.postMessage(m, location.origin); } catch (e) { } };
@@ -1561,7 +1576,7 @@
       if (ev.origin !== location.origin || !ev.data || typeof ev.data.tipo !== 'string') return;
       const m = ev.data;
       try {
-        if (m.tipo === 'def') { TDEF = m.def; trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
+        if (m.tipo === 'def' || m.tipo === 'preview') { TDEF = m.def; trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
         else if (m.tipo === 'seek' && TDEF) { trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
         else if (m.tipo === 'play' && TDEF) { snd.desbloquear(); TR.probar(TDEF, Number(m.desde) || 0, t => { trMs = t; decir({ tipo: 'frameActual', tiempoMs: t }); }, () => { trMs = TDEF.duracionTotal; decir({ tipo: 'fin', tiempoMs: trMs }); if (TDEF.alAcabar !== 'mantener') TR.verEn(TDEF, trMs); }); }
         else if (m.tipo === 'pausa') { trMs = TR.pausar(); decir({ tipo: 'frameActual', tiempoMs: trMs }); }

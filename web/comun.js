@@ -152,6 +152,35 @@
       musica(nombre, volumen, resolverUrl) { const v = Math.max(.0002, Math.min(1, volumen == null ? .5 : Number(volumen))); if (musica && musica.nombre === nombre) { try { musica.bus.gain.setTargetAtTime(v, now(), .2); musica.vol = v; } catch (e) {} return; } if (!nombre) pararMusica(1.2); else empezarMusica(nombre, v, resolverUrl); },
       sonandoMusica() { return musica ? musica.nombre : ''; },
       desbloquear() { ac(); },
+      /** 3.15: estado del audio del navegador ('running', 'suspended' = bloqueado hasta que alguien haga clic…) */
+      estadoAudio() { return mudo ? 'mudo' : AC ? AC.state : 'sin-iniciar'; },
+      /** Hora del reloj de audio (s). Para programar un sonido a una hora del servidor: ahora + (tServidor − ahoraServidor) / 1000. */
+      relojAudio() { return ac() ? AC.currentTime : null; },
+      /** ¿Está ya descargado y decodificado? (para no programar un sonido que llegaría tarde) */
+      listo(url) { return !!buffers[url]; },
+      /**
+       * Programa un sonido a una hora exacta del reloj de audio, con fundidos y panorama (Web Audio: GainNode con
+       * rampas lineales y StereoPannerNode). Los sintetizados pasan por el mismo bus redirigiendo DEST un instante.
+       * op: { cuando (s), volumen 0–1, fadeInMs, fadeOutMs (solo sonidos de la biblioteca: se sabe cuánto duran), pan −1..1 }
+       * Devuelve { parar(fundidoSeg) } o null si no se pudo (audio bloqueado o el archivo aún no está).
+       */
+      programar(nombre, op, resolverUrl) {
+        if (!nombre || nombre === 'ninguno' || mudo || !ac()) return null;
+        op = op || {}; const t = Math.max(now(), Number(op.cuando) || now()), v = Math.max(0.0001, Math.min(1, op.volumen == null ? 1 : Number(op.volumen)));
+        let buf = null;
+        if (nombre.startsWith('rec:')) { const url = resolverUrl ? resolverUrl(nombre.slice(4)) : null; if (!url) return null; buf = buffers[url]; if (!buf) { cargar(url); return null; } }
+        else if (!nombre.startsWith('synth:') || !synth[nombre.slice(6)]) return null;
+        const bus = AC.createGain(), pn = AC.createStereoPanner ? AC.createStereoPanner() : null;
+        const fi = Math.max(0, Number(op.fadeInMs) || 0) / 1000, fo = Math.max(0, Number(op.fadeOutMs) || 0) / 1000;
+        if (fi > 0) { bus.gain.setValueAtTime(0.0001, t); bus.gain.linearRampToValueAtTime(v, t + fi); } else bus.gain.setValueAtTime(v, t);
+        if (pn) { pn.pan.setValueAtTime(Math.max(-1, Math.min(1, Number(op.pan) || 0)), t); bus.connect(pn).connect(DEST || MASTER); } else bus.connect(DEST || MASTER);
+        let fuente = null;
+        if (buf) {
+          fuente = AC.createBufferSource(); fuente.buffer = buf; fuente.connect(bus); fuente.start(t);
+          if (fo > 0) { const fin = t + buf.duration; bus.gain.setValueAtTime(v, Math.max(t + fi, fin - fo)); bus.gain.linearRampToValueAtTime(0.0001, fin); }
+        } else { const antes = DEST; DEST = bus; try { synth[nombre.slice(6)](t, {}); } finally { DEST = antes; } }
+        return { parar(f = 0.05) { try { const n = now(); bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), n); bus.gain.linearRampToValueAtTime(0.0001, n + f); if (fuente) fuente.stop(n + f + 0.02); setTimeout(() => { try { bus.disconnect(); } catch (e) { } }, (f + 4) * 1000); } catch (e) { } } };
+      },
       precargar(url) { cargar(url); },
       // nombre: 'synth:x' | 'rec:<url>' | 'ninguno'
       tocar(nombre, opts, resolverUrl) {

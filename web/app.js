@@ -9,6 +9,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const snd = EC.Sonidos();
 
+  let MEZ = null; // 3.15: estado y latencia de vMix/OBS (llega cada 10 s)
   let P = null, MODS = {}, INFO = {}, PAGINA = '', LIVE = { ctx: null, estado: null, acciones: [] }, CONEX = { salidas: [], controles: 0 }, CHAT = { info: null, lista: [] };
   const UI = { plantilla: null, episodio: null, demo: null };
 
@@ -667,7 +668,10 @@
       alRenombrar: () => { const b = $(`[data-tr="${CSS.escape(def.id)}"] b`, m); if (b) b.textContent = def.nombre || 'Transición'; },
       episodios: P.episodios.filter(e => P.plantillas.some(p => p.id === e.plantillaId)).map(e => ({ id: e.id, nombre: e.nombre, plantillaId: e.plantillaId })),
       fondoInicial: UI.trFondo || '', alFondo: v => { UI.trFondo = v; }, mezcladorDef: usaVmix() ? 'vmix' : 'obs',
-      sonidos: Object.entries(EC.LISTA_SYNTH).map(([k, v]) => ['synth:' + k, v]).concat(recs('audio').map(r => ['rec:' + r.id, '♪ ' + r.nombre]))
+      sonidos: Object.entries(EC.LISTA_SYNTH).map(([k, v]) => ['synth:' + k, v]).concat(recs('audio').map(r => ['rec:' + r.id, '♪ ' + r.nombre])),
+      toast, recursoUrl: recUrl, latencia: p => ((MEZ || {})[p] || {}).latenciaMs,
+      // «Probar en mezclador»: la vista previa avisa de cada corte y aquí se manda de verdad (en ensayo el servidor lo rechaza)
+      probarMezclador: e => api('/api/mezcladores/probar', { method: 'POST', body: e }).catch(er => toast(er.message, true))
     });
   };
   // Elegir una opción en una ventana (lo usan Transiciones y su editor)
@@ -1451,11 +1455,14 @@
   /* ---------- transiciones en el directo (3.14) ---------- */
   function pintaTransiciones() {
     const c = $('#dTra'), e = LIVE.estado; if (!c) return;
+    if (MEZ === null) { MEZ = {}; api('/api/mezcladores').then(r => { MEZ = r; if ($('#dTra')) pintaTransiciones(); }).catch(() => { }); }
     const L = (P && P.transiciones) || [], T = e && e.transicion, sonando = T && T.estado === 'reproduciendo';
     c.innerHTML = `<h2 style="margin-top:0">Transiciones <button class="peq ${e && e.sinAnimar ? 'on oro' : ''}" id="trAn" title="Sin animaciones: las salidas saltan al final y los cortes del mezclador de las transiciones salen ya">${e && e.sinAnimar ? 'Sin animaciones' : 'Con animaciones'}</button></h2>
       ${T ? `<p class="ayuda" style="margin:0 0 8px">${sonando ? '▶ Sonando' : T.estado === 'cancelada' ? '✕ Cortada' : '✓ Terminada'}: <b>${esc(T.nombre || T.id)}</b>${T.origen === 'entrada' ? ' (entrada del concurso)' : T.origen === 'salida' ? ' (salida del concurso)' : ''} ${sonando ? '<button class="peq" id="trCan">Cortar</button>' : T.estado === 'terminada' ? '<button class="peq" id="trCan" title="Si se quedó puesta al acabar (por ejemplo, un fundido a negro), la quita de la salida">Quitar de la salida</button>' : ''}</p>` : ''}
       ${L.length ? `<div class="botonera">${L.map(t => `<button class="peq" data-trl="${esc(t.id)}">${esc(t.nombre)}</button>`).join('')}</div>` : '<p class="ayuda">Crea transiciones en la página <a href="#transiciones">Transiciones</a>.</p>'}
-      ${e && e.ensayo ? '<p class="ayuda" style="margin:6px 0 0">En ensayo se ven, pero sus cortes del mezclador no se envían.</p>' : ''}`;
+      ${e && e.ensayo ? '<p class="ayuda" style="margin:6px 0 0">En ensayo se ven, pero sus cortes del mezclador no se envían.</p>' : ''}
+      ${MEZ ? `<p class="ayuda" style="margin:6px 0 0">${Object.entries(MEZ).filter(([, v]) => v.usado).map(([k, v]) => `<span class="${v.conectado === false ? 'te-mal' : ''}">${v.conectado === false ? '✕' : '●'} ${k === 'obs' ? 'OBS' : 'vMix'}: ${v.conectado === false ? 'no responde' : v.latenciaMs != null ? v.latenciaMs + ' ms' : 'sin medir'}</span>`).join(' · ')}</p>` : ''}
+      ${(CONEX.salidas || []).filter(x => x.audio === 'suspended').map(x => `<p class="aviso te-mal" style="margin:6px 0 0">🔇 Salida «${esc(x.salida || '')}»: el navegador tiene el sonido bloqueado. Haz clic una vez en ella (en vMix u OBS, activa el audio de la fuente de navegador).</p>`).join('')}`;
     if (!e) return;
     $$('[data-trl]', c).forEach(b => b.onclick = () => enviarVivo({ m: 'transicion', a: 'lanzar', id: b.dataset.trl, origen: 'manual' }));
     const can = $('#trCan', c); if (can) can.onclick = () => enviarVivo({ m: 'transicion', a: 'cancelar' });
@@ -1618,7 +1625,8 @@
     if (msg.t === 'completo' || msg.t === 'estado' || msg.t === 'conexiones') setTimeout(pintaBarra, 0);
     if (msg.t === 'completo') { CTX_VER++; LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
-    else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); } }
+    else if (msg.t === 'mezcladores') { MEZ = msg.mezcladores; if (PAGINA === 'directo') pintaTransiciones(); }
+    else if (msg.t === 'conexiones') { CONEX = msg; pintaConex(); pintaChecks(); if (PAGINA === 'directo') { pintaPulsadores(); pintaVotacion(); pintaTransiciones(); } }
     else if (msg.t === 'aviso') toast(msg.texto, msg.error || msg.nivel === 'error');
     else if (msg.t === 'chat') { CHAT.lista.push(msg.m); if (CHAT.lista.length > 60) CHAT.lista.shift(); if (PAGINA === 'directo') pintaChatLista(); if (msg.m && msg.m.acierta && PAGINA === 'salidas') setTimeout(pintaJuegoChat, 300); }
     else if (msg.t === 'obsEstado') { OBS = msg.obs; if (PAGINA === 'directo') pintaObsDirecto(); }

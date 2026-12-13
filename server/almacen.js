@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const TRE = require('../web/transicion-esquema');
 
 const nuevoId = (p = '') => p + crypto.randomBytes(5).toString('hex');
 const TIPOS = {
@@ -32,8 +33,17 @@ class Almacen {
     this.ajustes = cfg;
   }
   leerJSON(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }
+  /**
+   * Escritura atómica: primero a «archivo.tmp» y después rename, que en el mismo disco es atómico. Si el proceso muere
+   * a mitad (kill -9, cierre de la ventana) queda el archivo anterior entero o el nuevo entero, nunca uno a medias.
+   * Los no compactos (proyecto, ajustes) además hacen fsync antes del rename, para sobrevivir a un corte de luz;
+   * las partidas (se guardan muchas veces por minuto) no, para no frenar el directo.
+   */
   escribirJSON(f, obj, compacto) {
-    const tmp = f + '.tmp'; fs.writeFileSync(tmp, compacto ? JSON.stringify(obj) : JSON.stringify(obj, null, 2)); fs.renameSync(tmp, f); // escritura atómica
+    const tmp = f + '.tmp', datos = compacto ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
+    if (compacto) fs.writeFileSync(tmp, datos);
+    else { const fd = fs.openSync(tmp, 'w'); try { fs.writeSync(fd, datos); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } }
+    fs.renameSync(tmp, f);
   }
   guardarAjustes() { this.escribirJSON(path.join(this.raiz, 'ajustes.json'), this.ajustes); }
   carpeta(id = this.actual) { return path.join(this.raiz, id); }
@@ -55,7 +65,7 @@ class Almacen {
     if (!p) throw new Error('No se encuentra el proyecto ' + id);
     p.tema = Object.assign(JSON.parse(JSON.stringify(TEMA_DEF)), p.tema || {});
     ['colores', 'fuentes', 'fondo', 'efectos'].forEach(k => { p.tema[k] = Object.assign({}, TEMA_DEF[k], p.tema[k] || {}); });
-    p.plantillas = p.plantillas || []; p.episodios = p.episodios || []; p.recursos = p.recursos || []; p.transiciones = Array.isArray(p.transiciones) ? p.transiciones : [];
+    p.plantillas = p.plantillas || []; p.episodios = p.episodios || []; p.recursos = p.recursos || []; p.transiciones = Array.isArray(p.transiciones) ? p.transiciones.map(TRE.normalizar).filter(Boolean) : []; // 3.13 → []; 3.14 → schema 1 (migrarTransicion)
     p.ajustes = Object.assign({ vmix: { ip: '127.0.0.1', puerto: 8088 } }, p.ajustes || {});
     ['recursos', 'partidas', 'copias'].forEach(s => fs.mkdirSync(path.join(this.carpeta(id), s), { recursive: true }));
     this.actual = id; this.proyecto = p; this.ajustes.ultimo = id; this.guardarAjustes();
