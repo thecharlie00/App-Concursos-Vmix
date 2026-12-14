@@ -35,7 +35,7 @@ if (modo !== 'soak') {
 }
 
 const correr = p => new Promise(ok => {
-  const t0 = Date.now(), pr = spawn(process.execPath, p.cmd, { cwd: RAIZ, env: process.env });
+  const t0 = Date.now(), pr = spawn(process.execPath, p.cmd, { cwd: RAIZ, env: Object.assign({ PLATOLIVE_FUZZ_N: modo === 'rapido' ? '500' : '10000' }, modo === 'rapido' ? { PLATOLIVE_RAPIDO: '1' } : {}, process.env) });
   let out = ''; const g = d => { out += d; if (detalle) process.stdout.write(d); };
   pr.stdout.on('data', g); pr.stderr.on('data', g);
   pr.on('close', code => ok({ p, code, ms: Date.now() - t0, out }));
@@ -44,8 +44,13 @@ const correr = p => new Promise(ok => {
 (async () => {
   const sel = pasos.filter(p => !solo || p.nombre.includes(solo)), res = [], t0 = Date.now(); let totTodo = 0;
   console.log(`PlatóLive · pruebas en modo ${modo} · ${sel.length} pasos\n`);
-  for (const p of sel) {
-    const r = await correr(p); res.push(r);
+  // En --rapido los pasos (unidad y módulos, sin servidor ni temporizadores reales) van de dos en dos para caber en 30 s
+  const hilos = modo === 'rapido' ? Math.max(1, Math.min(2, require('os').cpus().length)) : 1, enCurso = [];
+  const lanzar = p => { const pr = correr(p).then(r => { enCurso.splice(enCurso.indexOf(pr), 1); return r; }); enCurso.push(pr); return pr; };
+  const resultados = [];
+  for (const p of sel) { if (enCurso.length >= hilos) await Promise.race(enCurso); resultados.push(lanzar(p)); }
+  for (const pr of resultados) {
+    const r = await pr; res.push(r); const p = r.p;
     const nTest = (r.out.match(/^# pass (\d+)/m) || [])[1], nTodo = Number((r.out.match(/^# todo (\d+)/m) || [])[1] || 0), nOk = (r.out.match(/^OK/gm) || []).length; totTodo += nTodo;
     console.log(`${r.code === 0 ? ' ✓' : ' ✗'} ${p.nombre.padEnd(62)} ${(r.ms / 1000).toFixed(1).padStart(6)} s${nTest ? `  ${nTest} pruebas` : nOk ? `  ${nOk} OK` : ''}${nTodo ? ` · ${nTodo} hallazgos abiertos` : ''}`);
     if (r.code !== 0 && !detalle) console.log(r.out.split('\n').filter(l => /not ok|Error|assert|FALLA|esperado|expected|actual|✗/i.test(l)).slice(0, 25).map(l => '     │ ' + l).join('\n') || r.out.slice(-2000));
