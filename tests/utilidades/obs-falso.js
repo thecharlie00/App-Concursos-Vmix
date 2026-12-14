@@ -1,7 +1,8 @@
 'use strict';
 /* OBS falso: servidor obs-websocket v5 con el saludo (Hello, op 0), la autenticación real (sha256 de clave+sal y luego
  * del resultado+reto, en base64) y un registro con hora de cada petición. Se puede hacer lento, que falle o que corte
- * la conexión (para probar la reconexión con espera creciente).
+ * la conexión (para probar la reconexión con espera creciente). modo({ rechazar: true }) corta cada intento nada más
+ * conectar, para medir la espera entre reintentos.
  *
  *   const o = await crearObsFalso({ clave: 'secreta' });  // { puerto, peticiones, modo(...), cortar(), cerrar() }
  */
@@ -16,6 +17,7 @@ function crearObsFalso({ clave = '', escenas = ['Juego', 'Camara', 'Pausa'] } = 
   const srv = new WebSocketServer({ port: 0, host: '127.0.0.1' });
   srv.on('connection', ws => {
     intentos++; conexiones.push({ t: hora(), tipo: 'conecta' });
+    if (config.rechazar) { conexiones.push({ t: hora(), tipo: 'rechaza' }); return ws.terminate(); } // OBS «cerrado»: acepta el TCP y corta
     ws.send(JSON.stringify({ op: 0, d: { obsWebSocketVersion: '5.5.0', rpcVersion: 1, authentication: clave ? { salt, challenge } : undefined } }));
     ws.on('close', () => conexiones.push({ t: hora(), tipo: 'cierra' }));
     ws.on('message', raw => {
@@ -41,7 +43,7 @@ function crearObsFalso({ clave = '', escenas = ['Juego', 'Camara', 'Pausa'] } = 
   return new Promise(ok => srv.on('listening', () => ok({
     puerto: srv.address().port, peticiones, conexiones,
     intentos: () => intentos,
-    modo(c) { config = Object.assign({ retraso: 0, falla: false }, c); },
+    modo(c) { config = Object.assign({ retraso: 0, falla: false, rechazar: false }, c); },
     escena: () => actual,
     /** Corta todas las conexiones como si OBS se cerrara (el cliente debe reconectar solo) */
     cortar() { srv.clients.forEach(c => c.terminate()); },
