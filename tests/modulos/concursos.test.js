@@ -13,10 +13,13 @@ const { nuevaPartida, revisar } = require('../utilidades/fuzz');
 
 const RAPIDO = !!process.env.PLATOLIVE_RAPIDO, K = RAPIDO ? 0.2 : 1;
 const n = x => Math.max(50, Math.round(x * K));
+// En el modo rápido, un concurso de cada cuatro (cambia cada día) para los bucles largos; el completo los hace todos
+const DIA = Math.floor(Date.now() / 864e5) % 4, toca = (mod, i) => !RAPIDO || i % 4 === DIA;
 const falla = r => r.ok ? '' : `${r.fallo.invariante}: ${r.fallo.detalle} · mínimo: ${JSON.stringify(r.fallo.minimo).slice(0, 600)}`;
 
 // ---- Jugadores: 1 (mínimo), 2 (típico) y 8 (máximo de la app) ----
-for (const mod of Object.keys(MODULOS)) {
+for (const [i, mod] of Object.keys(MODULOS).entries()) {
+  if (!toca(mod, i)) continue;
   test(`${mod}: partida al azar con 1, 2 y 8 jugadores`, () => {
     for (const jugadores of [1, 2, 8]) { const r = fuzz(mod, { semilla: 3, n: n(1500), jugadores }); assert.ok(r.ok, `${jugadores} jugadores → ${falla(r)}`); }
   });
@@ -28,7 +31,8 @@ const NEG_ABIERTO = new Set(['escalera.segLlamada', 'mimica.segundos', 'rara.seg
 test('PL-021 · un parámetro de segundos negativo no deja el crono en negativo', { todo: 'PL-021 abierto' }, () => {
   for (const k of NEG_ABIERTO) { const [mod, regla] = k.split('.'); const r = fuzz(mod, { semilla: 5, n: 300, reglas: { [regla]: -1 } }); assert.ok(r.ok, `${k} = -1 → ${falla(r)}`); }
 });
-for (const [mod, M] of Object.entries(MODULOS)) {
+for (const [i, [mod, M]] of Object.entries(MODULOS).entries()) {
+  if (!toca(mod, i)) continue;
   const reglas = (M.reglas || []).filter(r => ['numero', 'bool', 'select'].includes(r.tipo));
   if (!reglas.length) continue;
   test(`${mod}: parámetros en sus límites (${reglas.map(r => r.k).join(', ')})`, () => {

@@ -1,0 +1,1201 @@
+{
+ "fecha": "2026-12-14T17:22:01.384Z",
+ "firmas": [
+  {
+   "concurso": "paneles",
+   "acciones": 12,
+   "medianaMutaciones": 26,
+   "maxMutaciones": 41,
+   "peorAccion": "ordenar",
+   "peorAñadidos": 12,
+   "punto": {
+    "mutaciones": 193,
+    "añadidos": 163,
+    "fueraDelMarcador": [
+     ".card.ent",
+     ".banner",
+     "circle",
+     ".marquee",
+     ".world.shake",
+     ".banner.on"
+    ]
+   }
+  },
+  {
+   "concurso": "ruleta",
+   "acciones": 2,
+   "medianaMutaciones": 93,
+   "maxMutaciones": 93,
+   "peorAccion": "girar",
+   "peorAñadidos": 15,
+   "punto": {
+    "mutaciones": 16,
+    "añadidos": 5,
+    "fueraDelMarcador": [
+     "g",
+     ".res.on",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "preguntas",
+   "acciones": 12,
+   "medianaMutaciones": 8,
+   "maxMutaciones": 168,
+   "peorAccion": "revelar",
+   "peorAñadidos": 164,
+   "punto": {
+    "mutaciones": 13,
+    "añadidos": 4,
+    "fueraDelMarcador": [
+     ".marquee",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "letras",
+   "acciones": 10,
+   "medianaMutaciones": 26,
+   "maxMutaciones": 63,
+   "peorAccion": "resolver",
+   "peorAñadidos": 17,
+   "punto": {
+    "mutaciones": 53,
+    "añadidos": 15,
+    "fueraDelMarcador": [
+     ".cas.letra",
+     ".usadas",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "rosco",
+   "acciones": 12,
+   "medianaMutaciones": 26,
+   "maxMutaciones": 32,
+   "peorAccion": "fallo",
+   "peorAñadidos": 7,
+   "punto": {
+    "mutaciones": 29,
+    "añadidos": 7,
+    "fueraDelMarcador": [
+     ".n",
+     ".bw",
+     ".mini",
+     "small",
+     ".tit",
+     ".txt"
+    ]
+   }
+  },
+  {
+   "concurso": "respuestas",
+   "acciones": 10,
+   "medianaMutaciones": 11,
+   "maxMutaciones": 32,
+   "peorAccion": "revelarTodas",
+   "peorAñadidos": 16,
+   "punto": {
+    "mutaciones": 35,
+    "añadidos": 12,
+    "fueraDelMarcador": [
+     ".hue.ver",
+     ".tv",
+     ".xs",
+     "circle",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "tablero",
+   "acciones": 12,
+   "medianaMutaciones": 12,
+   "maxMutaciones": 192,
+   "peorAccion": "acierto",
+   "peorAñadidos": 168,
+   "punto": {
+    "mutaciones": 9,
+    "añadidos": 2,
+    "fueraDelMarcador": [
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "masomenos",
+   "acciones": 12,
+   "medianaMutaciones": 35,
+   "maxMutaciones": 200,
+   "peorAccion": "menos",
+   "peorAñadidos": 177,
+   "punto": {
+    "mutaciones": 37,
+    "añadidos": 13,
+    "fueraDelMarcador": [
+     ".cif",
+     ".bw",
+     ".tarj",
+     ".racha.ent",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "revelado",
+   "acciones": 10,
+   "medianaMutaciones": 9,
+   "maxMutaciones": 65,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 23,
+   "punto": {
+    "mutaciones": 183,
+    "añadidos": 154,
+    "fueraDelMarcador": [
+     ".tapa.fuera",
+     "circle",
+     ".world",
+     ".marco"
+    ]
+   }
+  },
+  {
+   "concurso": "pistas",
+   "acciones": 5,
+   "medianaMutaciones": 24,
+   "maxMutaciones": 24,
+   "peorAccion": "revelar",
+   "peorAñadidos": 8,
+   "punto": {
+    "mutaciones": 23,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     ".pi-cat",
+     ".pi-val",
+     "b",
+     ".pi-img",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "cifra",
+   "acciones": 4,
+   "medianaMutaciones": 14,
+   "maxMutaciones": 43,
+   "peorAccion": "revelar",
+   "peorAñadidos": 20,
+   "punto": {
+    "mutaciones": 70,
+    "añadidos": 33,
+    "fueraDelMarcador": [
+     ".cf-v",
+     ".cf-j.dicho",
+     ".d",
+     ".a",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "vf",
+   "acciones": 10,
+   "medianaMutaciones": 40,
+   "maxMutaciones": 165,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 153,
+   "punto": {
+    "mutaciones": 128,
+    "añadidos": 7,
+    "fueraDelMarcador": [
+     ".world",
+     ".ok",
+     ".mal",
+     ".vf-ok",
+     "span",
+     ".vf-b"
+    ]
+   }
+  },
+  {
+   "concurso": "parejas",
+   "acciones": 12,
+   "medianaMutaciones": 20,
+   "maxMutaciones": 62,
+   "peorAccion": "voltear",
+   "peorAñadidos": 27,
+   "punto": {
+    "mutaciones": 37,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     ".pj-c.ent",
+     ".pj-info",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "ordena",
+   "acciones": 10,
+   "medianaMutaciones": 6,
+   "maxMutaciones": 41,
+   "peorAccion": "solucion",
+   "peorAñadidos": 6,
+   "punto": {
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     ".od-d",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "escalera",
+   "acciones": 10,
+   "medianaMutaciones": 20,
+   "maxMutaciones": 32,
+   "peorAccion": "publico",
+   "peorAñadidos": 11,
+   "punto": {
+    "mutaciones": 15,
+    "añadidos": 1,
+    "fueraDelMarcador": [
+     ".es-fin.on",
+     "circle",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "ahorcado",
+   "acciones": 10,
+   "medianaMutaciones": 11,
+   "maxMutaciones": 181,
+   "peorAccion": "resolver",
+   "peorAñadidos": 160,
+   "punto": {
+    "mutaciones": 51,
+    "añadidos": 22,
+    "fueraDelMarcador": [
+     ".ah-us",
+     ".ah-f",
+     "circle",
+     ".on",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "duelo",
+   "acciones": 12,
+   "medianaMutaciones": 18,
+   "maxMutaciones": 32,
+   "peorAccion": "acierto",
+   "peorAñadidos": 13,
+   "punto": {
+    "mutaciones": 44,
+    "añadidos": 11,
+    "fueraDelMarcador": [
+     ".du-n",
+     "span",
+     "i",
+     "circle",
+     ".du-t",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "cadena",
+   "acciones": 8,
+   "medianaMutaciones": 41,
+   "maxMutaciones": 194,
+   "peorAccion": "fallo",
+   "peorAñadidos": 166,
+   "punto": {
+    "mutaciones": 12,
+    "añadidos": 3,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".world",
+     ".marquee.glint"
+    ]
+   }
+  },
+  {
+   "concurso": "hueco",
+   "acciones": 7,
+   "medianaMutaciones": 22,
+   "maxMutaciones": 185,
+   "peorAccion": "acierto",
+   "peorAñadidos": 171,
+   "punto": {
+    "mutaciones": 27,
+    "añadidos": 5,
+    "fueraDelMarcador": [
+     ".world",
+     "circle",
+     ".marquee.glint"
+    ]
+   }
+  },
+  {
+   "concurso": "categorias",
+   "acciones": 12,
+   "medianaMutaciones": 20,
+   "maxMutaciones": 172,
+   "peorAccion": "fuera",
+   "peorAñadidos": 156,
+   "punto": {
+    "mutaciones": 12,
+    "añadidos": 3,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".world",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "intruso",
+   "acciones": 8,
+   "medianaMutaciones": 14,
+   "maxMutaciones": 33,
+   "peorAccion": "revelar",
+   "peorAñadidos": 13,
+   "punto": {
+    "mutaciones": 12,
+    "añadidos": 3,
+    "fueraDelMarcador": [
+     ".hex.opt",
+     ".in-ex",
+     "circle",
+     ".marquee.glint"
+    ]
+   }
+  },
+  {
+   "concurso": "lista",
+   "acciones": 5,
+   "medianaMutaciones": 29,
+   "maxMutaciones": 49,
+   "peorAccion": "destapar",
+   "peorAñadidos": 22,
+   "punto": {
+    "mutaciones": 24,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "conexiones",
+   "acciones": 11,
+   "medianaMutaciones": 34,
+   "maxMutaciones": 179,
+   "peorAccion": "resolver",
+   "peorAñadidos": 155,
+   "punto": {
+    "mutaciones": 25,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     ".cx-g",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "apuesta",
+   "acciones": 8,
+   "medianaMutaciones": 11,
+   "maxMutaciones": 156,
+   "peorAccion": "mostrarRespuesta",
+   "peorAñadidos": 152,
+   "punto": {
+    "mutaciones": 11,
+    "añadidos": 3,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".marquee.glint"
+    ]
+   }
+  },
+  {
+   "concurso": "mezcla",
+   "acciones": 3,
+   "medianaMutaciones": 50,
+   "maxMutaciones": 190,
+   "peorAccion": "acierto",
+   "peorAñadidos": 171,
+   "punto": {
+    "mutaciones": 46,
+    "añadidos": 17,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "zoom",
+   "acciones": 11,
+   "medianaMutaciones": 16,
+   "maxMutaciones": 175,
+   "peorAccion": "resolver",
+   "peorAñadidos": 157,
+   "punto": {
+    "mutaciones": 28,
+    "añadidos": 12,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "silueta",
+   "acciones": 7,
+   "medianaMutaciones": 10,
+   "maxMutaciones": 14,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 4,
+   "punto": {
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "logo",
+   "acciones": 11,
+   "medianaMutaciones": 16,
+   "maxMutaciones": 171,
+   "peorAccion": "resolver",
+   "peorAñadidos": 155,
+   "punto": {
+    "mutaciones": 25,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "diferencias",
+   "acciones": 3,
+   "medianaMutaciones": 41,
+   "maxMutaciones": 185,
+   "peorAccion": "encontrar",
+   "peorAñadidos": 166,
+   "punto": {
+    "mutaciones": 36,
+    "añadidos": 16,
+    "fueraDelMarcador": [
+     ".df-z",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "mapa",
+   "acciones": 2,
+   "medianaMutaciones": 9,
+   "maxMutaciones": 9,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 3,
+   "punto": {
+    "mutaciones": 176,
+    "añadidos": 161,
+    "fueraDelMarcador": [
+     ".mp-p",
+     "circle",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "voz",
+   "acciones": 12,
+   "medianaMutaciones": 2,
+   "maxMutaciones": 176,
+   "peorAccion": "resolver",
+   "peorAñadidos": 157,
+   "punto": {
+    "mutaciones": 15,
+    "añadidos": 5,
+    "fueraDelMarcador": [
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "intro",
+   "acciones": 12,
+   "medianaMutaciones": 4,
+   "maxMutaciones": 178,
+   "peorAccion": "resolver",
+   "peorAñadidos": 158,
+   "punto": {
+    "mutaciones": 13,
+    "añadidos": 4,
+    "fueraDelMarcador": [
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "sonido",
+   "acciones": 12,
+   "medianaMutaciones": 3,
+   "maxMutaciones": 172,
+   "peorAccion": "resolver",
+   "peorAñadidos": 156,
+   "punto": {
+    "mutaciones": 29,
+    "añadidos": 12,
+    "fueraDelMarcador": [
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "cajas",
+   "acciones": 12,
+   "medianaMutaciones": 10,
+   "maxMutaciones": 167,
+   "peorAccion": "abrirPropia",
+   "peorAñadidos": 155,
+   "punto": {
+    "mutaciones": 23,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "span",
+     ".cj-o.on",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "bomba",
+   "acciones": 12,
+   "medianaMutaciones": 5,
+   "maxMutaciones": 14,
+   "peorAccion": "acierto",
+   "peorAñadidos": 5,
+   "punto": {
+    "mutaciones": 25,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "tresenraya",
+   "acciones": 12,
+   "medianaMutaciones": 31,
+   "maxMutaciones": 36,
+   "peorAccion": "acierto",
+   "peorAñadidos": 17,
+   "punto": {
+    "mutaciones": 46,
+    "añadidos": 20,
+    "fueraDelMarcador": [
+     "small",
+     "b",
+     "svg",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "flota",
+   "acciones": 11,
+   "medianaMutaciones": 56,
+   "maxMutaciones": 205,
+   "peorAccion": "mostrarBarcos",
+   "peorAñadidos": 151,
+   "punto": {
+    "mutaciones": 68,
+    "añadidos": 7,
+    "fueraDelMarcador": [
+     ".fl-c",
+     ".fl-c.barco",
+     "span",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "riesgo",
+   "acciones": 12,
+   "medianaMutaciones": 24,
+   "maxMutaciones": 194,
+   "peorAccion": "plantarse",
+   "peorAñadidos": 161,
+   "punto": {
+    "mutaciones": 16,
+    "añadidos": 2,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".world",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "dados",
+   "acciones": 12,
+   "medianaMutaciones": 54,
+   "maxMutaciones": 196,
+   "peorAccion": "acierto",
+   "peorAñadidos": 170,
+   "punto": {
+    "mutaciones": 40,
+    "añadidos": 17,
+    "fueraDelMarcador": [
+     ".dd-ds",
+     "span",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "encuesta",
+   "acciones": 10,
+   "medianaMutaciones": 13,
+   "maxMutaciones": 167,
+   "peorAccion": "abrir",
+   "peorAñadidos": 157,
+   "punto": {
+    "mutaciones": 164,
+    "añadidos": 155,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".world"
+    ]
+   }
+  },
+  {
+   "concurso": "publico",
+   "acciones": 5,
+   "medianaMutaciones": 13,
+   "maxMutaciones": 20,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 5,
+   "punto": {
+    "mutaciones": 12,
+    "añadidos": 4,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "mimica",
+   "acciones": 9,
+   "medianaMutaciones": 19,
+   "maxMutaciones": 176,
+   "peorAccion": "acierto",
+   "peorAñadidos": 157,
+   "punto": {
+    "mutaciones": 20,
+    "añadidos": 8,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "rara",
+   "acciones": 5,
+   "medianaMutaciones": 16,
+   "maxMutaciones": 43,
+   "peorAccion": "responder",
+   "peorAñadidos": 16,
+   "punto": {
+    "mutaciones": 32,
+    "añadidos": 16,
+    "fueraDelMarcador": [
+     ".rr-f",
+     ".world",
+     ".rr-f.cae",
+     ".rr-ch",
+     "circle"
+    ]
+   }
+  }
+ ],
+ "trazas": [
+  {
+   "momento": "preguntas",
+   "cpu": "×1",
+   "eventos": 27961,
+   "repintadosRaiz": 19,
+   "layoutsForzados": 1,
+   "layoutsForzadosMs": 0.4,
+   "dondeForzados": [
+    [
+     "salida.js:340 (anónima)",
+     1
+    ]
+   ],
+   "layoutsTotal": 6,
+   "pintados": 204,
+   "pintadosGrandes": 30,
+   "animacionesNoAceleradas": [
+    [
+     "border-top-color",
+     1
+    ],
+    [
+     "border-bottom-color",
+     1
+    ],
+    [
+     "border-left-color",
+     1
+    ],
+    [
+     "border-right-color",
+     1
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 10,
+   "peorTareaMs": 116
+  },
+  {
+   "momento": "paneles",
+   "cpu": "×1",
+   "eventos": 9672,
+   "repintadosRaiz": 0,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 0,
+   "pintados": 0,
+   "pintadosGrandes": 0,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 0,
+   "peorTareaMs": 0
+  },
+  {
+   "momento": "ruleta",
+   "cpu": "×1",
+   "eventos": 36018,
+   "repintadosRaiz": 50,
+   "layoutsForzados": 4,
+   "layoutsForzadosMs": 1.8,
+   "dondeForzados": [
+    [
+     "salida.js:33 reflow",
+     2
+    ],
+    [
+     "salida.js:302 apply",
+     2
+    ]
+   ],
+   "layoutsTotal": 52,
+   "pintados": 118,
+   "pintadosGrandes": 100,
+   "animacionesNoAceleradas": [
+    [
+     "(motivo 4096)",
+     1
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 2,
+   "peorTareaMs": 58
+  },
+  {
+   "momento": "respuestas",
+   "cpu": "×1",
+   "eventos": 5390,
+   "repintadosRaiz": 1,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 1,
+   "pintados": 4,
+   "pintadosGrandes": 1,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 0,
+   "peorTareaMs": 0
+  },
+  {
+   "momento": "rosco",
+   "cpu": "×1",
+   "eventos": 20843,
+   "repintadosRaiz": 57,
+   "layoutsForzados": 11,
+   "layoutsForzadosMs": 19.8,
+   "dondeForzados": [
+    [
+     "salida.js:717 pintar",
+     6
+    ],
+    [
+     "salida.js:33 reflow",
+     4
+    ],
+    [
+     "salida.js:637 (anónima)",
+     1
+    ]
+   ],
+   "layoutsTotal": 16,
+   "pintados": 144,
+   "pintadosGrandes": 57,
+   "animacionesNoAceleradas": [
+    [
+     "box-shadow",
+     4
+    ],
+    [
+     "(motivo 64)",
+     2
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 2,
+   "peorTareaMs": 61
+  },
+  {
+   "momento": "tablero",
+   "cpu": "×1",
+   "eventos": 10027,
+   "repintadosRaiz": 0,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 0,
+   "pintados": 0,
+   "pintadosGrandes": 0,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 0,
+   "peorTareaMs": 0
+  },
+  {
+   "momento": "revelado",
+   "cpu": "×1",
+   "eventos": 10104,
+   "repintadosRaiz": 0,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 0,
+   "pintados": 0,
+   "pintadosGrandes": 0,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 0,
+   "peorTareaMs": 0
+  },
+  {
+   "momento": "podio",
+   "cpu": "×1",
+   "eventos": 16464,
+   "repintadosRaiz": 2,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 2,
+   "pintados": 155,
+   "pintadosGrandes": 3,
+   "animacionesNoAceleradas": [
+    [
+     "(motivo 131072)",
+     1
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 7,
+   "peorTareaMs": 72
+  },
+  {
+   "momento": "transicion",
+   "cpu": "×1",
+   "eventos": 9536,
+   "repintadosRaiz": 4,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 2,
+   "pintados": 67,
+   "pintadosGrandes": 8,
+   "animacionesNoAceleradas": [
+    [
+     "(motivo 4096)",
+     2
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 2,
+   "peorTareaMs": 79
+  },
+  {
+   "momento": "preguntas",
+   "cpu": "×4",
+   "eventos": 16641,
+   "repintadosRaiz": 12,
+   "layoutsForzados": 1,
+   "layoutsForzadosMs": 9.4,
+   "dondeForzados": [
+    [
+     "salida.js:340 (anónima)",
+     1
+    ]
+   ],
+   "layoutsTotal": 4,
+   "pintados": 196,
+   "pintadosGrandes": 12,
+   "animacionesNoAceleradas": [
+    [
+     "border-top-color",
+     2
+    ],
+    [
+     "border-bottom-color",
+     2
+    ],
+    [
+     "border-left-color",
+     2
+    ],
+    [
+     "border-right-color",
+     2
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 16,
+   "peorTareaMs": 648
+  },
+  {
+   "momento": "paneles",
+   "cpu": "×4",
+   "eventos": 8518,
+   "repintadosRaiz": 1,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 0,
+   "pintados": 3,
+   "pintadosGrandes": 2,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 20,
+   "peorTareaMs": 298
+  },
+  {
+   "momento": "ruleta",
+   "cpu": "×4",
+   "eventos": 24793,
+   "repintadosRaiz": 26,
+   "layoutsForzados": 4,
+   "layoutsForzadosMs": 50.1,
+   "dondeForzados": [
+    [
+     "salida.js:33 reflow",
+     2
+    ],
+    [
+     "salida.js:302 apply",
+     2
+    ]
+   ],
+   "layoutsTotal": 27,
+   "pintados": 72,
+   "pintadosGrandes": 53,
+   "animacionesNoAceleradas": [
+    [
+     "(motivo 4096)",
+     1
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 30,
+   "peorTareaMs": 447
+  },
+  {
+   "momento": "respuestas",
+   "cpu": "×4",
+   "eventos": 4562,
+   "repintadosRaiz": 3,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 1,
+   "pintados": 10,
+   "pintadosGrandes": 3,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 5,
+   "peorTareaMs": 295
+  },
+  {
+   "momento": "rosco",
+   "cpu": "×4",
+   "eventos": 16007,
+   "repintadosRaiz": 17,
+   "layoutsForzados": 11,
+   "layoutsForzadosMs": 158.9,
+   "dondeForzados": [
+    [
+     "salida.js:717 pintar",
+     6
+    ],
+    [
+     "salida.js:33 reflow",
+     4
+    ],
+    [
+     "salida.js:637 (anónima)",
+     1
+    ]
+   ],
+   "layoutsTotal": 13,
+   "pintados": 56,
+   "pintadosGrandes": 17,
+   "animacionesNoAceleradas": [
+    [
+     "box-shadow",
+     4
+    ],
+    [
+     "(motivo 64)",
+     2
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 19,
+   "peorTareaMs": 756
+  },
+  {
+   "momento": "tablero",
+   "cpu": "×4",
+   "eventos": 9371,
+   "repintadosRaiz": 4,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 0,
+   "pintados": 13,
+   "pintadosGrandes": 4,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 21,
+   "peorTareaMs": 223
+  },
+  {
+   "momento": "revelado",
+   "cpu": "×4",
+   "eventos": 7939,
+   "repintadosRaiz": 2,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 1,
+   "pintados": 6,
+   "pintadosGrandes": 3,
+   "animacionesNoAceleradas": [],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 23,
+   "peorTareaMs": 225
+  },
+  {
+   "momento": "podio",
+   "cpu": "×4",
+   "eventos": 10377,
+   "repintadosRaiz": 2,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 2,
+   "pintados": 155,
+   "pintadosGrandes": 3,
+   "animacionesNoAceleradas": [
+    [
+     "(motivo 131072)",
+     1
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 22,
+   "peorTareaMs": 541
+  },
+  {
+   "momento": "transicion",
+   "cpu": "×4",
+   "eventos": 8777,
+   "repintadosRaiz": 1,
+   "layoutsForzados": 0,
+   "layoutsForzadosMs": 0,
+   "dondeForzados": [],
+   "layoutsTotal": 2,
+   "pintados": 33,
+   "pintadosGrandes": 3,
+   "animacionesNoAceleradas": [
+    [
+     "(motivo 4096)",
+     1
+    ]
+   ],
+   "decodificacionesEnMain": 0,
+   "decodificacionMs": 0,
+   "tareasLargas": 6,
+   "peorTareaMs": 133
+  }
+ ]
+}

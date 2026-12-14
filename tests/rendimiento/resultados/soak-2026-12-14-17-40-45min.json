@@ -1,0 +1,450 @@
+{
+ "fecha": "2026-12-14T17:40:03.257Z",
+ "minutos": 45,
+ "cada": 5,
+ "clientes": 20,
+ "muestras": [
+  {
+   "minuto": 5,
+   "acciones": 359,
+   "ciclos": 33,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 10.16,
+    "rssMB": 65.2,
+    "externoMB": 2.5,
+    "asas": 24,
+    "peticiones": 0,
+    "objetosEnMontón": 12131
+   },
+   "salida": {
+    "heapMB": 2.17,
+    "nodosDom": 2304,
+    "nodosEnDocumento": 561,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 138,
+    "temporizadores": 5,
+    "audioCreadas": 2184,
+    "audioVivas": 1,
+    "nodosSeparados": 482,
+    "tareasLargas": 410,
+    "peorTareaMs": 480,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 10,
+   "acciones": 718,
+   "ciclos": 61,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.06,
+    "rssMB": 130.4,
+    "externoMB": 2.52,
+    "asas": 25,
+    "peticiones": 0,
+    "objetosEnMontón": 12769
+   },
+   "salida": {
+    "heapMB": 2.43,
+    "nodosDom": 2937,
+    "nodosEnDocumento": 546,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 3,
+    "audioCreadas": 3638,
+    "audioVivas": 1,
+    "nodosSeparados": 656,
+    "tareasLargas": 368,
+    "peorTareaMs": 398,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 15,
+   "acciones": 1067,
+   "ciclos": 93,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.24,
+    "rssMB": 131.8,
+    "externoMB": 2.52,
+    "asas": 24,
+    "peticiones": 0,
+    "objetosEnMontón": 13610
+   },
+   "salida": {
+    "heapMB": 2.46,
+    "nodosDom": 2921,
+    "nodosEnDocumento": 564,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 3,
+    "audioCreadas": 4209,
+    "audioVivas": 1,
+    "nodosSeparados": 657,
+    "tareasLargas": 294,
+    "peorTareaMs": 275,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 20,
+   "acciones": 1424,
+   "ciclos": 124,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.37,
+    "rssMB": 132.4,
+    "externoMB": 2.52,
+    "asas": 24,
+    "peticiones": 0,
+    "objetosEnMontón": 13926
+   },
+   "salida": {
+    "heapMB": 2.44,
+    "nodosDom": 2922,
+    "nodosEnDocumento": 542,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 3,
+    "audioCreadas": 4363,
+    "audioVivas": 1,
+    "nodosSeparados": 655,
+    "tareasLargas": 113,
+    "peorTareaMs": 274,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 25,
+   "acciones": 1777,
+   "ciclos": 155,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.39,
+    "rssMB": 133.9,
+    "externoMB": 2.52,
+    "asas": 24,
+    "peticiones": 0,
+    "objetosEnMontón": 13296
+   },
+   "salida": {
+    "heapMB": 2.47,
+    "nodosDom": 2921,
+    "nodosEnDocumento": 532,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 4,
+    "audioCreadas": 4818,
+    "audioVivas": 1,
+    "nodosSeparados": 662,
+    "tareasLargas": 168,
+    "peorTareaMs": 306,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 30,
+   "acciones": 2135,
+   "ciclos": 185,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.52,
+    "rssMB": 134.3,
+    "externoMB": 2.52,
+    "asas": 24,
+    "peticiones": 0,
+    "objetosEnMontón": 15179
+   },
+   "salida": {
+    "heapMB": 2.52,
+    "nodosDom": 2920,
+    "nodosEnDocumento": 592,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 3,
+    "audioCreadas": 5281,
+    "audioVivas": 1,
+    "nodosSeparados": 638,
+    "tareasLargas": 178,
+    "peorTareaMs": 292,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 35,
+   "acciones": 2490,
+   "ciclos": 217,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.5,
+    "rssMB": 134.8,
+    "externoMB": 2.52,
+    "asas": 25,
+    "peticiones": 0,
+    "objetosEnMontón": 13335
+   },
+   "salida": {
+    "heapMB": 2.51,
+    "nodosDom": 2920,
+    "nodosEnDocumento": 570,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 3,
+    "audioCreadas": 5675,
+    "audioVivas": 1,
+    "nodosSeparados": 655,
+    "tareasLargas": 155,
+    "peorTareaMs": 368,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 40,
+   "acciones": 2843,
+   "ciclos": 248,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.69,
+    "rssMB": 135,
+    "externoMB": 2.52,
+    "asas": 24,
+    "peticiones": 0,
+    "objetosEnMontón": 15297
+   },
+   "salida": {
+    "heapMB": 2.51,
+    "nodosDom": 2920,
+    "nodosEnDocumento": 558,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 138,
+    "temporizadores": 4,
+    "audioCreadas": 5823,
+    "audioVivas": 1,
+    "nodosSeparados": 662,
+    "tareasLargas": 102,
+    "peorTareaMs": 293,
+    "erroresConsola": 0
+   }
+  },
+  {
+   "minuto": 45,
+   "acciones": 3202,
+   "ciclos": 277,
+   "errores": 0,
+   "servidor": {
+    "heapMB": 11.62,
+    "rssMB": 136.1,
+    "externoMB": 2.52,
+    "asas": 25,
+    "peticiones": 0,
+    "objetosEnMontón": 13868
+   },
+   "salida": {
+    "heapMB": 2.55,
+    "nodosDom": 2920,
+    "nodosEnDocumento": 546,
+    "listeners": 9,
+    "documentos": 2,
+    "animaciones": 110,
+    "temporizadores": 3,
+    "audioCreadas": 6313,
+    "audioVivas": 1,
+    "nodosSeparados": 663,
+    "tareasLargas": 186,
+    "peorTareaMs": 302,
+    "erroresConsola": 0
+   }
+  }
+ ],
+ "analisis": {
+  "salidaCrecimientoPct": 17.5,
+  "salidaNodosCrecimientoPct": 26.7,
+  "servidorPendienteMBporHora": 1.68,
+  "salidaPendienteMBporHora": 0.39,
+  "monotonico": {
+   "servidorHeap": false,
+   "servidorAsas": false,
+   "salidaHeap": false,
+   "salidaNodos": false,
+   "salidaListeners": false,
+   "salidaAnimaciones": false,
+   "salidaTemporizadores": false,
+   "salidaAudioVivas": false,
+   "salidaSeparados": false
+  },
+  "creceEnServidor": [
+   {
+    "constructor": "Object",
+    "antes": 4384,
+    "despues": 5948,
+    "mas": 1564,
+    "masKB": 131
+   },
+   {
+    "constructor": "Array",
+    "antes": 1390,
+    "despues": 1547,
+    "mas": 157,
+    "masKB": 5
+   },
+   {
+    "constructor": "ƒ native_bind",
+    "antes": 541,
+    "despues": 550,
+    "mas": 9,
+    "masKB": 0
+   },
+   {
+    "constructor": "system / Context",
+    "antes": 1223,
+    "despues": 1226,
+    "mas": 3,
+    "masKB": 0
+   },
+   {
+    "constructor": "TCP",
+    "antes": 23,
+    "despues": 24,
+    "mas": 1,
+    "masKB": 0
+   },
+   {
+    "constructor": "Socket",
+    "antes": 25,
+    "despues": 26,
+    "mas": 1,
+    "masKB": 0
+   },
+   {
+    "constructor": "ReadableState",
+    "antes": 23,
+    "despues": 24,
+    "mas": 1,
+    "masKB": 0
+   },
+   {
+    "constructor": "WritableState",
+    "antes": 43,
+    "despues": 44,
+    "mas": 1,
+    "masKB": 0
+   }
+  ],
+  "creceEnSalida": [
+   {
+    "constructor": "blink::CSSValueList",
+    "antes": 1157,
+    "despues": 1401,
+    "mas": 244,
+    "masKB": 11
+   },
+   {
+    "constructor": "blink::ImmutableCSSPropertyValueSet",
+    "antes": 1832,
+    "despues": 2042,
+    "mas": 210,
+    "masKB": 36
+   },
+   {
+    "constructor": "blink::ShareableElementData",
+    "antes": 687,
+    "despues": 879,
+    "mas": 192,
+    "masKB": 10
+   },
+   {
+    "constructor": "Text",
+    "antes": 493,
+    "despues": 679,
+    "mas": 186,
+    "masKB": 13
+   },
+   {
+    "constructor": "blink::CSSNumericLiteralValue",
+    "antes": 3676,
+    "despues": 3848,
+    "mas": 172,
+    "masKB": 4
+   },
+   {
+    "constructor": "blink::NodeRareData::DataFieldWrapper<gfx::Vector2dF>",
+    "antes": 593,
+    "despues": 755,
+    "mas": 162,
+    "masKB": 4
+   },
+   {
+    "constructor": "system / WeakArrayList",
+    "antes": 100,
+    "despues": 251,
+    "mas": 151,
+    "masKB": 12
+   },
+   {
+    "constructor": "blink::CSSVariableData",
+    "antes": 1101,
+    "despues": 1248,
+    "mas": 147,
+    "masKB": 7
+   },
+   {
+    "constructor": "blink::CSSUnparsedDeclarationValue",
+    "antes": 940,
+    "despues": 1084,
+    "mas": 144,
+    "masKB": 3
+   },
+   {
+    "constructor": "DOMStringMap",
+    "antes": 207,
+    "despues": 338,
+    "mas": 131,
+    "masKB": 7
+   },
+   {
+    "constructor": "blink::UniqueElementData",
+    "antes": 779,
+    "despues": 896,
+    "mas": 117,
+    "masKB": 13
+   },
+   {
+    "constructor": "blink::SpaceSplitString::Data",
+    "antes": 431,
+    "despues": 538,
+    "mas": 107,
+    "masKB": 7
+   }
+  ],
+  "tareasLargasTotal": 1974,
+  "peorTareaMs": 480
+ },
+ "presupuestos": {
+  "Memoria de la salida: crecimiento < 10 % frente al minuto 5": {
+   "valor": "17.5 %",
+   "ok": false
+  },
+  "Memoria del servidor: sin crecimiento monotónico": {
+   "valor": "1.68 MB/h",
+   "ok": true
+  },
+  "Salida: nada vivo que crezca sin parar (nodos, listeners, animaciones, temporizadores, audio, separados)": {
+   "valor": "nada",
+   "ok": true
+  },
+  "Tareas largas (> 50 ms) en la salida durante el directo: 0": {
+   "valor": "1974 (peor 480 ms)",
+   "ok": false
+  }
+ }
+}

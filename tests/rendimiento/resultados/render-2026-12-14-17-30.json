@@ -1,0 +1,807 @@
+{
+ "fecha": "2026-12-14T17:30:19.530Z",
+ "firmas": [
+  {
+   "concurso": "paneles",
+   "acciones": 12,
+   "medianaMutaciones": 26,
+   "maxMutaciones": 53,
+   "peorAccion": "ordenar",
+   "peorAñadidos": 12,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 19,
+    "añadidos": 7,
+    "fueraDelMarcador": [
+     ".banner",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "ruleta",
+   "acciones": 2,
+   "medianaMutaciones": 99,
+   "maxMutaciones": 99,
+   "peorAccion": "girar",
+   "peorAñadidos": 15,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 44,
+    "añadidos": 19,
+    "fueraDelMarcador": [
+     "g",
+     ".res.on",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "preguntas",
+   "acciones": 12,
+   "medianaMutaciones": 7,
+   "maxMutaciones": 19,
+   "peorAccion": "mostrarOpciones",
+   "peorAñadidos": 0,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 38,
+    "añadidos": 17,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "letras",
+   "acciones": 10,
+   "medianaMutaciones": 26,
+   "maxMutaciones": 63,
+   "peorAccion": "resolver",
+   "peorAñadidos": 17,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 36,
+    "añadidos": 16,
+    "fueraDelMarcador": [
+     ".usadas",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "rosco",
+   "acciones": 12,
+   "medianaMutaciones": 26,
+   "maxMutaciones": 32,
+   "peorAccion": "fallo",
+   "peorAñadidos": 7,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 53,
+    "añadidos": 23,
+    "fueraDelMarcador": [
+     ".n",
+     ".bw",
+     ".mini",
+     "small",
+     ".tit",
+     ".txt"
+    ]
+   }
+  },
+  {
+   "concurso": "respuestas",
+   "acciones": 10,
+   "medianaMutaciones": 11,
+   "maxMutaciones": 32,
+   "peorAccion": "revelarTodas",
+   "peorAñadidos": 16,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 38,
+    "añadidos": 17,
+    "fueraDelMarcador": [
+     ".tv",
+     ".xs",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "tablero",
+   "acciones": 12,
+   "medianaMutaciones": 12,
+   "maxMutaciones": 42,
+   "peorAccion": "acierto",
+   "peorAñadidos": 18,
+   "confeti": 450,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 20,
+    "añadidos": 8,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "masomenos",
+   "acciones": 12,
+   "medianaMutaciones": 35,
+   "maxMutaciones": 50,
+   "peorAccion": "menos",
+   "peorAñadidos": 27,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 38,
+    "añadidos": 15,
+    "fueraDelMarcador": [
+     ".cif",
+     ".bw",
+     ".tarj",
+     ".racha.ent",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "revelado",
+   "acciones": 10,
+   "medianaMutaciones": 9,
+   "maxMutaciones": 65,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 23,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 40,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     ".tapa.fuera",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "pistas",
+   "acciones": 5,
+   "medianaMutaciones": 24,
+   "maxMutaciones": 24,
+   "peorAccion": "revelar",
+   "peorAñadidos": 8,
+   "confeti": 0,
+   "punto": {
+    "fondo": 1,
+    "mutaciones": 41,
+    "añadidos": 18,
+    "fueraDelMarcador": [
+     ".pi-cat",
+     ".pi-val",
+     "b",
+     ".pi-img",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "cifra",
+   "acciones": 4,
+   "medianaMutaciones": 14,
+   "maxMutaciones": 67,
+   "peorAccion": "revelar",
+   "peorAñadidos": 32,
+   "confeti": 0,
+   "punto": {
+    "fondo": 1,
+    "mutaciones": 30,
+    "añadidos": 13,
+    "fueraDelMarcador": [
+     ".cf-v",
+     ".d",
+     ".a",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "vf",
+   "acciones": 10,
+   "medianaMutaciones": 35,
+   "maxMutaciones": 50,
+   "peorAccion": "verdadero",
+   "peorAñadidos": 23,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 37,
+    "añadidos": 13,
+    "fueraDelMarcador": [
+     ".ok",
+     ".mal",
+     ".vf-ok",
+     "span",
+     ".vf-b",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "parejas",
+   "acciones": 12,
+   "medianaMutaciones": 20,
+   "maxMutaciones": 40,
+   "peorAccion": "voltear",
+   "peorAñadidos": 10,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 38,
+    "añadidos": 11,
+    "fueraDelMarcador": [
+     ".pj-c.ent",
+     ".pj-info",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "ordena",
+   "acciones": 10,
+   "medianaMutaciones": 6,
+   "maxMutaciones": 41,
+   "peorAccion": "solucion",
+   "peorAñadidos": 6,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 40,
+    "añadidos": 18,
+    "fueraDelMarcador": [
+     ".od-d",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "escalera",
+   "acciones": 10,
+   "medianaMutaciones": 20,
+   "maxMutaciones": 32,
+   "peorAccion": "publico",
+   "peorAñadidos": 11,
+   "confeti": 0,
+   "punto": {
+    "fondo": 24,
+    "mutaciones": 40,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "circle",
+     ".es-fin.on",
+     ".dig",
+     ".bw"
+    ]
+   }
+  },
+  {
+   "concurso": "ahorcado",
+   "acciones": 10,
+   "medianaMutaciones": 11,
+   "maxMutaciones": 31,
+   "peorAccion": "resolver",
+   "peorAñadidos": 10,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 28,
+    "añadidos": 12,
+    "fueraDelMarcador": [
+     ".ah-us",
+     ".ah-f",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "duelo",
+   "acciones": 12,
+   "medianaMutaciones": 21,
+   "maxMutaciones": 32,
+   "peorAccion": "acierto",
+   "peorAñadidos": 13,
+   "confeti": 0,
+   "punto": {
+    "fondo": 12,
+    "mutaciones": 42,
+    "añadidos": 13,
+    "fueraDelMarcador": [
+     "i",
+     ".du-n",
+     "span",
+     "circle",
+     ".du-t"
+    ]
+   }
+  },
+  {
+   "concurso": "cadena",
+   "acciones": 8,
+   "medianaMutaciones": 44,
+   "maxMutaciones": 63,
+   "peorAccion": "acierto",
+   "peorAñadidos": 29,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "hueco",
+   "acciones": 7,
+   "medianaMutaciones": 22,
+   "maxMutaciones": 35,
+   "peorAccion": "acierto",
+   "peorAñadidos": 21,
+   "confeti": 450,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 18,
+    "añadidos": 7,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "categorias",
+   "acciones": 12,
+   "medianaMutaciones": 20,
+   "maxMutaciones": 34,
+   "peorAccion": "vale",
+   "peorAñadidos": 4,
+   "confeti": 450,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 17,
+    "añadidos": 6,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".marquee.glint"
+    ]
+   }
+  },
+  {
+   "concurso": "intruso",
+   "acciones": 8,
+   "medianaMutaciones": 13,
+   "maxMutaciones": 33,
+   "peorAccion": "revelar",
+   "peorAñadidos": 13,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 32,
+    "añadidos": 14,
+    "fueraDelMarcador": [
+     ".in-ex",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "lista",
+   "acciones": 5,
+   "medianaMutaciones": 31,
+   "maxMutaciones": 51,
+   "peorAccion": "destapar",
+   "peorAñadidos": 23,
+   "confeti": 0,
+   "punto": {
+    "fondo": 1,
+    "mutaciones": 30,
+    "añadidos": 13,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "conexiones",
+   "acciones": 11,
+   "medianaMutaciones": 34,
+   "maxMutaciones": 35,
+   "peorAccion": "marcar",
+   "peorAñadidos": 16,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 24,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     ".cx-g",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "apuesta",
+   "acciones": 8,
+   "medianaMutaciones": 6,
+   "maxMutaciones": 11,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 2,
+   "confeti": 450,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 20,
+    "añadidos": 8,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "mezcla",
+   "acciones": 3,
+   "medianaMutaciones": 30,
+   "maxMutaciones": 34,
+   "peorAccion": "acierto",
+   "peorAñadidos": 18,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 31,
+    "añadidos": 13,
+    "fueraDelMarcador": [
+     "span",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "zoom",
+   "acciones": 11,
+   "medianaMutaciones": 16,
+   "maxMutaciones": 31,
+   "peorAccion": "resolver",
+   "peorAñadidos": 10,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "silueta",
+   "acciones": 7,
+   "medianaMutaciones": 10,
+   "maxMutaciones": 14,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 4,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 28,
+    "añadidos": 12,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "logo",
+   "acciones": 11,
+   "medianaMutaciones": 16,
+   "maxMutaciones": 21,
+   "peorAccion": "resolver",
+   "peorAñadidos": 5,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 16,
+    "añadidos": 6,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "diferencias",
+   "acciones": 3,
+   "medianaMutaciones": 31,
+   "maxMutaciones": 37,
+   "peorAccion": "encontrar",
+   "peorAñadidos": 17,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 35,
+    "añadidos": 15,
+    "fueraDelMarcador": [
+     ".df-z",
+     "circle",
+     ".marquee"
+    ]
+   }
+  },
+  {
+   "concurso": "mapa",
+   "acciones": 2,
+   "medianaMutaciones": 9,
+   "maxMutaciones": 9,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 3,
+   "confeti": 0,
+   "punto": {
+    "fondo": 1,
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     ".mp-p",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "voz",
+   "acciones": 12,
+   "medianaMutaciones": 2,
+   "maxMutaciones": 26,
+   "peorAccion": "resolver",
+   "peorAñadidos": 7,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 24,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "intro",
+   "acciones": 12,
+   "medianaMutaciones": 4,
+   "maxMutaciones": 20,
+   "peorAccion": "resolver",
+   "peorAñadidos": 4,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "sonido",
+   "acciones": 12,
+   "medianaMutaciones": 3,
+   "maxMutaciones": 18,
+   "peorAccion": "resolver",
+   "peorAñadidos": 4,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 22,
+    "añadidos": 9,
+    "fueraDelMarcador": [
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "cajas",
+   "acciones": 12,
+   "medianaMutaciones": 10,
+   "maxMutaciones": 17,
+   "peorAccion": "abrirPropia",
+   "peorAñadidos": 5,
+   "confeti": 300,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 26,
+    "añadidos": 11,
+    "fueraDelMarcador": [
+     "span",
+     ".cj-o.on",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "bomba",
+   "acciones": 12,
+   "medianaMutaciones": 5,
+   "maxMutaciones": 14,
+   "peorAccion": "acierto",
+   "peorAñadidos": 5,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 40,
+    "añadidos": 18,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "tresenraya",
+   "acciones": 12,
+   "medianaMutaciones": 31,
+   "maxMutaciones": 36,
+   "peorAccion": "acierto",
+   "peorAñadidos": 17,
+   "confeti": 0,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 47,
+    "añadidos": 21,
+    "fueraDelMarcador": [
+     "small",
+     "b",
+     "svg",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "flota",
+   "acciones": 11,
+   "medianaMutaciones": 55,
+   "maxMutaciones": 57,
+   "peorAccion": "acierto",
+   "peorAñadidos": 2,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 81,
+    "añadidos": 14,
+    "fueraDelMarcador": [
+     ".fl-c",
+     ".fl-c.barco",
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "riesgo",
+   "acciones": 12,
+   "medianaMutaciones": 24,
+   "maxMutaciones": 42,
+   "peorAccion": "plantarse",
+   "peorAñadidos": 10,
+   "confeti": 150,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 24,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "dados",
+   "acciones": 12,
+   "medianaMutaciones": 48,
+   "maxMutaciones": 56,
+   "peorAccion": "tirar",
+   "peorAñadidos": 23,
+   "confeti": 450,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 25,
+    "añadidos": 10,
+    "fueraDelMarcador": [
+     ".dd-ds",
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "encuesta",
+   "acciones": 10,
+   "medianaMutaciones": 13,
+   "maxMutaciones": 18,
+   "peorAccion": "cerrar",
+   "peorAñadidos": 6,
+   "confeti": 300,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 16,
+    "añadidos": 6,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "publico",
+   "acciones": 5,
+   "medianaMutaciones": 13,
+   "maxMutaciones": 20,
+   "peorAccion": "siguiente",
+   "peorAñadidos": 5,
+   "confeti": 0,
+   "punto": {
+    "fondo": 1,
+    "mutaciones": 26,
+    "añadidos": 11,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "mimica",
+   "acciones": 9,
+   "medianaMutaciones": 21,
+   "maxMutaciones": 29,
+   "peorAccion": "empezar",
+   "peorAñadidos": 2,
+   "confeti": 300,
+   "punto": {
+    "fondo": 0,
+    "mutaciones": 18,
+    "añadidos": 7,
+    "fueraDelMarcador": [
+     "span",
+     "circle"
+    ]
+   }
+  },
+  {
+   "concurso": "rara",
+   "acciones": 5,
+   "medianaMutaciones": 22,
+   "maxMutaciones": 48,
+   "peorAccion": "responder",
+   "peorAñadidos": 23,
+   "confeti": 0,
+   "punto": {
+    "fondo": 7,
+    "mutaciones": 36,
+    "añadidos": 11,
+    "fueraDelMarcador": [
+     ".rr-f",
+     ".rr-ch",
+     ".dig",
+     ".bw",
+     "circle"
+    ]
+   }
+  }
+ ],
+ "trazas": []
+}

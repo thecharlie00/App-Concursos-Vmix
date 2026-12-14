@@ -40,10 +40,10 @@ function cliente(url) {
   }));
 }
 
-async function arrancar({ env = {}, datos = null, puerto = null, salidaConsola = false } = {}) {
+async function arrancar({ env = {}, datos = null, puerto = null, salidaConsola = false, argsNode = [] } = {}) {
   const P = puerto || await puertoLibre(), DATOS = datos || fs.mkdtempSync(path.join(os.tmpdir(), 'plt-'));
   const t0 = hora();
-  const proc = spawn(process.execPath, [path.join(RAIZ, 'server', 'index.js')], { env: Object.assign({}, process.env, { PUERTO: String(P), PLATOLIVE_DATOS: DATOS, PLATOLIVE_SIN_NAVEGADOR: '1' }, env), stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc = spawn(process.execPath, argsNode.concat([path.join(RAIZ, 'server', 'index.js')]), { env: Object.assign({}, process.env, { PUERTO: String(P), PLATOLIVE_DATOS: DATOS, PLATOLIVE_SIN_NAVEGADOR: '1' }, env), stdio: ['ignore', 'pipe', 'pipe'] });
   let salida = ''; const guarda = d => { salida += d; if (salida.length > 2e5) salida = salida.slice(-1e5); if (salidaConsola) process.stdout.write(d); };
   proc.stdout.on('data', guarda); proc.stderr.on('data', guarda);
   const B = 'http://127.0.0.1:' + P;

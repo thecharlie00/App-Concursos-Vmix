@@ -1,0 +1,43 @@
+{
+ "fecha": "2026-12-14T17:17:12.355Z",
+ "ritmo": 10,
+ "segundos": 10,
+ "hilos": 8,
+ "filas": [
+  {
+   "clientes": 1600,
+   "conectados": 1600,
+   "rechazados": 0,
+   "acciones": 100,
+   "ritmo": "10/s",
+   "p50": 16.3,
+   "p95": 43.7,
+   "p99": 75.6,
+   "max": 112.7,
+   "estadosPerdidos": 0,
+   "cpuServidorPct": 16.1,
+   "rssMB": 100.5,
+   "MBporSegundoSalientes": 18.3
+  },
+  {
+   "clientes": 3200,
+   "conectados": 3200,
+   "rechazados": 0,
+   "acciones": 100,
+   "ritmo": "10/s",
+   "p50": 33.7,
+   "p95": 304.2,
+   "p99": 389.4,
+   "max": 461.5,
+   "estadosPerdidos": 0,
+   "cpuServidorPct": 31.8,
+   "rssMB": 218.12109375,
+   "MBporSegundoSalientes": 36.69
+  }
+ ],
+ "rotura": {
+  "clientes": 1600,
+  "motivo": "p99 75.6 ms > 50 ms"
+ },
+ "como": "acción por WebSocket desde un control → llegada del `estado` a cada cliente de salida (mismo equipo; los clientes compiten por la CPU con el servidor: 2 núcleos)"
+}
