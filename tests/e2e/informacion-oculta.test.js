@@ -59,7 +59,7 @@ test('ninguna solución llega a una pantalla pública ni a un móvil antes de ve
   } finally { await nav.cerrar(); for (const S of [SIN, CON]) { await S.parar(); S.borrar(); } }
 });
 
-test('PL-022 · el contexto público no lleva el contenido de ejemplo del concurso', { todo: 'PL-022 abierto' }, async () => {
+test('PL-022 · el contexto público no lleva el contenido de ejemplo del concurso', async () => {
   const S = await arrancar(); try { await S.sembrar(); const c = await S.cliente({ rol: 'salida', salida: 'principal' }); await S.post('/api/directo/cargar', { episodio: 'ep_rosco' }); const m = await c.esperar(x => x.t === 'completo' && x.ctx && x.ctx.plantilla && x.ctx.plantilla.modulo === 'rosco', 5000, 0); c.cerrar();
     assert.equal((m.ctx.modulo || {}).ejemplo, undefined); } finally { await S.parar(); S.borrar(); }
 });

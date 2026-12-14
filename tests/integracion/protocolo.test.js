@@ -42,9 +42,10 @@ test('HTTP: gzip, ETag/304, caché de medios y errores en JSON', { timeout: 60e3
     console.log(`  caché de medios: ${H.cacheMedios} · misma ETag con y sin gzip: ${H.etagIgualConYSinGzip}`);
   } finally { await S.parar(); S.borrar(); }
 });
-test('PL-059: todas las respuestas de error de la API son JSON con «error» y un código 4xx coherente', { todo: 'PL-059 abierto' }, () => {
+test('PL-059: todas las respuestas de error de la API son JSON con «error» y un código 4xx coherente', () => {
   assert.ok(H.errores, 'sin medir');
-  const malos = H.errores.filter(e => !e.json || /sin «error»/.test(e.error) || e.status < 400 || e.status >= 500);
+  // Las rutas /api/ (las que usan los integradores). /recursos/ las pide el navegador y siguen en texto, a propósito.
+  const malos = H.errores.filter(e => /^\w+ \/api\//.test(e.caso) && (!e.json || /sin «error»/.test(e.error) || e.status < 400 || e.status >= 500));
   assert.deepEqual(malos, [], 'respuestas de error incoherentes');
 });
 
@@ -97,6 +98,11 @@ test('fuente de datos para vMix (JSON del directo): válida, escapada y al día'
     const a = await crudo(S, '/api/directo/estado'); const j = JSON.parse(a.cuerpo); // válido o lanza
     const texto = a.cuerpo.toString();
     H.fuente.nombresEnElJson = /la Rápida/.test(texto) ? 'sí' : 'no (los nombres no van en este JSON)';
+    // 3.17 (PL-060): la fuente plana, en JSON y XML, con los nombres raros bien escapados
+    const dj = await crudo(S, '/api/datos.json');
+    if (dj.status === 200) { const d = JSON.parse(dj.cuerpo); H.fuente.nombresEnElJson = d.jugadores[0].nombre === 'Ana "la Rápida" <b>&</b>' && d.jugadores[1].nombre === 'Bea\nÑandú ☆ 😀' ? 'sí (datos.json)' : 'mal escapados';
+      const dx = (await crudo(S, '/api/datos.xml')).cuerpo.toString(); H.fuente.xmlEscapado = dx.includes('Ana &quot;la Rápida&quot; &lt;b&gt;&amp;&lt;/b&gt;') && !/<b>&<\/b>/.test(dx);
+      const red = await crudo(S, '/api/datos.json', { 'X-Forwarded-For': '192.168.1.50' }); H.fuente.datosDesdeRedSinPin = red.status; }
     const t0 = hora(); await S.post('/api/directo/accion', { m: 'setPuntos', j: 0, v: 777 }); const b = JSON.parse((await crudo(S, '/api/directo/estado')).cuerpo);
     H.fuente.alDia = b.estado.marcador.puntos[0] === 777; H.fuente.ms = +(hora() - t0).toFixed(1); H.fuente.cache = a.h['cache-control'];
     H.fuente.forma = Object.keys(j).join(',') + ' · ' + Object.keys(j.estado || {}).slice(0, 12).join(',');
@@ -104,9 +110,10 @@ test('fuente de datos para vMix (JSON del directo): válida, escapada y al día'
     assert.ok(H.fuente.alDia); assert.match(a.h['cache-control'] || '', /no-store/);
   } finally { await S.parar(); S.borrar(); }
 });
-test('PL-060: hay una fuente de datos plana para vMix (JSON con nombres y puntos por jugador, o XML)', { todo: 'PL-060 abierto' }, () => {
+test('PL-060: hay una fuente de datos plana para vMix (JSON con nombres y puntos por jugador, o XML)', () => {
   assert.ok(H.fuente, 'sin medir');
   assert.ok(Object.entries(H.fuente).some(([k, v]) => /^\/(api\/)?(datos|vmix)/.test(k) && /^200/.test(v)) && /^sí/.test(H.fuente.nombresEnElJson), `no hay fuente de datos: ${JSON.stringify(H.fuente)}`);
+  assert.ok(H.fuente.xmlEscapado, 'el XML escapa < > & y comillas'); assert.equal(H.fuente.datosDesdeRedSinPin, 403, 'por un proxy o túnel (X-Forwarded-For) y sin PIN no se puede leer, igual que los atajos');
 });
 
 test('QR y móviles: clave inválida, clave de otro proyecto y dos móviles con la misma clave', { timeout: 60e3 }, async () => {
@@ -126,12 +133,12 @@ test('QR y móviles: clave inválida, clave de otro proyecto y dos móviles con 
     await S.post('/api/directo/accion', { m: 'pulsador', a: 'armar' }); await espera(200);
     m1.w.send(JSON.stringify({ t: 'pulsar', hora: Date.now() })); m2.w.send(JSON.stringify({ t: 'pulsar', hora: Date.now() })); await espera(400);
     const e = (await S.get('/api/directo/estado')).estado; const ctl = await S.cliente({ rol: 'control' }); const con = await ctl.esperar(m => m.t === 'conexiones', 2000).catch(() => null);
-    H.moviles = { claveInvalida: malo.abierto ? 'ACEPTADA' : 'rechazada: ' + ((malo.msgs[0] || {}).texto || ''), claveDeOtroJugador: otroJ.abierto ? 'ACEPTADA' : 'rechazada', claveDeOtroProyecto: vieja.abierto ? 'ACEPTADA' : 'rechazada', mismaClaveDosMoviles: m1.abierto && m2.abierto ? 'los dos conectados' : 'uno fuera', pulsadoresConectadosJugador0: con ? (con.pulsadores || []).filter(p => p.j === 0).length : null, pulsaciones: JSON.stringify((e.pulsador || {}).orden || (e.pulsador || {})).slice(0, 80) };
+    H.moviles = { claveInvalida: malo.abierto ? 'ACEPTADA' : 'rechazada: ' + ((malo.msgs[0] || {}).texto || ''), claveDeOtroJugador: otroJ.abierto ? 'ACEPTADA' : 'rechazada', claveDeOtroProyecto: vieja.abierto ? 'ACEPTADA' : 'rechazada', mismaClaveDosMoviles: m1.w.readyState === 1 && m2.w.readyState === 1 ? 'los dos conectados' : (m1.w.readyState !== 1 && m1.msgs.some(x => x.t === 'desplazado') ? 'el primero desplazado' : 'uno fuera'), pulsadoresConectadosJugador0: con ? (con.pulsadores || []).filter(p => p.j === 0).length : null, pulsaciones: JSON.stringify((e.pulsador || {}).orden || (e.pulsador || {})).slice(0, 80) };
     console.log('  ' + JSON.stringify(H.moviles));
     assert.match(H.moviles.claveInvalida, /rechazada/); assert.equal(H.moviles.claveDeOtroJugador, 'rechazada'); assert.equal(H.moviles.claveDeOtroProyecto, 'rechazada');
     [malo, otroJ, vieja, m1, m2].forEach(x => x.w.terminate()); ctl.cerrar();
   } finally { await S.parar(); S.borrar(); }
 });
-test('PL-061: un mismo enlace de pulsador abierto en dos móviles se detecta (el segundo desplaza al primero o se avisa)', { todo: 'PL-061 abierto' }, () => {
+test('PL-061: un mismo enlace de pulsador abierto en dos móviles se detecta (el segundo desplaza al primero o se avisa)', () => {
   assert.ok(H.moviles, 'sin medir'); assert.notEqual(H.moviles.mismaClaveDosMoviles, 'los dos conectados', `con la misma clave: ${JSON.stringify(H.moviles)}`);
 });

@@ -72,7 +72,8 @@ const MODULOS = {
     reglas: [
       { k: 'duracion', label: 'Duración del giro (segundos)', tipo: 'numero', def: 7 },
       { k: 'vueltas', label: 'Vueltas mínimas', tipo: 'numero', def: 5 },
-      { k: 'sumarPuntos', label: 'Sumar el valor al jugador con turno', tipo: 'bool', def: false }
+      { k: 'sumarPuntos', label: 'Sumar el valor al jugador con turno', tipo: 'bool', def: false },
+      { k: 'semilla', label: 'Semilla del azar (vacío = azar de verdad; con un número, la partida se puede repetir igual)', tipo: 'numero', def: '' }
     ],
     eventos: { giro: 'Empieza el giro', tic: 'Tic de gajo', parada: 'Ruleta parada', reinicio: 'Ruleta reiniciada' },
     sonidos: { giro: 'synth:whoosh', tic: 'synth:tic', parada: 'synth:impacto', reinicio: 'ninguno' },
@@ -89,13 +90,16 @@ const MODULOS = {
       const n = gajos.length;
       if (a === 'girar' || a === 'girarA') {
         if (s.giro || !n) return { estado: s, eventos: ev };
+        // 3.17 (PL-020): con «semilla», cada tirada sale de mulberry32(semilla, número de tirada): repetible
+        const sem = ctx.reglas.semilla, conSemilla = sem !== '' && sem != null && Number.isFinite(Number(sem));
+        s.tiradas = (s.tiradas || 0) + 1; const rnd = conSemilla ? mulberry32(Number(sem) * 7919 + s.tiradas) : null, azar = () => rnd ? rnd() : Math.random();
         let res = a === 'girarA' ? Number(args.i) : -1;
         if (!(res >= 0 && res < n)) {
           const pesos = gajos.map(g => Math.max(0, Number(g.peso) || 1)), tot = pesos.reduce((x, y) => x + y, 0) || n;
-          let r = Math.random() * tot; res = 0;
+          let r = azar() * tot; res = 0;
           for (let k = 0; k < n; k++) { r -= pesos[k] || (tot / n); if (r <= 0) { res = k; break; } }
         }
-        const seg = 360 / n, quiero = res * seg + seg / 2 + (Math.random() - .5) * seg * .6;
+        const seg = 360 / n, quiero = res * seg + seg / 2 + (azar() - .5) * seg * .6;
         const objetivo = ((-quiero) % 360 + 360) % 360, desde = s.angulo;
         const vueltas = Math.max(1, Number(ctx.reglas.vueltas) || 5);
         const hasta = desde + vueltas * 360 + ((objetivo - (desde % 360)) % 360 + 360) % 360;
@@ -1039,8 +1043,17 @@ function definiciones() {
   }
   return (DEFS_CACHE = out);
 }
+/* 3.17 (PL-021): las reglas de segundos tienen mínimo y máximo (el editor los respeta con <input min max> y aquí se
+   recortan, por si llegan de un proyecto escrito a mano). Una penalización puede ser 0; un tiempo de juego, no. */
+for (const m of Object.values(MODULOS)) for (const d of (m.reglas || [])) {
+  if (d.tipo === 'numero' && /segund/i.test(d.label || '') && d.min == null) { d.min = /rest|penaliz|quita|extra|añad|cuesta|0 = /i.test(d.label) ? 0 : 1; d.max = 86400; }
+}
 function reglasCon(mod, reglas) {
-  const r = {}; (MODULOS[mod].reglas || []).forEach(d => { r[d.k] = reglas && reglas[d.k] !== undefined ? reglas[d.k] : d.def; }); return r;
+  const r = {}; (MODULOS[mod].reglas || []).forEach(d => {
+    let v = reglas && reglas[d.k] !== undefined ? reglas[d.k] : d.def;
+    if (d.min != null && v !== '' && v != null && Number.isFinite(Number(v))) v = Math.min(d.max != null ? d.max : Infinity, Math.max(d.min, Number(v)));
+    r[d.k] = v;
+  }); return r;
 }
 
 module.exports = { MODULOS, EJEMPLOS, definiciones, reglasCon, normLetra, barajar, EVENTOS_COMUNES, SONIDOS_COMUNES };

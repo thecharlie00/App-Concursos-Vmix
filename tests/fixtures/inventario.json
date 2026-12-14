@@ -3,42 +3,42 @@
  "version": "3.16.1",
  "permisos": [
   {
-   "linea": 434,
+   "linea": 455,
    "canal": "WS { t: \"accion\" }",
    "quien": "cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba."
   },
   {
-   "linea": 435,
+   "linea": 458,
    "canal": "WS { t: \"accion\" } desde papel demo",
    "quien": "cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox)"
   },
   {
-   "linea": 982,
+   "linea": 1046,
    "canal": "HTTP POST /api/directo/accion",
    "quien": "autorizado(req)"
   },
   {
-   "linea": 897,
+   "linea": 951,
    "canal": "HTTP GET /atajo/…",
    "quien": "autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix"
   },
   {
-   "linea": 429,
+   "linea": 450,
    "canal": "WS { t: \"pulsar\" }",
    "quien": "papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN"
   },
   {
-   "linea": 430,
+   "linea": 451,
    "canal": "WS { t: \"elegir\" }",
    "quien": "papel pulsador autorizado (elige qué jugador es)"
   },
   {
-   "linea": 431,
+   "linea": 452,
    "canal": "WS { t: \"votar\" }",
    "quien": "papel votante; no pide PIN"
   },
   {
-   "linea": 344,
+   "linea": 374,
    "canal": "interno",
    "quien": "temporizadores del servidor (alAcabarTiempo, transiciones, crono)"
   }
@@ -53,7 +53,7 @@
     "cancelar"
    ],
    "cambia": [],
-   "linea": 135
+   "linea": 149
   },
   {
    "m": "animar",
@@ -61,7 +61,7 @@
    "cambia": [
     "sinAnimar"
    ],
-   "linea": 136
+   "linea": 150
   },
   {
    "m": "presentar",
@@ -69,7 +69,7 @@
    "cambia": [
     "p"
    ],
-   "linea": 143
+   "linea": 161
   },
   {
    "m": "escena",
@@ -77,7 +77,7 @@
    "cambia": [
     "escena"
    ],
-   "linea": 144
+   "linea": 162
   },
   {
    "m": "diseno",
@@ -85,7 +85,7 @@
    "cambia": [
     "diseno"
    ],
-   "linea": 145
+   "linea": 163
   },
   {
    "m": "guias",
@@ -93,7 +93,7 @@
    "cambia": [
     "guias"
    ],
-   "linea": 146
+   "linea": 164
   },
   {
    "m": "ensayo",
@@ -101,13 +101,13 @@
    "cambia": [
     "ensayo"
    ],
-   "linea": 147
+   "linea": 165
   },
   {
    "m": "marcador",
    "sub": [],
    "cambia": [],
-   "linea": 148
+   "linea": 166
   },
   {
    "m": "turno",
@@ -115,7 +115,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 149
+   "linea": 167
   },
   {
    "m": "puntos",
@@ -123,7 +123,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 150
+   "linea": 168
   },
   {
    "m": "setPuntos",
@@ -131,7 +131,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 151
+   "linea": 169
   },
   {
    "m": "crono",
@@ -145,7 +145,7 @@
    "cambia": [
     "crono"
    ],
-   "linea": 152
+   "linea": 170
   },
   {
    "m": "pulsador",
@@ -160,7 +160,7 @@
    "cambia": [
     "pulsador"
    ],
-   "linea": 153
+   "linea": 171
   },
   {
    "m": "apuesta",
@@ -168,7 +168,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 154
+   "linea": 172
   },
   {
    "m": "resolverApuesta",
@@ -176,13 +176,13 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 155
+   "linea": 173
   },
   {
    "m": "comodin",
    "sub": [],
    "cambia": [],
-   "linea": 156
+   "linea": 174
   },
   {
    "m": "votacion",
@@ -196,7 +196,7 @@
    "cambia": [
     "votacion"
    ],
-   "linea": 167
+   "linea": 185
   },
   {
    "m": "chatGana",
@@ -204,13 +204,13 @@
    "cambia": [
     "chat"
    ],
-   "linea": 169
+   "linea": 187
   },
   {
    "m": "chatRanking",
    "sub": [],
    "cambia": [],
-   "linea": 175
+   "linea": 193
   },
   {
    "m": "alerta",
@@ -218,19 +218,19 @@
    "cambia": [
     "chat"
    ],
-   "linea": 181
+   "linea": 199
   },
   {
    "m": "comunidad",
    "sub": [],
    "cambia": [],
-   "linea": 186
+   "linea": 204
   },
   {
    "m": "votosExternos",
    "sub": [],
    "cambia": [],
-   "linea": 191
+   "linea": 209
   },
   {
    "m": "cuadro",
@@ -238,7 +238,7 @@
    "cambia": [
     "torneo"
    ],
-   "linea": 196
+   "linea": 214
   },
   {
    "m": "podio",
@@ -246,19 +246,19 @@
    "cambia": [
     "torneo"
    ],
-   "linea": 196
+   "linea": 214
   },
   {
    "m": "audio",
    "sub": [],
    "cambia": [],
-   "linea": 201
+   "linea": 219
   },
   {
    "m": "sfx",
    "sub": [],
    "cambia": [],
-   "linea": 210
+   "linea": 228
   },
   {
    "m": "clasificacion",
@@ -266,7 +266,7 @@
    "cambia": [
     "clasificacion"
    ],
-   "linea": 212
+   "linea": 230
   },
   {
    "m": "pieza",
@@ -274,19 +274,19 @@
    "cambia": [
     "piezas"
    ],
-   "linea": 218
+   "linea": 236
   },
   {
    "m": "desempate",
    "sub": [],
    "cambia": [],
-   "linea": 219
+   "linea": 237
   },
   {
    "m": "rotulo",
    "sub": [],
    "cambia": [],
-   "linea": 228
+   "linea": 246
   },
   {
    "m": "reiniciar",
@@ -301,7 +301,7 @@
     "pulsador",
     "votacion"
    ],
-   "linea": 235
+   "linea": 253
   },
   {
    "m": "deshacer",
@@ -316,7 +316,13 @@
     "pulsador",
     "votacion"
    ],
-   "linea": 241
+   "linea": 259
+  },
+  {
+   "m": "rehacer",
+   "sub": [],
+   "cambia": [],
+   "linea": 265
   }
  ],
  "concursos": [
@@ -491,7 +497,6 @@
      "enCodigo": true,
      "conDatos": false,
      "cambia": [
-      "elegida",
       "quitadas",
       "usados50"
      ],
@@ -516,8 +521,7 @@
      "cambia": [
       "elegida",
       "fase",
-      "idx",
-      "quitadas"
+      "idx"
      ],
      "alcanzada": true
     },
@@ -562,7 +566,6 @@
       "elegida",
       "fase",
       "idx",
-      "quitadas",
       "usados50"
      ],
      "alcanzada": true
@@ -3004,10 +3007,8 @@
      "enBotones": true,
      "enCodigo": false,
      "conDatos": false,
-     "cambia": [
-      "parado"
-     ],
-     "alcanzada": true
+     "cambia": [],
+     "alcanzada": false
     },
     {
      "id": "escuchar",
@@ -3083,10 +3084,8 @@
      "enBotones": true,
      "enCodigo": false,
      "conDatos": false,
-     "cambia": [
-      "parado"
-     ],
-     "alcanzada": true
+     "cambia": [],
+     "alcanzada": false
     }
    ]
   },
@@ -3106,10 +3105,8 @@
      "enBotones": true,
      "enCodigo": false,
      "conDatos": false,
-     "cambia": [
-      "parado"
-     ],
-     "alcanzada": true
+     "cambia": [],
+     "alcanzada": false
     },
     {
      "id": "escuchar",
@@ -3185,10 +3182,8 @@
      "enBotones": true,
      "enCodigo": false,
      "conDatos": false,
-     "cambia": [
-      "parado"
-     ],
-     "alcanzada": true
+     "cambia": [],
+     "alcanzada": false
     }
    ]
   },
@@ -3208,10 +3203,8 @@
      "enBotones": true,
      "enCodigo": false,
      "conDatos": false,
-     "cambia": [
-      "parado"
-     ],
-     "alcanzada": true
+     "cambia": [],
+     "alcanzada": false
     },
     {
      "id": "escuchar",
@@ -3287,10 +3280,8 @@
      "enBotones": true,
      "enCodigo": false,
      "conDatos": false,
-     "cambia": [
-      "parado"
-     ],
-     "alcanzada": true
+     "cambia": [],
+     "alcanzada": false
     }
    ]
   },
@@ -3323,8 +3314,7 @@
      "enCodigo": true,
      "conDatos": false,
      "cambia": [
-      "abiertas",
-      "fin"
+      "abiertas"
      ],
      "alcanzada": true
     },
@@ -4108,6 +4098,22 @@
      "alcanzada": true
     },
     {
+     "id": "confirmar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "descartar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
      "id": "empezar",
      "enBotones": true,
      "enCodigo": true,
@@ -4133,7 +4139,6 @@
      "enCodigo": true,
      "conDatos": false,
      "cambia": [
-      "dichas",
       "fallos",
       "fase",
       "idx"

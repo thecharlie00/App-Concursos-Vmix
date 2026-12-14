@@ -28,7 +28,7 @@ for (const [i, mod] of Object.keys(MODULOS).entries()) {
 // ---- Parámetros (reglas) en sus límites ----
 // Hallazgo abierto PL-021: los segundos negativos pasan al crono (se prueban aparte, como todo)
 const NEG_ABIERTO = new Set(['escalera.segLlamada', 'mimica.segundos', 'rara.segundos']);
-test('PL-021 · un parámetro de segundos negativo no deja el crono en negativo', { todo: 'PL-021 abierto' }, () => {
+test('PL-021 · un parámetro de segundos negativo no deja el crono en negativo', () => {
   for (const k of NEG_ABIERTO) { const [mod, regla] = k.split('.'); const r = fuzz(mod, { semilla: 5, n: 300, reglas: { [regla]: -1 } }); assert.ok(r.ok, `${k} = -1 → ${falla(r)}`); }
 });
 for (const [i, [mod, M]] of Object.entries(MODULOS).entries()) {
@@ -103,7 +103,7 @@ test('ruleta: el resultado respeta los pesos de cada gajo (chi², 10 000 giros)'
   const x = chi2(obs, [1, 2, 3, 4].map(w => w / 10 * N)); assert.ok(x < CRIT[2], `chi² = ${x.toFixed(2)} (gl 3): ${obs}`);
 });
 
-test('PL-020 · ruleta: con la misma semilla, el mismo resultado (para repetir una partida o probarla)', { todo: 'PL-020 abierto' }, () => {
+test('PL-020 · ruleta: con la misma semilla, el mismo resultado (para repetir una partida o probarla)', () => {
   const M = MODULOS.ruleta, items = [{ texto: 'A' }, { texto: 'B' }, { texto: 'C' }, { texto: 'D' }, { texto: 'E' }, { texto: 'F' }];
   const ctx = { contenido: { items }, reglas: { duracion: 7, vueltas: 5, semilla: 3 }, ahora: 0, jugadores: [{}] };
   const r = () => { const st = M.aplicar(M.init({ items }, ctx.reglas), 'girar', {}, ctx).estado; return JSON.stringify(st.giro); };

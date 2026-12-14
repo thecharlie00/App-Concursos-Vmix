@@ -24,7 +24,7 @@ const RAPIDO = !!process.env.PLATOLIVE_RAPIDO; // en --rapido el explorador lo i
 // Con el crono en marcha, `restante` es solo la foto del momento: manda `finEn`. Para comparar estados se quita.
 const canon = e => { const o = typeof e === 'string' ? JSON.parse(e) : JSON.parse(JSON.stringify(e)); if (o.crono && o.crono.corriendo) delete o.crono.restante; return JSON.stringify(o); };
 // Hallazgos abiertos (la fila se marca `todo` hasta que se arreglen) y diferencias por diseño
-const ABIERTOS = { fase: ['preguntas.revelar', 'preguntas.cincuenta', 'preguntas.mostrarOpciones', 'mapa.revelar', 'categorias.anterior', 'voz.anterior', 'voz.siguiente', 'intro.anterior', 'intro.siguiente', 'sonido.anterior', 'sonido.siguiente'].map(x => [x, 'PL-017']) };
+const ABIERTOS = { fase: [] }; // 3.17: PL-017 arreglado (el motor no ejecuta acciones apagadas)
 const POR_DISENO = { 'ruleta.parar': { deshacer: 'deshacer tras parar la ruleta no vuelve a dejarla girando: limpiarTransitorios termina los giros a medias (motor.js), a propósito' } };
 const abierto = clave => { for (const l of Object.values(ABIERTOS)) for (const [k, id] of l) if (k === clave) return id; return null; };
 const DATOS_AZAR = ['abrir', 'elegir', 'voltear', 'colocar', 'letra', 'marcar', 'destapar', 'revelar', 'iluminar', 'empezar', 'girar'];

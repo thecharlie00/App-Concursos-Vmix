@@ -627,8 +627,13 @@ module.exports = function ({ clone, barajar, mulberry32, normLetra, partesHueco,
     sonidos: { empieza: 'synth:entrada', acierto: 'synth:ding', profunda: 'synth:fanfarria', fallo: 'synth:error', repetida: 'synth:tic', fin: 'synth:whoosh', cambio: 'synth:whoosh' },
     respuestas: respuestasRara, nivelDe, formas: formasR,
     init() { return { idx: 0, fase: 'lista', dichas: [], fallos: [] }; },
-    acciones(st, c) { const n = (c.items || []).length; return [{ id: 'empezar', label: '▶ Empezar', estilo: 'rosa', activo: st.fase === 'lista' }, { id: 'terminar', label: 'Enseñar todas', estilo: 'oro', activo: st.fase !== 'fin' }, ...navBotones(st, n)]; },
-    alAcabarTiempo(st) { if (st.fase !== 'jugando') return null; const s = clone(st); s.fase = 'fin'; return { estado: s, eventos: [{ tipo: 'fin' }] }; },
+    acciones(st, c) {
+      const n = (c.items || []).length, sg = st.sugerida;
+      // 3.17 (PL-018): lo que se escribe solo se SUGIERE; la respuesta la da por buena (o no) el operador
+      const conf = sg ? [{ id: 'confirmar', label: `✓ Vale: «${String(sg.dicho || '').slice(0, 24)}» = ${String(sg.r || '').slice(0, 24)}`, estilo: 'oro', activo: true }, { id: 'descartar', label: '✗ No vale', activo: true }] : [];
+      return [...conf, { id: 'empezar', label: '▶ Empezar', estilo: 'rosa', activo: st.fase === 'lista' }, { id: 'terminar', label: 'Enseñar todas', estilo: 'oro', activo: st.fase !== 'fin' }, ...navBotones(st, n)];
+    },
+    alAcabarTiempo(st) { if (st.fase !== 'jugando') return null; const s = clone(st); s.fase = 'fin'; delete s.sugerida; return { estado: s, eventos: [{ tipo: 'fin' }] }; },
     aplicar(st, a, args, ctx) {
       const s = clone(st), ev = [], items = ctx.contenido.items || [], it = items[s.idx] || {}, L = respuestasRara(it.respuestas), r = ctx.reglas || {};
       const mult = num(r.multiplicador, 1) || 1;
@@ -646,12 +651,15 @@ module.exports = function ({ clone, barajar, mulberry32, normLetra, partesHueco,
         const t = normR(args.texto); if (!t || s.fase === 'fin') return { estado: s, eventos: ev };
         if (s.fase === 'lista') s.fase = 'jugando';
         const i = L.findIndex(x => formasR(x.r).includes(t));
-        if (i >= 0) dar(i, args.quien, args.chat);
+        if (i >= 0 && args.chat) dar(i, args.quien, args.chat);
+        else if (i >= 0) { if (s.dichas.some(d => d.i === i)) ev.push({ tipo: 'repetida', i }); else s.sugerida = { i, r: L[i].r, dicho: String(args.texto).slice(0, 40), quien: String(args.quien || '').slice(0, 40) }; }
         else if (!args.chat) { s.fallos = s.fallos.concat(String(args.texto).slice(0, 40)).slice(-12); ev.push({ tipo: 'fallo', texto: String(args.texto).slice(0, 40) }); if (num(r.penalizacion, 3) > 0) ev.push({ tipo: '_crono', a: 'restar', segundos: num(r.penalizacion, 3) }); }
       }
+      else if (a === 'confirmar' && s.sugerida) { const g = s.sugerida; delete s.sugerida; dar(g.i, g.quien, false); }
+      else if (a === 'descartar' && s.sugerida) { const g = s.sugerida; delete s.sugerida; s.fallos = s.fallos.concat(g.dicho).slice(-12); ev.push({ tipo: 'fallo', texto: g.dicho }); if (num(r.penalizacion, 3) > 0) ev.push({ tipo: '_crono', a: 'restar', segundos: num(r.penalizacion, 3) }); }
       else if (a === 'quitar') { const i = Number(args.i); s.dichas = s.dichas.filter(d => d.i !== i); if (s.fase === 'fin') s.fase = 'jugando'; }
       else if (a === 'terminar' && s.fase !== 'fin') { s.fase = 'fin'; ev.push({ tipo: 'fin' }, { tipo: '_crono', a: 'pausar' }); }
-      else if (NAV.includes(a)) navegar(s, a, args, items.length, ev, x => { x.fase = 'lista'; x.dichas = []; x.fallos = []; });
+      else if (NAV.includes(a)) navegar(s, a, args, items.length, ev, x => { x.fase = 'lista'; x.dichas = []; x.fallos = []; delete x.sugerida; });
       else if (a === 'reiniciar') return { estado: this.init(), eventos: ev };
       return { estado: s, eventos: ev };
     }

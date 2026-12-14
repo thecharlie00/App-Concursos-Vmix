@@ -4,6 +4,8 @@ const fs = require('fs');
 const { MODULOS, reglasCon } = require('./modulos');
 
 const clone = o => JSON.parse(JSON.stringify(o));
+// 3.17 (PL-008, PL-021): segundos de crono válidos (1 s a 24 h). Lo que no es un número positivo da null (se usa el anterior).
+const enRango = (v, min, max) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, n)) : null; };
 const { crearPlanificador } = require('./planificador');
 // Acciones del operador que interrumpen una transición en curso
 const INTERRUMPEN = ['mod', 'escena', 'diseno', 'reiniciar', 'presentar'];
@@ -14,7 +16,7 @@ function guardarTodo() { for (const fn of [...PENDIENTES.values()]) { try { fn()
 process.on('exit', guardarTodo);
 
 class Partida {
-  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva, transiciones, preroll, latencia, reloj }) {
+  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, alAviso, jugadores, puntosIniciales, nueva, transiciones, preroll, latencia, reloj }) {
     // Reloj inyectable (pruebas con reloj simulado: tests/utilidades/reloj.js). En el programa es siempre el real.
     const R = reloj || {}; this.ahora = R.ahora || Date.now; this.fijar = R.fijar || setTimeout; this.quitar = R.quitar || clearTimeout;
     // 3.15: margen antes de empezar una transición (para que todas las pantallas reciban la orden a tiempo) y
@@ -27,9 +29,13 @@ class Partida {
     this.almacen = almacen; this.episodio = episodio; this.plantilla = plantilla;
     // Los jugadores pueden venir del programa (rondas encadenadas) en vez del episodio
     this.jugadores = Array.isArray(jugadores) ? jugadores : (episodio.jugadores || []);
+    this.jugadoresDelEpisodio = !Array.isArray(jugadores); // 3.17 (PL-039): si salen del episodio, se pueden renombrar en directo
     this.puntosIniciales = puntosIniciales || null;
     this.votantes = new Map(); this.tEmitir = null;
     this.alEmitir = alEmitir; this.alEventos = alEventos || (() => {});
+    // 3.17 (PL-009, PL-017, PL-057): avisos para el operador (el servidor los manda al Directo). Nunca lanza.
+    this.alAviso = (texto, nivel) => { try { (alAviso || (() => {}))(String(texto), nivel || 'aviso'); } catch (e) { /* un aviso que falla no puede tumbar el directo */ } };
+    this.rehacerPila = []; // 3.17 (PL-019): lo deshecho, para rehacerlo; cualquier acción nueva la vacía
     this.mod = MODULOS[plantilla.modulo];
     this.reglas = reglasCon(plantilla.modulo, plantilla.reglas);
     this.historial = []; this.timers = [];
@@ -82,7 +88,7 @@ class Partida {
       torneo: { cuadro: false, podio: false }, // cuadro de eliminatorias y podio a pantalla completa
       audio: { musica: '', volMusica: 0.5, general: 1, mudo: false }, // música de fondo y volumen en la salida
       piezas: {}, // piezas propias de la plantilla encendidas o apagadas en directo (id -> visible)
-      crono: { visible: !!(this.plantilla.escena || {}).mostrarCrono, total: Number((ep.crono || {}).segundos) || 60, restante: Number((ep.crono || {}).segundos) || 60, corriendo: false, finEn: 0 },
+      crono: { visible: !!(this.plantilla.escena || {}).mostrarCrono, total: enRango((ep.crono || {}).segundos, 1, 86400) || 60, restante: enRango((ep.crono || {}).segundos, 1, 86400) || 60, corriendo: false, finEn: 0 },
       rotulos: {
         invitado: { visible: true, nombre: (rot.invitado || {}).nombre || '', detalle: (rot.invitado || {}).detalle || '' },
         presentador: { visible: true, nombre: (rot.presentador || {}).nombre || '', detalle: (rot.presentador || {}).detalle || '' }
@@ -108,10 +114,18 @@ class Partida {
     PENDIENTES.set(ruta, () => this.guardarYa());
     if (!this.tGuardar) this.tGuardar = this.fijar(() => this.guardarYa(), 150);
   }
+  /** 3.17 (PL-050): en el acto si la última escritura fue hace ≥ 50 ms; si llegan en ráfaga, se agrupan (≤ 50 ms). */
+  guardarPronto() {
+    const t = this.ahora(); if (this.tUltGuardado == null || t - this.tUltGuardado >= 50) return this.guardarYa();
+    const ruta = this.almacen.rutaPartida(this.episodio.id); PENDIENTES.set(ruta, () => this.guardarYa());
+    if (!this.tGuardar) this.tGuardar = this.fijar(() => this.guardarYa(), 50);
+  }
   guardarYa() {
-    this.quitar(this.tGuardar); this.tGuardar = null;
+    this.quitar(this.tGuardar); this.tGuardar = null; this.tUltGuardado = this.ahora();
     const ruta = this.almacen.rutaPartida(this.episodio.id); if (PENDIENTES.get(ruta)) PENDIENTES.delete(ruta);
-    try { this.almacen.escribirJSON(ruta, { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: this.ahora() }, true); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
+    try { this.almacen.escribirJSON(ruta, { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: this.ahora() }, true); } catch (e) { console.error('No se pudo guardar la partida:', e.message);
+      // 3.17 (PL-057): el operador se entera (una vez por minuto como mucho), con una frase clara
+      const t = Date.now(); if (!this.tAvisoDisco || t - this.tAvisoDisco > 60e3) { this.tAvisoDisco = t; this.alAviso(`No se puede guardar la partida: ${require('./errores').deDisco(e)}. Lo jugado se pierde si se cierra el programa.`, 'error'); } }
   }
   piezaVisible(id) { const S = this.estado; if (S.piezas && id in S.piezas) return !!S.piezas[id]; const pz = ((this.plantilla.escena || {}).piezas || []).find(x => x.id === id); return !pz || pz.visible !== false; }
   acciones() { return this.mod.acciones(this.estado.mod, this.episodio.contenido || {}, this.reglas); }
@@ -120,7 +134,7 @@ class Partida {
   ejecutar(acc, opciones) {
     const copia = clone(this.estado);
     try { return this._ejecutar(acc, opciones); }
-    catch (e) { this.estado = copia; console.error('Acción descartada por error:', JSON.stringify(acc), e && e.stack || e); return null; }
+    catch (e) { this.estado = copia; console.error('Acción descartada por error:', JSON.stringify(acc), e && e.stack || e); this.alAviso(`No se ha podido hacer «${(acc && (acc.a || acc.m)) || '?'}»: ${(e && e.message) || e}. El directo sigue como estaba.`, 'error'); return null; }
   }
   _ejecutar(acc, { interna = false } = {}) {
     if (!acc || typeof acc !== 'object') return;
@@ -135,6 +149,10 @@ class Partida {
       case 'transicion': this.transicion(acc, eventos); break;
       case 'animar': S.sinAnimar = !acc.v; break;
       case 'mod': {
+        // 3.17 (PL-017): una acción que el concurso ofrece pero tiene apagada ahora (p. ej. «Revelar» con la pregunta
+        // oculta) no se ejecuta aunque llegue por un atajo, el MIDI o el Stream Deck. Las internas (temporizadores) sí.
+        if (!interna) { let ofr = null; try { ofr = (this.acciones() || []).find(x => x && x.id === acc.a); } catch (e) { /* sin lista de acciones: se deja pasar */ }
+          if (ofr && (ofr.activo === false || ofr.off)) { const txt = `«${String(ofr.label || acc.a).replace(/[▲▼◀▶✓✗⟲↺]/g, '').trim()}» no está disponible ahora`; this.alAviso(txt); return { rechazada: txt }; } }
         const r = this.mod.aplicar(S.mod, acc.a, acc.args || {}, this.ctx());
         S.mod = r.estado; eventos = r.eventos || [];
         if (r.programar) this.programar(r.programar.en, () => this.ejecutar({ m: 'mod', a: r.programar.accion }, { interna: true }), 'mod');
@@ -146,12 +164,12 @@ class Partida {
       case 'guias': S.guias = !!acc.v; break;
       case 'ensayo': S.ensayo = !!acc.v; break;
       case 'marcador': S.marcador.visible = !!acc.v; break;
-      case 'turno': S.marcador.turno = Number(acc.j); break;
+      case 'turno': { const j = Number(acc.j); if (Number.isInteger(j) && j >= -1 && j < S.marcador.puntos.length) S.marcador.turno = j; break; } // 3.17 (PL-008)
       case 'puntos': this.sumar(Number(acc.j), Number(acc.delta) || 0, eventos); break;
-      case 'setPuntos': { const j = Number(acc.j); if (j >= 0 && j < S.marcador.puntos.length) { const d = (Number(acc.v) || 0) - S.marcador.puntos[j]; this.sumar(j, d, eventos); } break; }
+      case 'setPuntos': { const j = Number(acc.j), v = Number(acc.v); if (j >= 0 && j < S.marcador.puntos.length && Number.isFinite(v)) { const d = v - S.marcador.puntos[j]; this.sumar(j, d, eventos); } break; }
       case 'crono': this.crono(acc, eventos); break;
       case 'pulsador': this.pulsador(acc, eventos); break;
-      case 'apuesta': { const j = Number(acc.j), m = S.marcador; if (!(j >= 0 && j < m.puntos.length)) break; const v = acc.v === null || acc.v === '' || acc.v === undefined ? null : Math.max(0, Number(acc.v) || 0); m.apuestas[j] = v; eventos.push({ tipo: 'apuesta', j, v }); break; }
+      case 'apuesta': { const j = Number(acc.j), m = S.marcador; if (!(j >= 0 && j < m.puntos.length)) break; const v = acc.v === null || acc.v === '' || acc.v === undefined ? null : Math.max(0, Number.isFinite(Number(acc.v)) ? Math.min(Number(acc.v), 1e9) : 0); m.apuestas[j] = v; eventos.push({ tipo: 'apuesta', j, v }); break; }
       case 'resolverApuesta': { const j = Number(acc.j), m = S.marcador, v = m.apuestas[j]; if (v === null || v === undefined) break; this.sumar(j, acc.ok ? v : -v, eventos); m.apuestas[j] = null; eventos.push({ tipo: acc.ok ? 'apuestaGanada' : 'apuestaPerdida', j, v }); break; }
       case 'comodin': {
         const j = Number(acc.j), m = S.marcador, nombre = String(acc.nombre || ''); if (!(j >= 0 && j < m.puntos.length) || !nombre) break;
@@ -240,15 +258,24 @@ class Partida {
       }
       case 'deshacer': {
         const prev = this.historial.pop(); if (!prev) return;
-        this.cancelarTimers(); this.estado = prev; this.limpiarTransitorios(); this.guardar();
+        this.rehacerPila.push(clone(this.estado)); if (this.rehacerPila.length > 200) this.rehacerPila.shift();
+        this.cancelarTimers(); this.estado = prev; this.limpiarTransitorios(); this.guardarYa();
         this.alEmitir(this.estado, [{ tipo: '_deshacer' }]); return;
+      }
+      case 'rehacer': { // 3.17 (PL-019): vuelve exactamente al estado deshecho (también lo que fue al azar)
+        const sig = this.rehacerPila.pop(); if (!sig) return;
+        this.historial.push(clone(this.estado)); if (this.historial.length > 200) this.historial.shift();
+        this.cancelarTimers(); this.estado = sig; this.limpiarTransitorios(); this.guardarYa();
+        this.alEmitir(this.estado, [{ tipo: '_rehacer' }]); return;
       }
       default: return;
     }
     // Eventos internos de puntos (desde los módulos)
     eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacion') { const ev2 = []; this.votacion(e, ev2); if (e.a === 'abrir') this.estado.votacion.visible = !!e.visible; return ev2; } /* el propio concurso enseña los resultados */ if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - this.ahora() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
-    if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); }
-    this.guardar();
+    if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); this.rehacerPila = []; }
+    // 3.17 (PL-050): lo que hace el operador se guarda en el acto (un kill -9 justo después ya no lo pierde); lo que
+    // llega en ráfaga (pulsaciones) y lo interno (temporizadores) sigue agrupado cada 150 ms
+    if (!interna && acc.m !== 'pulsador') this.guardarPronto(); else this.guardar();
     this.alEmitir(this.estado, eventos);
     if (eventos.length) this.alEventos(eventos);
   }
@@ -318,14 +345,17 @@ class Partida {
   idTransicion(cual) { const e = this.plantilla.escena || {}; return e[cual === 'salida' ? 'transicionSalida' : 'transicionEntrada'] || this.mod[cual === 'salida' ? 'transicionSalida' : 'transicionEntrada'] || ''; }
   lanzarEntrada() { const id = this.idTransicion('entrada'); if (id && this.defTransicion(id)) this.ejecutar({ m: 'transicion', a: 'lanzar', id, origen: 'entrada' }, { interna: true }); }
   sumar(j, d, eventos) {
-    const m = this.estado.marcador; if (!(j >= 0 && j < m.puntos.length) || !d) return;
-    m.puntos[j] = Math.round((m.puntos[j] + d) * 100) / 100; eventos.push({ tipo: 'puntos', j, delta: d });
+    // 3.17 (PL-008): ni NaN ni infinitos en el marcador (en JSON saldrían como null)
+    const m = this.estado.marcador; d = Number(d); if (!(Number.isInteger(j) && j >= 0 && j < m.puntos.length) || !d || !Number.isFinite(d)) return;
+    const v = Math.round(((Number(m.puntos[j]) || 0) + d) * 100) / 100; if (!Number.isFinite(v) || Math.abs(v) > 1e12) return;
+    m.puntos[j] = v; eventos.push({ tipo: 'puntos', j, delta: d });
   }
   crono(acc, eventos) {
     const c = this.estado.crono, ahora = this.ahora();
     if (acc.a === 'iniciar' && !c.corriendo && c.restante > 0) { c.corriendo = true; c.finEn = ahora + c.restante * 1000; this.programarCrono(); }
     else if (acc.a === 'pausar' && c.corriendo) { c.restante = Math.max(0, (c.finEn - ahora) / 1000); c.corriendo = false; this.cancelarTimers('crono'); }
-    else if (acc.a === 'reiniciar') { this.cancelarTimers('crono'); const s = Number(acc.segundos) || c.total; c.total = s; c.restante = s; c.corriendo = false; c.finEn = 0; }
+    else if (acc.a === 'reiniciar') { this.cancelarTimers('crono'); const s = enRango(acc.segundos, 1, 86400) || enRango(c.total, 1, 86400) || 60; // 3.17 (PL-021): nunca negativo ni absurdo
+      c.total = s; c.restante = s; c.corriendo = false; c.finEn = 0; }
     else if (acc.a === 'visible') c.visible = !!acc.v;
     else if (acc.a === 'restar') { // quitar segundos (penalización)
       const seg = Math.max(0, Number(acc.segundos) || 0); if (!seg) return;
@@ -341,7 +371,7 @@ class Partida {
       const cc = this.estado.crono; if (!cc.corriendo || cc.finEn !== fin) return;
       cc.corriendo = false; cc.restante = 0; const evs = [{ tipo: 'tiempoFin' }];
       // Concursos que se cierran solos al acabar el tiempo (por ejemplo, «Cuanto más rara, mejor»)
-      if (this.mod && this.mod.alAcabarTiempo) { try { const r = this.mod.alAcabarTiempo(this.estado.mod, this.ctx()); if (r) { this.estado.mod = r.estado; evs.push(...(r.eventos || []).filter(e => e.tipo[0] !== '_')); } } catch (e) { } }
+      if (this.mod && this.mod.alAcabarTiempo) { try { const r = this.mod.alAcabarTiempo(this.estado.mod, this.ctx()); if (r) { this.estado.mod = r.estado; evs.push(...(r.eventos || []).filter(e => e.tipo[0] !== '_')); } } catch (e) { this.alAviso('El concurso no ha podido cerrarse al acabar el tiempo: ' + ((e && e.message) || e), 'error'); } }
       this.guardar(); this.alEmitir(this.estado, evs); this.alEventos(evs);
     }, 'crono');
   }

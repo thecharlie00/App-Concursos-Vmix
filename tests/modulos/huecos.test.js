@@ -42,4 +42,8 @@ caso('escalera', 'plantarse tras acertar', (P, h) => { h('mostrar'); const q = E
 caso('escalera', 'deshacer el final', (P, h) => { h('mostrar'); const q = EJEMPLOS.escalera.items[P.estado.mod.nivel]; h('elegir', { k: q.correcta === 'a' ? 'b' : 'a' }); h('revelar'); }, { a: 'deshacerFin' }, (a, b) => assert.ok(!b.fin));
 caso('escalera', 'devolver un comodín', (P, h) => { h('mostrar'); h('c50'); }, { a: 'devolverComodin', args: { k: 'c50' } }, (a, b) => assert.ok(!b.usados.includes('c50')));
 caso('ordena', 'comprobar con todas colocadas', (P, h) => { for (const i of P.estado.mod.baraja[0]) h('colocar', { i }); }, { a: 'comprobar' }, (a, b) => assert.notEqual(b.fase, 'ordenando'));
-caso('rara', 'el operador escribe una respuesta de la lista', (P, h) => { h('empezar'); }, { a: 'texto', args: { texto: String(EJEMPLOS.rara.items[0].respuestas || '').split(/\r?\n|;/)[0].replace(/[\s:=\-–]+\d+\s*$/, '') } });
+// 3.17 (PL-018): lo escrito se sugiere y no puntúa hasta que el operador lo confirma
+const primeraRara = () => String(EJEMPLOS.rara.items[0].respuestas || '').split(/\r?\n|;/)[0].replace(/[\s:=\-–]+\d+\s*$/, '');
+caso('rara', 'el operador escribe una respuesta de la lista: queda como sugerencia, sin puntos', (P, h) => { h('empezar'); }, { a: 'texto', args: { texto: primeraRara() } }, (a, b) => { assert.ok(b.sugerida, 'hay sugerencia'); assert.equal(b.dichas.length, a.dichas.length, 'no se da por buena sola'); });
+caso('rara', 'el operador confirma la sugerencia', (P, h) => { h('empezar'); h('texto', { texto: primeraRara() }); }, { a: 'confirmar' }, (a, b) => { assert.ok(!b.sugerida); assert.equal(b.dichas.length, a.dichas.length + 1); });
+caso('rara', 'el operador descarta la sugerencia', (P, h) => { h('empezar'); h('texto', { texto: primeraRara() }); }, { a: 'descartar' }, (a, b) => { assert.ok(!b.sugerida); assert.equal(b.dichas.length, a.dichas.length); assert.equal(b.fallos.length, a.fallos.length + 1); });

@@ -34,7 +34,7 @@ test('kill -9 a mitad de una ronda: al volver, el estado exacto', { timeout: 120
   }
   assert.ok(H.ronda['tras 1 s'], 'con un segundo de margen, el estado vuelve entero');
 });
-test('PL-050: kill -9 justo después de una acción no la pierde', { todo: 'PL-050 abierto' }, () => {
+test('PL-050: kill -9 justo después de una acción no la pierde', () => {
   assert.ok(H.ronda && H.ronda.inmediato, 'la partida se guarda con retraso: la última acción se pierde');
 });
 
@@ -67,16 +67,16 @@ test('proyecto.json corrupto, vacío o de una versión futura: qué pasa al arra
     const lista = await S2.get('/api/proyectos'), actual = await S2.get('/api/proyecto');
     const copias = fs.existsSync(path.join(S.datos, id, 'copias')) ? fs.readdirSync(path.join(S.datos, id, 'copias')).length : 0;
     const consola = S2.salida();
-    const r = { abre: actual.id === id ? 'el mismo' : `otro («${actual.nombre}»)`, enLaLista: lista.proyectos.some(x => x.id === id), copiasDisponibles: copias, avisoEnConsola: /aviso|corrupt|no se puede|no válido/i.test(consola), mensajeAlOperador: false };
+    const r = { abre: actual.id === id ? 'el mismo' : `otro («${actual.nombre}»)`, enLaLista: lista.proyectos.some(x => x.id === id), copiasDisponibles: copias, avisoEnConsola: /aviso|corrupt|no se puede|no válido/i.test(consola), mensajeAlOperador: (i => i.avisoArranque || i.soloLectura || false)(await S2.get('/api/info')) };
     if (cual === 'futuro') { await S2.post('/api/proyecto', Object.assign(await S2.get('/api/proyecto'), {}), 'PUT'); const g = JSON.parse(fs.readFileSync(ruta, 'utf8')); r.trasGuardar = { version: g.version, conservaCampoFuturo: !!g.formatoFuturo, transicionFutura: (g.transiciones || []).find(t => t.id === 'tr_f') ? 'normalizada a schema ' + g.transiciones.find(t => t.id === 'tr_f').schema : 'borrada' }; }
     H.corrupto[cual] = r; console.log(`  ${cual}: ${JSON.stringify(r)}`);
     await S2.parar(); S.borrar();
   }
 });
-test('PL-051: con proyecto.json corrupto o vacío se avisa y se ofrece la copia de seguridad (no se abre otro proyecto en silencio)', { todo: 'PL-051 abierto' }, () => {
+test('PL-051: con proyecto.json corrupto o vacío se avisa y se ofrece la copia de seguridad (no se abre otro proyecto en silencio)', () => {
   for (const c of ['corrupto', 'vacío']) { const r = H.corrupto && H.corrupto[c]; assert.ok(r, 'sin medir'); assert.ok(r.abre === 'el mismo' || r.mensajeAlOperador, `${c}: abre ${r.abre}, sin mensaje, el proyecto desaparece de la lista (${r.enLaLista}) aunque tiene ${r.copiasDisponibles} copias`); }
 });
-test('PL-052: un proyecto de una versión futura no se abre (o se abre en solo lectura) y se avisa', { todo: 'PL-052 abierto' }, () => {
+test('PL-052: un proyecto de una versión futura no se abre (o se abre en solo lectura) y se avisa', () => {
   const r = H.corrupto && H.corrupto.futuro; assert.ok(r, 'sin medir');
   assert.ok(r.mensajeAlOperador || r.abre !== 'el mismo', `se abre como si nada y al guardar: ${JSON.stringify(r.trasGuardar)}`);
 });
@@ -146,6 +146,6 @@ test('dos operadores con acciones contradictorias en el mismo milisegundo: estad
   A.cerrar(); B.cerrar(); await S.parar(); S.borrar();
   assert.equal(res.coherentes, res.total, 'el resultado es siempre el de aplicar una y luego la otra');
 });
-test('PL-053: cuando dos operadores chocan, al que llega segundo se le avisa', { todo: 'PL-053 abierto' }, () => {
+test('PL-053: cuando dos operadores chocan, al que llega segundo se le avisa', () => {
   assert.ok(H.contradictorias && H.contradictorias.avisos > 0, 'las dos se aplican en orden de llegada y nadie se entera');
 });

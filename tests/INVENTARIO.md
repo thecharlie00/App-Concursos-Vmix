@@ -6,14 +6,14 @@ Generado por `node tests/utilidades/inventario.js`; no se edita a mano. Es la ma
 
 | Canal | Quién | Dónde |
 |---|---|---|
-| WS { t: "accion" } | cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba. | server/index.js:434 |
-| WS { t: "accion" } desde papel demo | cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox) | server/index.js:435 |
-| HTTP POST /api/directo/accion | autorizado(req) | server/index.js:982 |
-| HTTP GET /atajo/… | autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix | server/index.js:897 |
-| WS { t: "pulsar" } | papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN | server/index.js:429 |
-| WS { t: "elegir" } | papel pulsador autorizado (elige qué jugador es) | server/index.js:430 |
-| WS { t: "votar" } | papel votante; no pide PIN | server/index.js:431 |
-| interno | temporizadores del servidor (alAcabarTiempo, transiciones, crono) | server/motor.js:344 |
+| WS { t: "accion" } | cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba. | server/index.js:455 |
+| WS { t: "accion" } desde papel demo | cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox) | server/index.js:458 |
+| HTTP POST /api/directo/accion | autorizado(req) | server/index.js:1046 |
+| HTTP GET /atajo/… | autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix | server/index.js:951 |
+| WS { t: "pulsar" } | papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN | server/index.js:450 |
+| WS { t: "elegir" } | papel pulsador autorizado (elige qué jugador es) | server/index.js:451 |
+| WS { t: "votar" } | papel votante; no pide PIN | server/index.js:452 |
+| interno | temporizadores del servidor (alAcabarTiempo, transiciones, crono) | server/motor.js:374 |
 
 Todas las acciones de la tabla siguiente entran por los cuatro primeros canales: el servidor **no distingue papeles** para `accion`; solo mira si la conexión está autorizada.
 
@@ -23,38 +23,39 @@ Vista: salida (todas las pantallas públicas) y control; las marcadas con * lleg
 
 | m | sub-acciones | cambia en el estado | motor.js |
 |---|---|---|---|
-| `transicion` | lanzar, mezclador, fin, cancelar | — (con estos argumentos, nada) | 135 |
-| `animar` | — | sinAnimar | 136 |
-| `presentar` | — | p | 143 |
-| `escena` | — | escena | 144 |
-| `diseno` | — | diseno | 145 |
-| `guias` | — | guias | 146 |
-| `ensayo` | — | ensayo | 147 |
-| `marcador` * | — | — (con estos argumentos, nada) | 148 |
-| `turno` * | — | marcador | 149 |
-| `puntos` * | — | marcador | 150 |
-| `setPuntos` * | — | marcador | 151 |
-| `crono` | iniciar, pausar, reiniciar, visible, restar | crono | 152 |
-| `pulsador` * | armar, desarmar, reiniciar, rearmarSin, decidir, pulsar | pulsador | 153 |
-| `apuesta` | — | marcador | 154 |
-| `resolverApuesta` | — | marcador | 155 |
-| `comodin` | — | — (con estos argumentos, nada) | 156 |
-| `votacion` * | abrir, desdePregunta, cerrar, mostrar, borrar | votacion | 167 |
-| `chatGana` | — | chat | 169 |
-| `chatRanking` | — | — (con estos argumentos, nada) | 175 |
-| `alerta` | — | chat | 181 |
-| `comunidad` | — | — (con estos argumentos, nada) | 186 |
-| `votosExternos` | — | — (con estos argumentos, nada) | 191 |
-| `cuadro` | — | torneo | 196 |
-| `podio` | — | torneo | 196 |
-| `audio` | — | — (con estos argumentos, nada) | 201 |
-| `sfx` | — | — (con estos argumentos, nada) | 210 |
-| `clasificacion` | — | clasificacion | 212 |
-| `pieza` | — | piezas | 218 |
-| `desempate` * | — | — (con estos argumentos, nada) | 219 |
-| `rotulo` | — | — (con estos argumentos, nada) | 228 |
-| `reiniciar` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 235 |
-| `deshacer` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 241 |
+| `transicion` | lanzar, mezclador, fin, cancelar | — (con estos argumentos, nada) | 149 |
+| `animar` | — | sinAnimar | 150 |
+| `presentar` | — | p | 161 |
+| `escena` | — | escena | 162 |
+| `diseno` | — | diseno | 163 |
+| `guias` | — | guias | 164 |
+| `ensayo` | — | ensayo | 165 |
+| `marcador` * | — | — (con estos argumentos, nada) | 166 |
+| `turno` * | — | marcador | 167 |
+| `puntos` * | — | marcador | 168 |
+| `setPuntos` * | — | marcador | 169 |
+| `crono` | iniciar, pausar, reiniciar, visible, restar | crono | 170 |
+| `pulsador` * | armar, desarmar, reiniciar, rearmarSin, decidir, pulsar | pulsador | 171 |
+| `apuesta` | — | marcador | 172 |
+| `resolverApuesta` | — | marcador | 173 |
+| `comodin` | — | — (con estos argumentos, nada) | 174 |
+| `votacion` * | abrir, desdePregunta, cerrar, mostrar, borrar | votacion | 185 |
+| `chatGana` | — | chat | 187 |
+| `chatRanking` | — | — (con estos argumentos, nada) | 193 |
+| `alerta` | — | chat | 199 |
+| `comunidad` | — | — (con estos argumentos, nada) | 204 |
+| `votosExternos` | — | — (con estos argumentos, nada) | 209 |
+| `cuadro` | — | torneo | 214 |
+| `podio` | — | torneo | 214 |
+| `audio` | — | — (con estos argumentos, nada) | 219 |
+| `sfx` | — | — (con estos argumentos, nada) | 228 |
+| `clasificacion` | — | clasificacion | 230 |
+| `pieza` | — | piezas | 236 |
+| `desempate` * | — | — (con estos argumentos, nada) | 237 |
+| `rotulo` | — | — (con estos argumentos, nada) | 246 |
+| `reiniciar` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 253 |
+| `deshacer` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 259 |
+| `rehacer` | — | — (con estos argumentos, nada) | 265 |
 
 ## Acciones de cada concurso (`{ m: "mod", a }`)
 
@@ -92,13 +93,13 @@ Contrato: init, acciones, aplicar · ejemplo con 2 filas · dibujo en la salida:
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
 | `anterior` | ✓ | ✓ |  | elegida, fase, idx, quitadas |
-| `cincuenta` | ✓ | ✓ |  | elegida, quitadas, usados50 |
+| `cincuenta` | ✓ | ✓ |  | quitadas, usados50 |
 | `elegir` |  | ✓ |  | elegida, fase |
-| `ir` |  | ✓ |  | elegida, fase, idx, quitadas |
+| `ir` |  | ✓ |  | elegida, fase, idx |
 | `mostrarOpciones` | ✓ | ✓ |  | fase |
 | `mostrarPregunta` | ✓ | ✓ |  | fase |
 | `ocultar` | ✓ | ✓ |  | elegida, fase, quitadas |
-| `reiniciar` |  | ✓ |  | elegida, fase, idx, quitadas, usados50 |
+| `reiniciar` |  | ✓ |  | elegida, fase, idx, usados50 |
 | `revelar` | ✓ | ✓ |  | fase |
 | `siguiente` | ✓ | ✓ |  | elegida, fase, idx, quitadas |
 
@@ -481,14 +482,14 @@ Contrato: init, acciones, aplicar · ejemplo con 1 filas · dibujo en la salida:
 
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
-| `anterior` | ✓ |  |  | parado |
+| `anterior` | ✓ |  |  | — (no alcanzada) |
 | `escuchar` | ✓ | ✓ |  | parado, reproduccion |
 | `fallo` | ✓ | ✓ |  | parado |
 | `mas` | ✓ | ✓ |  | parado, paso, reproduccion |
 | `parar` | ✓ | ✓ |  | parado, reproduccion |
 | `reiniciar` |  | ✓ |  | parado, paso, reproduccion, resuelto |
 | `resolver` | ✓ | ✓ |  | parado, reproduccion, resuelto |
-| `siguiente` | ✓ |  |  | parado |
+| `siguiente` | ✓ |  |  | — (no alcanzada) |
 
 ### Intro musical (`intro`)
 
@@ -496,14 +497,14 @@ Contrato: init, acciones, aplicar · ejemplo con 1 filas · dibujo en la salida:
 
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
-| `anterior` | ✓ |  |  | parado |
+| `anterior` | ✓ |  |  | — (no alcanzada) |
 | `escuchar` | ✓ | ✓ |  | parado, reproduccion |
 | `fallo` | ✓ | ✓ |  | parado |
 | `mas` | ✓ | ✓ |  | parado, paso, reproduccion |
 | `parar` | ✓ | ✓ |  | parado, reproduccion |
 | `reiniciar` |  | ✓ |  | parado, paso, reproduccion, resuelto |
 | `resolver` | ✓ | ✓ |  | parado, reproduccion, resuelto |
-| `siguiente` | ✓ |  |  | parado |
+| `siguiente` | ✓ |  |  | — (no alcanzada) |
 
 ### Sonido misterioso (`sonido`)
 
@@ -511,14 +512,14 @@ Contrato: init, acciones, aplicar · ejemplo con 1 filas · dibujo en la salida:
 
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
-| `anterior` | ✓ |  |  | parado |
+| `anterior` | ✓ |  |  | — (no alcanzada) |
 | `escuchar` | ✓ | ✓ |  | parado, reproduccion |
 | `fallo` | ✓ | ✓ |  | parado |
 | `mas` | ✓ | ✓ |  | parado, paso, reproduccion |
 | `parar` | ✓ | ✓ |  | parado, reproduccion |
 | `reiniciar` |  | ✓ |  | parado, paso, reproduccion, resuelto |
 | `resolver` | ✓ | ✓ |  | parado, reproduccion, resuelto |
-| `siguiente` | ✓ |  |  | parado |
+| `siguiente` | ✓ |  |  | — (no alcanzada) |
 
 ### Cajas (¿trato o no?) (`cajas`)
 
@@ -527,7 +528,7 @@ Contrato: init, acciones, aplicar · ejemplo con 16 filas · dibujo en la salida
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
 | `abrir` |  | ✓ |  | abiertas, oferta, ofertas |
-| `abrirPropia` | ✓ | ✓ |  | abiertas, fin |
+| `abrirPropia` | ✓ | ✓ |  | abiertas |
 | `cambiar` |  | ✓ |  | — (no alcanzada) |
 | `elegir` |  | ✓ |  | propia |
 | `llamar` | ✓ | ✓ |  | oferta, ofertas |
@@ -649,9 +650,11 @@ Contrato: init, acciones, aplicar, alAcabarTiempo · ejemplo con 2 filas · dibu
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
 | `anterior` | ✓ |  |  | dichas, fallos, fase, idx |
+| `confirmar` |  | ✓ |  | — (no alcanzada) |
+| `descartar` |  | ✓ |  | — (no alcanzada) |
 | `empezar` | ✓ | ✓ |  | fase |
 | `quitar` |  | ✓ |  | fase |
-| `reiniciar` |  | ✓ |  | dichas, fallos, fase, idx |
+| `reiniciar` |  | ✓ |  | fallos, fase, idx |
 | `responder` |  | ✓ |  | dichas, fase |
 | `siguiente` | ✓ |  |  | dichas, fallos, fase, idx |
 | `terminar` | ✓ | ✓ |  | fase |

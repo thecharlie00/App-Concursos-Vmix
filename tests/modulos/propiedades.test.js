@@ -26,7 +26,7 @@ for (const mod of Object.keys(MODULOS)) {
   });
 }
 
-test('PL-008 · también con las entradas que hoy rompen el motor (turno, puntos y crono sin validar)', { todo: 'PL-008 abierto' }, () => {
+test('PL-008 · también con las entradas que hoy rompen el motor (turno, puntos y crono sin validar)', () => {
   for (const mod of ['preguntas', 'rosco', 'tablero']) { const r = fuzz(mod, { semilla: 1, n: Math.min(2000, N), conocidos: true }); assert.ok(r.ok, r.ok ? '' : `${mod}: ${r.fallo.invariante}: ${r.fallo.detalle} · mínimo: ${JSON.stringify(r.fallo.minimo)}`); }
 });
 
@@ -40,11 +40,13 @@ test('casos mínimos guardados de fallos anteriores (regresiones)', () => {
 });
 
 test('el propio fuzzing detecta un invariante roto y lo reduce a un caso mínimo', () => {
-  // Con las entradas conocidas activadas, el turno 0,5 o los puntos no finitos rompen un invariante enseguida (PL-008):
-  // sirve para comprobar que el detector y el shrinking funcionan.
-  const r = fuzz('preguntas', { semilla: 1, n: Math.max(1000, Math.min(3000, N)), conocidos: true });
-  assert.equal(r.ok, false, 'debería encontrar el fallo conocido PL-008');
+  // PL-008 ya está arreglado: para comprobar que el detector y el shrinking funcionan se mete a propósito un fallo en el
+  // motor (el turno sin validar, como antes de la 3.17) solo durante esta prueba.
+  const { Partida } = require('../../server/motor'), orig = Partida.prototype._ejecutar;
+  Partida.prototype._ejecutar = function (acc, o) { if (acc && acc.m === 'turno') { this.estado.marcador.turno = Number(acc.j); this.alEmitir(this.estado, []); return; } return orig.call(this, acc, o); };
+  let r; try { r = fuzz('preguntas', { semilla: 1, n: Math.max(1000, Math.min(3000, N)), conocidos: true }); } finally { Partida.prototype._ejecutar = orig; }
+  assert.equal(r.ok, false, 'debería encontrar el fallo metido a propósito');
   assert.ok(['turno', 'numeros', 'esquema'].includes(r.fallo.invariante), r.fallo.invariante);
   assert.ok(r.fallo.minimo.length <= 3, 'el caso mínimo debería ser de 1 a 3 pasos, es de ' + r.fallo.minimo.length);
-  assert.ok(reproducir('preguntas', r.fallo.minimo), 'el caso mínimo reproduce el fallo');
+  { Partida.prototype._ejecutar = function (acc, o) { if (acc && acc.m === 'turno') { this.estado.marcador.turno = Number(acc.j); this.alEmitir(this.estado, []); return; } return orig.call(this, acc, o); }; try { assert.ok(reproducir('preguntas', r.fallo.minimo), 'el caso mínimo reproduce el fallo'); } finally { Partida.prototype._ejecutar = orig; } }
 });

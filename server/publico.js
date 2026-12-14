@@ -67,7 +67,9 @@ const P = {
   },
   rara(items, m) {
     const dichas = new Set((m.dichas || []).map(d => d.i));
-    return { items: cada(items, (i, it) => i === m.idx && m.fase === 'fin' ? it : Object.assign(it, { respuestas: listaOculta(it.respuestas, i === m.idx ? dichas : new Set()) })) };
+    // 3.17 (PL-018): la sugerencia pendiente (dice qué respuesta es válida) no sale hasta que el operador la confirma
+    if (m.sugerida) delete m.sugerida;
+    return { mod: m, items: cada(items, (i, it) => i === m.idx && m.fase === 'fin' ? it : Object.assign(it, { respuestas: listaOculta(it.respuestas, i === m.idx ? dichas : new Set()) })) };
   },
   tablero(items, m) {
     const usadas = new Set(m.usadas || []);

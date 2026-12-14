@@ -27,7 +27,7 @@ test('dos editores a la vez: lo que pasa con la segunda escritura', { timeout: 6
   } finally { await S.parar(); S.borrar(); }
 });
 
-test('PL-010: la segunda escritura sobre una versión vieja se rechaza y no se pierde el trabajo de nadie', { todo: 'PL-010 abierto' }, () => {
+test('PL-010: la segunda escritura sobre una versión vieja se rechaza y no se pierde el trabajo de nadie', () => {
   const r = global.__simultanea; assert.ok(r, 'la prueba anterior no llegó a medirlo');
   assert.ok(r.estadoB === 409 || (r.quedaElDeA && r.quedaElDeB), `B guardó encima sin aviso (HTTP ${r.estadoB}) y el fotograma de A ${r.quedaElDeA ? 'sigue' : 'se ha perdido'}`);
 });

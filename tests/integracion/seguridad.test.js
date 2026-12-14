@@ -23,13 +23,13 @@ test('en red local sin PIN, un móvil de concursante (pulsador) no puede mandar 
   assert.equal(await puntos0(), antes, 'el pulsador ha sumado 500 puntos');
 });
 
-test('PL-001 · en red local sin PIN, una conexión de salida o recinto no puede mandar acciones de operador', { skip: !IP && 'sin interfaz de red', todo: 'PL-001 abierto' }, async () => {
+test('PL-001 · en red local sin PIN, una conexión de salida o recinto no puede mandar acciones de operador', { skip: !IP && 'sin interfaz de red' }, async () => {
   const antes = await puntos0();
   for (const rol of ['salida', 'votante', 'recinto', 'presentador']) { const c = await desdeRed({ rol, salida: 'principal' }); c.enviar({ t: 'accion', a: { m: 'puntos', j: 0, delta: 7 } }); await espera(150); c.cerrar(); }
   assert.equal(await puntos0(), antes);
 });
 
-test('PL-002 · un mensaje WebSocket enorme se rechaza sin afectar a los demás', { todo: 'PL-002 abierto' }, async () => {
+test('PL-002 · un mensaje WebSocket enorme se rechaza sin afectar a los demás', async () => {
   const otro = await S.cliente({ rol: 'control' });
   const malo = await S.cliente({ rol: 'salida', salida: 'principal' });
   let cerrado = null; malo.ws.addEventListener('close', e => { cerrado = e.code; });
@@ -50,7 +50,7 @@ test('PL-003 · 1000 mensajes por segundo de un cliente no retrasan al resto', a
   assert.ok(p95 < 50, `latencia p95 con spam: ${p95.toFixed(1)} ms`);
 });
 
-test('PL-005 · un pulsador no puede ganar mandando una hora falsa', { todo: 'PL-005 abierto' }, async () => {
+test('PL-005 · un pulsador no puede ganar mandando una hora falsa', async () => {
   await S.post('/api/directo/accion', { m: 'pulsador', a: 'armar' }); await espera(100);
   const honesto = await S.cliente({ rol: 'pulsador', j: 1 }), tramposo = await S.cliente({ rol: 'pulsador', j: 0 });
   const ahora = Date.now();
@@ -63,7 +63,7 @@ test('PL-005 · un pulsador no puede ganar mandando una hora falsa', { todo: 'PL
   assert.equal(g, 1, 'gana quien pulsó primero de verdad');
 });
 
-test('PL-006 · una ruta con un byte nulo responde 404 sin enseñar errores internos', { todo: 'PL-006 abierto' }, async () => {
+test('PL-006 · una ruta con un byte nulo responde 404 sin enseñar errores internos', async () => {
   for (const r of ['/recursos/%00', '/web/salida.js%00.png']) { const x = await S.pedir(r); assert.equal(x.status, 404, r); assert.ok(!/argument|Uint8Array|stack/i.test(x.texto), x.texto); }
 });
 

@@ -80,16 +80,21 @@ function ipsLocales() {
 // Textos (html, js, css, json, svg) comprimidos con gzip y guardados en memoria; con ETag el navegador no los vuelve a bajar si no han cambiado
 const COMPRIMIBLE = /^(text\/|application\/(javascript|json)|image\/svg)/, gzCache = new Map();
 function enviarArchivo(req, res, f, cache) {
+  if (String(f).includes('\0')) { res.writeHead(404); return res.end('No encontrado'); } // 3.17 (PL-006)
   fs.stat(f, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end('No encontrado'); }
     const tipo = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
     const rango = req.headers.range, etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
     const cab = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': cache ? 'public, max-age=31536000, immutable' : 'no-cache', 'Access-Control-Allow-Origin': '*', ETag: etag };
-    if (!rango && req.headers['if-none-match'] === etag) { res.writeHead(304, cab); return res.end(); }
-    if (!rango && COMPRIMIBLE.test(tipo) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && st.size > 1024) {
+    // 3.17 (PL-064): la versión comprimida lleva su propia ETag (-gz) y las dos dicen que dependen de Accept-Encoding
+    const gzEtag = etag.slice(0, -1) + '-gz"', puedeGz = COMPRIMIBLE.test(tipo) && st.size > 1024;
+    if (puedeGz) cab.Vary = 'Accept-Encoding';
+    const inm = String(req.headers['if-none-match'] || '');
+    if (!rango && (inm === etag || (puedeGz && inm === gzEtag))) { res.writeHead(304, Object.assign(cab, inm === gzEtag ? { ETag: gzEtag } : {})); return res.end(); }
+    if (!rango && puedeGz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
       let g = gzCache.get(f);
       if (!g || g.etag !== etag) { try { g = { etag, buf: zlib.gzipSync(fs.readFileSync(f), { level: 6 }) }; gzCache.set(f, g); } catch (e) { g = null; } }
-      if (g) { res.writeHead(200, Object.assign(cab, { 'Content-Encoding': 'gzip', 'Content-Length': g.buf.length, Vary: 'Accept-Encoding' })); return res.end(g.buf); }
+      if (g) { res.writeHead(200, Object.assign(cab, { 'Content-Encoding': 'gzip', 'Content-Length': g.buf.length, ETag: gzEtag })); return res.end(g.buf); }
     }
     if (rango) { // necesario para vídeo y audio
       const m = /bytes=(\d*)-(\d*)/.exec(rango); let a = m && m[1] ? Number(m[1]) : 0, b = m && m[2] ? Number(m[2]) : st.size - 1;
@@ -104,6 +109,12 @@ function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'applicati
 function leerCuerpo(req, max = 1024 * 1024 * 1024) {
   return new Promise((ok, ko) => { const parts = []; let n = 0; req.on('data', c => { n += c.length; if (n > max) { ko(new Error('Archivo demasiado grande')); req.destroy(); } else parts.push(c); }); req.on('end', () => ok(Buffer.concat(parts))); req.on('error', ko); });
 }
+/** 3.17 (PL-004): escribe el cuerpo de la petición en un archivo, por trozos (memoria constante), con tope de tamaño. */
+function recibirArchivo(req, destino, max) {
+  let n = 0;
+  const tope = new (require('stream').Transform)({ transform(c, _, cb) { n += c.length; if (n > max) { const e = new Error('demasiado grande'); e.code = 'DEMASIADO'; return cb(e); } cb(null, c); } });
+  return require('stream/promises').pipeline(req, tope, fs.createWriteStream(destino));
+}
 async function leerJSON(req) { const b = await leerCuerpo(req, 50 * 1024 * 1024); return b.length ? JSON.parse(b.toString('utf8')) : {}; }
 
 /* --------------------------- contexto para salidas --------------------------- */
@@ -117,6 +128,7 @@ function temaCon(tema, asp) {
   return t;
 }
 const TRE = require('../web/transicion-esquema');
+const errores = require('./errores');
 const PUB = require('./publico');
 const transicionesProyecto = () => ((almacen.proyecto || {}).transiciones) || [];
 // Margen antes de empezar una transición: las pantallas reciben la orden antes de que arranque (por defecto 120 ms)
@@ -191,7 +203,9 @@ function ctxPublico(ctx, v) {
   if (!ctx || !ctx.episodio || !v) return ctx;
   // El nombre original de cada archivo puede ser la respuesta («cancion-ganadora.mp3»): a las pantallas solo va la dirección
   const recursos = {}; Object.entries(ctx.recursos || {}).forEach(([id, r]) => { recursos[id] = { url: r.url, tipo: r.tipo }; });
-  return Object.assign({}, ctx, { publico: true, recursos, reglas: v.reglas, episodio: Object.assign({}, ctx.episodio, { contenido: Object.assign({}, ctx.episodio.contenido, { items: v.items }) }) });
+  // 3.17 (PL-022): el contenido de ejemplo del concurso (con sus respuestas) no va a las pantallas públicas
+  const modulo = ctx.modulo ? Object.assign({}, ctx.modulo, { ejemplo: undefined }) : ctx.modulo;
+  return Object.assign({}, ctx, { publico: true, recursos, modulo, reglas: v.reglas, episodio: Object.assign({}, ctx.episodio, { contenido: Object.assign({}, ctx.episodio.contenido, { items: v.items }) }) });
 }
 const estadoPublico = (estado, v) => (v && estado ? Object.assign({}, estado, { mod: v.mod }) : estado);
 /** Mensaje de estado para las pantallas públicas. Las filas van solo cuando cambian (al revelar algo). */
@@ -370,7 +384,10 @@ else fetch('/api/twitch',{method:'POST',headers:{'Content-Type':'application/jso
 const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for'];
 // Enlaces personales de pulsador: una clave por jugador que solo sirve para pulsar
 function secreto() { if (!almacen.ajustes.secreto) { almacen.ajustes.secreto = crypto.randomBytes(16).toString('hex'); almacen.guardarAjustes(); } return almacen.ajustes.secreto; }
-const clavePulsador = j => crypto.createHmac('sha256', secreto()).update(((almacen.proyecto || {}).id || '') + ':' + j).digest('base64url').slice(0, 10);
+// 3.17 (PL-012, PL-061): «Renovar enlaces» sube una generación por proyecto y los QR anteriores dejan de valer.
+// Con la generación 0 la clave es la de siempre, así que los enlaces ya repartidos siguen funcionando al actualizar.
+const genEnlaces = () => Number(((almacen.ajustes.enlaces || {})[(almacen.proyecto || {}).id || '']) || 0);
+const clavePulsador = j => { const g = genEnlaces(); return crypto.createHmac('sha256', secreto()).update(((almacen.proyecto || {}).id || '') + ':' + j + (g ? ':' + g : '')).digest('base64url').slice(0, 10); };
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(c => c.trim().split('=').map(decodeURIComponent)).filter(c => c[0]));
 const pinActual = () => (almacen.ajustes.pin || '').trim();
 const viaTunel = req => !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']);
@@ -402,7 +419,8 @@ function autorizado(req, u) {
 
 /* --------------------------- WebSocket --------------------------- */
 const servidor = http.createServer(rutas);
-const wss = new WebSocketServer({ server: servidor, path: '/ws' });
+// 3.17 (PL-002): ningún mensaje de una página del programa pasa de unos KB; 1 MiB de tope (más grande → cierre 1009)
+const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 1024 * 1024 });
 // Los errores del servidor HTTP (puerto ocupado o reservado) se tratan en escuchar(); sin esto, ws los relanzaba sin manejar y el programa se quedaba sin servidor
 wss.on('error', () => { });
 const clientes = new Set();
@@ -411,33 +429,65 @@ wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x'); ws.rol = u.searchParams.get('rol') || 'salida'; ws.salida = u.searchParams.get('salida') || '';
   ws.autorizado = autorizado(req, new URL(req.url, 'http://x')); ws.ip = req.socket.remoteAddress || ''; ws.demo = u.searchParams.get('demo') || ''; ws.demoControl = u.searchParams.get('controles') === '1' && ws.autorizado; ws.demoEp = u.searchParams.get('episodio') || ''; ws.sesion = u.searchParams.get('sesion') || ('s' + Math.random());
   if (ws.demo) ws.rol = 'demo';
-  ws.vivo = true; ws.on('pong', () => ws.vivo = true);
+  // 3.17 (PL-005): ida y vuelta medida con el ping nativo; se queda la menor (un móvil no puede «acortarla»)
+  ws.vivo = true; ws.on('pong', () => { ws.vivo = true; if (ws.tPing) { const r = Date.now() - ws.tPing; ws.rtt = Math.min(ws.rtt == null ? Infinity : ws.rtt, r); ws.tPing = 0; } });
   clientes.add(ws); ws.on('close', () => { clientes.delete(ws); if (ws.rol === 'demo' && !clientesDemo(ws.sesion).length) { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.cancelarTimers(); demos.delete(ws.sesion); } difundirConexiones(); });
   if (ws.rol === 'presentador' && !ws.autorizado) { ws.close(); return; }
   if (viaTunel(req) && !ws.autorizado && !['pulsador', 'votante'].includes(ws.rol)) { ws.close(); return; }
   if (ws.rol === 'pulsador') {
     const j = u.searchParams.get('j'), k = u.searchParams.get('k') || '';
     ws.j = j === null || j === '' ? -1 : Number(j);
-    ws.puedePulsar = ws.autorizado || (ws.j >= 0 && k && k === clavePulsador(ws.j));
+    ws.puedePulsar = ws.autorizado || (ws.j >= 0 && k && igual(k, clavePulsador(ws.j)));
     if (!ws.puedePulsar) { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este enlace de pulsador no es válido. Pide uno nuevo a realización.' })); ws.close(); return; }
+    desplazarPulsador(ws);
+    try { ws.tPing = Date.now(); ws.ping(); } catch (e) { /* si no se puede medir ahora, se mide en el siguiente ping */ }
   }
   if (ws.rol === 'votante') ws.votante = String(u.searchParams.get('v') || '').slice(0, 40) || ('anon' + Math.random());
   if (ws.rol === 'demo') crearDemo(ws); else if (esMovil(ws)) ws.send(mensajeMini()); else { ws.send(mensajeCompleto(esPublico(ws))); if (ws.rol === 'control' && sugerencias.length) ws.send(JSON.stringify({ t: 'sugerencias', lista: sugerencias })); }
   difundirConexiones();
   ws.on('message', data => {
     let m; try { m = JSON.parse(data); } catch (e) { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'pulsar' && ws.rol === 'pulsador') { if (partida && ws.j >= 0) partida.ejecutar({ m: 'pulsador', a: 'pulsar', j: ws.j, t: Number(m.hora) }); return; }
-    if (m.t === 'elegir' && ws.rol === 'pulsador' && ws.autorizado) { ws.j = Number(m.j); difundirConexiones(); return; }
+    if (m.t === 'pulsar' && ws.rol === 'pulsador') { if (partida && ws.j >= 0) partida.ejecutar({ m: 'pulsador', a: 'pulsar', j: ws.j, t: horaPulsacion(ws, m.hora) }); return; }
+    if (m.t === 'elegir' && ws.rol === 'pulsador' && ws.autorizado) { ws.j = Number(m.j); desplazarPulsador(ws); difundirConexiones(); return; }
     if (m.t === 'votar' && ws.rol === 'votante') { const ok = partida ? partida.votar(m.o, ws.votante, m.id) : false; ws.send(JSON.stringify({ t: 'voto', ok, o: m.o, id: m.id })); return; }
     if (m.t === 'ping') { ws.send(JSON.stringify({ t: 'pong', ahora: Date.now(), c: m.c })); return; }
     if (esMovil(ws)) return;
     if (m.t === 'accion' && ws.rol !== 'demo' && !ws.autorizado) { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este equipo necesita el PIN para controlar' })); return; }
-    if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) partida.ejecutar(m.a); }
+    // 3.17 (PL-001): solo el control manda acciones; las pantallas (salida, recinto, presentador…) solo miran
+    if (m.t === 'accion' && ws.rol !== 'demo' && ws.rol !== 'control') { ws.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Esta pantalla no puede controlar el programa' })); return; }
+    if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) { avisarChoque(ws, m.a); partida.ejecutar(m.a); } }
     else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true, true);
     else if (m.t === 'info') { ws.info = m.info; difundirConexiones(); }
   });
 });
-setInterval(() => { for (const c of clientes) { if (!c.vivo) { c.terminate(); continue; } c.vivo = false; try { c.ping(); } catch (e) {} } }, 5000);
+setInterval(() => { for (const c of clientes) { if (!c.vivo) { c.terminate(); continue; } c.vivo = false; try { c.tPing = Date.now(); c.ping(); } catch (e) { /* conexión cerrándose: la limpia el siguiente ciclo */ } } }, 5000);
+/* 3.17 (PL-005) · Hora de una pulsación. El móvil dice cuándo tocó (hora del servidor estimada) para compensar su red,
+   pero no puede decir que fue antes de lo que permite su propia ida y vuelta (media + 40 ms) ni después de llegar. */
+function horaPulsacion(ws, hora) {
+  const llegada = partida && partida.ahora ? partida.ahora() : Date.now(), t = Number(hora);
+  if (!Number.isFinite(t)) return llegada;
+  const margen = Math.min(500, ws.rtt == null || !Number.isFinite(ws.rtt) ? 0 : ws.rtt / 2) + 40;
+  return Math.min(llegada, Math.max(t, llegada - margen));
+}
+/* 3.17 (PL-061) · Un pulsador por jugador: si el mismo jugador se abre en otro móvil, el anterior se desconecta (y no
+   se reconecta solo) y el Directo lo avisa. Así un QR fotografiado no deja pulsar por otro sin que se note. */
+function desplazarPulsador(ws) {
+  if (!(ws.j >= 0)) return;
+  const otros = [...clientes].filter(c => c !== ws && c.rol === 'pulsador' && c.j === ws.j && c.readyState === 1);
+  if (!otros.length) return;
+  for (const c of otros) { try { c.send(JSON.stringify({ t: 'desplazado', texto: 'Este pulsador se ha abierto en otro móvil.' })); c.close(4001, 'desplazado'); } catch (e) { /* ya estaba cerrándose */ } }
+  const nom = ((partida && partida.jugadores) || [])[ws.j]; avisarControl(`Pulsador de ${(nom && nom.nombre) || 'jugador ' + (ws.j + 1)}: se ha abierto en otro móvil (${(ws.ip || '').replace('::ffff:', '') || '¿?'}) y el anterior se ha desconectado`);
+}
+const avisarControl = (texto, nivel) => difundir(JSON.stringify({ t: 'aviso', nivel: nivel || 'aviso', texto }), c => c.rol === 'control');
+/* 3.17 (PL-053) · Dos operadores a la vez: si llega una acción de otro control menos de 300 ms después, se aplica igual
+   (en orden de llegada) pero a ese operador le llega qué acaba de hacer el otro. */
+let ultimaAccion = null;
+const nombreAccion = a => (a && (a.m === 'mod' ? a.a : a.m)) || '?';
+function avisarChoque(ws, a) {
+  const t = Date.now();
+  if (ultimaAccion && ultimaAccion.ws !== ws && ultimaAccion.ws.readyState === 1 && t - ultimaAccion.t < 300) { try { ws.send(JSON.stringify({ t: 'aviso', nivel: 'aviso', texto: `Otro operador acaba de hacer «${nombreAccion(ultimaAccion.a)}» (hace ${t - ultimaAccion.t} ms); la tuya, «${nombreAccion(a)}», va detrás` })); } catch (e) { /* conexión cerrándose */ } }
+  ultimaAccion = { ws, t, a };
+}
 function difundirConexiones() {
   const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', ''), fps: (c.info || {}).fps, audio: (c.info || {}).audio })); // fps y audio: cada 5 s (3.15)
   const pulsadores = [...clientes].filter(c => c.rol === 'pulsador' && c.j >= 0).map(c => ({ j: c.j, ip: (c.ip || '').replace('::ffff:', '') }));
@@ -507,7 +557,7 @@ function alEventos(eventos) {
     const jug = jugTurno(); let input = String(e.input || '');
     if (e.plataforma === 'vmix' && input.includes('{camara}')) { if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
     // Si el mezclador no responde, la transición sigue (imagen y sonido) y solo se avisa: nunca se para la emisión
-    MZ.enviar(e.plataforma, e.funcion, input, e.valor).catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: `${e.plataforma === 'obs' ? 'OBS' : 'vMix'}: ${err.message} (la transición sigue)` }), c => c.rol === 'control'));
+    MZ.enviar(e.plataforma, e.funcion, input, e.valor).catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: `${errores.deConexion(e.plataforma === 'obs' ? 'OBS' : 'vMix', err, e.plataforma === 'obs' ? '' : dondeVmix())} (la transición sigue)` }), c => c.rol === 'control'));
   }
   if (!Array.isArray(pl.vmix)) return;
   if (partida.estado.ensayo) return;
@@ -526,7 +576,7 @@ function alEventos(eventos) {
     let input = String(regla.input || '');
     if (input.includes('{camara}')) { if (!jug || !jug.camara) continue; input = input.split('{camara}').join(jug.camara); }
     setTimeout(() => vmix.funcion(ip, puerto, regla.funcion, { Input: input, Value: regla.valor, Duration: regla.duracion })
-      .catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'vMix: ' + err.message }), c => c.rol === 'control')), Number(regla.retardo) || 0);
+      .catch(err => difundir(JSON.stringify({ t: 'aviso', nivel: 'error', texto: errores.deConexion('vMix', err, dondeVmix()) }), c => c.rol === 'control')), Number(regla.retardo) || 0);
   }
 }
 // Mezclador del proyecto: vmix, obs, ambos o ninguno (los proyectos de antes de la 3.10 son de vMix)
@@ -636,14 +686,15 @@ function cargarPartida(epId, { paso, entrada = true } = {}) {
     extra.programa = { indices };
   }
   if (partida) partida.cerrar();
-  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos, transiciones: transicionesProyecto, preroll: prerollMs, latencia: MZ.latencia }, extra));
+  partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos, alAviso: (texto, nivel) => avisarControl(texto, nivel), transiciones: transicionesProyecto, preroll: prerollMs, latencia: MZ.latencia }, extra));
   if (extra.programa) partida.programa = extra.programa;
   if (extra.nueva) partida.guardar();
   try { registrar([{ tipo: 'cargado' }]); } catch (e) { }
   p.ajustes.directo = epId; almacen.guardar(p);
   refrescarTodo();
   if (entrada) partida.lanzarEntrada(); // transición de entrada del concurso (no al abrir el programa y recuperar el directo)
-  setTimeout(() => { try { comunidad.repintar(); } catch (e) { } }, 50);
+  setTimeout(() => { try { comunidad.repintar(); } catch (e) { /* el chat es opcional */ } }, 50);
+  setTimeout(() => { const f = recursosQueFaltan(ep, pl); if (f.length) avisarControl(`Faltan ${f.length === 1 ? 'un archivo' : f.length + ' archivos'} de este concurso en el disco: ${f.slice(0, 5).join(', ')}${f.length > 5 ? '…' : ''}. En la salida se verá un hueco neutro.`, 'error'); }, 300);
   return partida;
 }
 
@@ -761,7 +812,7 @@ function atajo(partes, q, res) {
     const e = partida && partida.estado;
     return json(res, 200, e ? { episodio: partida.episodio.nombre, modulo: partida.plantilla.modulo, escena: e.escena, diseno: e.diseno, ensayo: e.ensayo, puntos: e.marcador.puntos, turno: e.marcador.turno, crono: e.crono.corriendo ? Math.max(0, Math.ceil((e.crono.finEn - Date.now()) / 1000)) : Math.ceil(e.crono.restante), pulsador: e.pulsador, ganador: e.pulsador.ganador >= 0 ? (partida.jugadores[e.pulsador.ganador] || {}).nombre : '', votacion: e.votacion, desempate: e.desempate, mod: e.mod,
       jugadores: partida.jugadores.map(j => ({ nombre: j.nombre, color: j.color })), cronoCorriendo: !!e.crono.corriendo, marcadorVisible: !!e.marcador.visible, apuestas: e.marcador.apuestas, comodines: e.marcador.comodines,
-      acciones: partida.acciones().map(b => ({ id: b.id, label: String(b.label || b.id).replace(/[▲▼◀▶✓✗⟲↺]/g, '').trim(), off: !!b.off })), escaleta: posEscaleta(), programa: infoPrograma(), clasificacion: e.clasificacion, piezas: (((partida.plantilla.escena || {}).piezas) || []).map(z => ({ id: z.id, nombre: z.nombre, visible: partida.piezaVisible(z.id) })), version: VERSION } : { episodio: null, escaleta: posEscaleta(), version: VERSION });
+      acciones: partida.acciones().map(b => ({ id: b.id, label: String(b.label || b.id).replace(/[▲▼◀▶✓✗⟲↺]/g, '').trim(), off: b.activo === false || !!b.off })), escaleta: posEscaleta(), programa: infoPrograma(), clasificacion: e.clasificacion, piezas: (((partida.plantilla.escena || {}).piezas) || []).map(z => ({ id: z.id, nombre: z.nombre, visible: partida.piezaVisible(z.id) })), version: VERSION } : { episodio: null, escaleta: posEscaleta(), version: VERSION });
   }
   if (orden === 'obs') { obs.orden(partes.slice(1)).then(() => json(res, 200, { ok: true }), e => { avisoObs(e.message); json(res, 409, { error: e.message }); }); return; }
   if (orden === 'escaleta') {
@@ -786,7 +837,7 @@ function atajo(partes, q, res) {
   let acc = null;
   switch (orden) {
     case 'mod': { const args = {}; for (const [k, v] of q) args[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v; acc = { m: 'mod', a: v1, args }; break; }
-    case 'presentar': case 'deshacer': case 'reiniciar': acc = { m: orden }; break;
+    case 'presentar': case 'deshacer': case 'rehacer': case 'reiniciar': acc = { m: orden }; break;
     case 'escena': acc = { m: 'escena', v: v1 }; break;
     case 'diseno': acc = { m: 'diseno', v: v1 === 'alternar' ? (e.diseno === 'dividido' ? 'completo' : 'dividido') : v1 }; break;
     case 'guias': case 'ensayo': acc = { m: orden, v: alt(v1, e[orden]) }; break;
@@ -819,7 +870,8 @@ function atajo(partes, q, res) {
     case 'resolverApuesta': acc = { m: 'resolverApuesta', j: Number(v1), ok: v2 === 'ok' || v2 === '1' || v2 === 'si' }; break;
     default: return json(res, 404, { error: 'Orden desconocida: ' + orden });
   }
-  partida.ejecutar(acc);
+  const r = partida.ejecutar(acc);
+  if (r && r.rechazada) return json(res, 409, { error: r.rechazada }); // 3.17 (PL-017)
   return json(res, 200, { ok: true });
 }
 
@@ -829,6 +881,8 @@ function aplicarAPartida(p) {
     if (ep && pl && MODULOS[pl.modulo]) {
       const huellaAntes = partida.huella(), estadoAntes = partida.estado;
       partida.episodio = ep; partida.plantilla = pl; partida.reglas = reglasCon(pl.modulo, pl.reglas); partida.mod = MODULOS[pl.modulo];
+      // 3.17 (PL-039): nombre y color de los concursantes al momento (los puntos y el juego siguen como estaban)
+      if (partida.jugadoresDelEpisodio && Array.isArray(ep.jugadores) && ep.jugadores.length === partida.jugadores.length) partida.jugadores = ep.jugadores.map(j => Object.assign({}, j));
       if (partida.huella() !== huellaAntes) { // cambió la estructura: estado nuevo, se conservan entrada, diseño y rótulos
         partida.cancelarTimers(); partida.historial = [];
         partida.estado = partida.inicial(); partida.estado.p = estadoAntes.p; partida.estado.diseno = estadoAntes.diseno; partida.estado.rotulos = estadoAntes.rotulos;
@@ -908,7 +962,7 @@ async function rutas(req, res) {
       if (!esLocal(req)) pinFallo(req);
       return json(res, 403, { error: 'PIN incorrecto' });
     }
-    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, producto: PRODUCTO, licencia: licencia(), puerto: PUERTO, red: enRed(), ips: enRed() ? ipsLocales() : [], datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });
+    if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, producto: PRODUCTO, licencia: licencia(), puerto: PUERTO, red: enRed(), ips: enRed() ? ipsLocales() : [], datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null, avisoArranque: avisoArranque || undefined, soloLectura: (almacen.proyecto && almacen.proyecto.soloLectura) || undefined });
     if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' });
     if (ruta === '/api/registro' && M === 'GET') { const R = leerRegistro(); return json(res, 200, { eventos: R.eventos.slice(-Number(u.searchParams.get('n') || 400)), resultados: R.resultados, total: R.eventos.length }); }
     if (ruta === '/api/registro' && M === 'DELETE') { if (!esLocal(req)) return json(res, 403, { error: 'Solo desde el ordenador del programa' }); const R = leerRegistro(); R.eventos = []; R.resultados = {}; guardarRegistro(); return json(res, 200, { ok: true }); }
@@ -932,13 +986,13 @@ async function rutas(req, res) {
     if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
     if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
     if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = b.ejemplos ? crearProyectoEjemplo(b.nombre) : almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
-    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); almacen.abrir(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d, { entrada: false }); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); if (!almacen.lista().some(x => x.id === b.id)) return json(res, 404, { error: 'No existe ese proyecto' }); avisoArranque = ''; abrirConRecuperacion(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d, { entrada: false }); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
     if (ruta === '/api/proyectos/importar' && M === 'POST') { const b = await leerCuerpo(req); const id = almacen.importarProyecto(b.toString('utf8')); return json(res, 200, { id }); }
     if (ruta.startsWith('/api/proyectos/') && M === 'DELETE') {
       const id = ruta.split('/').pop(); if (!almacen.lista().some(x => x.id === id)) return json(res, 404, { error: 'No existe' });
       if (id === almacen.actual && partida) { partida.cerrar(); partida = null; }
       almacen.borrarProyecto(id);
-      if (!almacen.actual) { const l = almacen.lista(); if (l.length) almacen.abrir(l[0].id); else almacen.abrir(crearProyectoEjemplo('Proyecto de ejemplo')); }
+      if (!almacen.actual) { const l = almacen.sanos(); if (l.length) almacen.abrir(l[0].id); else almacen.abrir(crearProyectoEjemplo('Proyecto de ejemplo')); }
       refrescarTodo(); return json(res, 200, { ok: true, actual: almacen.actual });
     }
     if (!almacen.proyecto) return json(res, 409, { error: 'No hay ningún proyecto abierto' });
@@ -947,15 +1001,25 @@ async function rutas(req, res) {
     if (ruta === '/api/proyecto' && M === 'PUT') {
       const p = await leerJSON(req); if (p.id !== almacen.actual) return json(res, 400, { error: 'El proyecto no coincide' });
       if (!p || !Array.isArray(p.plantillas) || !Array.isArray(p.episodios) || !p.tema) return json(res, 400, { error: 'Proyecto no válido' });
+      // 3.17 (PL-010): bloqueo optimista. Quien guarda dice de qué revisión parte; si otro guardó entretanto, 409 y no se
+      // pisa nada. Sin «revision» (scripts, versiones anteriores de la app) se guarda como siempre.
+      const revActual = Number(almacen.proyecto.revision) || 0;
+      if (p.revision !== undefined && Number(p.revision) !== revActual && !p.forzar) return json(res, 409, { error: 'Otra persona ha guardado cambios en el proyecto mientras editabas', conflicto: true, revision: revActual });
+      delete p.forzar; p.revision = revActual + 1;
+      if (almacen.proyecto.soloLectura) return json(res, 409, { error: almacen.proyecto.soloLectura, soloLectura: true }); // 3.17 (PL-052)
       p.recursos = almacen.proyecto.recursos; // los recursos solo se cambian por su API
       { const vistos = new Set(); p.transiciones = (Array.isArray(p.transiciones) ? p.transiciones : []).slice(0, 200).map(TRE.normalizar).filter(t => t && !vistos.has(t.id) && vistos.add(t.id)); }
       p.ajustes = Object.assign({}, p.ajustes, { directo: almacen.proyecto.ajustes.directo }); // el episodio en directo lo decide el servidor
       almacen.guardar(p);
       aplicarAPartida(p);
       refrescarTodo();
-      return json(res, 200, { ok: true, cambiado: p.cambiado });
+      return json(res, 200, { ok: true, cambiado: p.cambiado, revision: p.revision });
     }
-    if (ruta === '/api/recursos' && M === 'POST') { const nombre = u.searchParams.get('nombre') || 'archivo'; const buf = await leerCuerpo(req); const r = almacen.añadirRecurso(nombre, buf); refrescarTodo(); return json(res, 200, r); }
+    if (ruta === '/api/recursos' && M === 'POST') { // 3.17 (PL-004): directo a disco, sin cargarlo en memoria ni parar el directo
+      const nombre = u.searchParams.get('nombre') || 'archivo'; if (!almacen.tipoAdmitido(nombre)) { req.resume(); return json(res, 400, { error: 'Formato no admitido: ' + path.extname(nombre) }); }
+      const tmp = almacen.rutaRecurso('.subida-' + crypto.randomBytes(6).toString('hex'));
+      try { await recibirArchivo(req, tmp, 4 * 1024 ** 3); } catch (e) { try { fs.unlinkSync(tmp); } catch (x) { /* no llegó a crearse */ } return json(res, e.code === 'DEMASIADO' ? 413 : 400, { error: e.code === 'DEMASIADO' ? 'Archivo demasiado grande (máximo 4 GB)' : 'La subida se ha cortado: ' + errores.deDisco(e) }); }
+      const r = almacen.añadirRecursoDesdeArchivo(nombre, tmp); refrescarTodo(); return json(res, 200, r); }
     if (ruta.startsWith('/api/recursos/') && M === 'DELETE') { const id = ruta.split('/').pop(); const usos = almacen.usosRecurso(id); if (usos.length && u.searchParams.get('forzar') !== '1') return json(res, 409, { error: 'en uso', usos }); almacen.borrarRecurso(id); refrescarTodo(); return json(res, 200, { ok: true }); }
     if (ruta.startsWith('/api/recursos/') && M === 'PATCH') { const id = ruta.split('/').pop(); const b = await leerJSON(req); const r = almacen.proyecto.recursos.find(x => x.id === id); if (!r) return json(res, 404, { error: 'no existe' }); if (b.nombre) r.nombre = String(b.nombre); if (Array.isArray(b.etiquetas)) r.etiquetas = b.etiquetas; almacen.guardar(almacen.proyecto); return json(res, 200, r); }
     if (ruta === '/api/recursos/usos' && M === 'GET') { const o = {}; almacen.proyecto.recursos.forEach(r => o[r.id] = almacen.usosRecurso(r.id)); return json(res, 200, o); }
@@ -979,11 +1043,28 @@ async function rutas(req, res) {
     }
     if (ruta === '/api/importar/concurso' && M === 'POST') { const b = await leerCuerpo(req); almacen.crearCopia('antes-de-importar'); const r = importarPaquete(b.toString('utf8'), u.searchParams.get('tema') === '1'); refrescarTodo(); return json(res, 200, r); }
     if (ruta === '/api/directo/cargar' && M === 'POST') { const b = await leerJSON(req); if (!almacen.proyecto.episodios.some(e => e.id === b.episodio)) return json(res, 404, { error: 'Episodio no encontrado' }); const r = await conTransicionSalida(() => cargarPartida(b.episodio)); return json(res, 200, { ok: true, recuperada: !!(r && r.recuperada), saltada: !r }); }
-    if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); partida.ejecutar(b); return json(res, 200, { ok: true, estado: partida.estado }); }
+    if (ruta === '/api/directo/accion' && M === 'POST') { const b = await leerJSON(req); if (!partida) return json(res, 409, { error: 'No hay episodio en directo' }); { const r = partida.ejecutar(b); if (r && r.rechazada) return json(res, 409, { error: r.rechazada }); } return json(res, 200, { ok: true, estado: partida.estado }); }
+    // 3.17 (PL-060): fuente de datos plana para los títulos de vMix (Data Sources) y otros programas: una fila por
+    // jugador más el estado general, en JSON o XML. De solo lectura y con el mismo PIN que los atajos desde la red.
+    if ((ruta === '/api/datos.json' || ruta === '/api/datos.xml') && M === 'GET') {
+      if (!autorizado(req, u)) return json(res, 401, { error: 'Falta el PIN (añade ?pin=XXXX a la dirección)' });
+      const d = datosPlanos();
+      if (ruta.endsWith('.json')) return json(res, 200, d);
+      const x = v => String(v == null ? '' : v).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+      const fila = (tag, o) => `<${tag}>${Object.entries(o).map(([k, v]) => `<${k}>${x(v)}</${k}>`).join('')}</${tag}>`;
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<platolive>${fila('general', d.general)}<jugadores>${d.jugadores.map(j => fila('jugador', j)).join('')}</jugadores></platolive>`);
+    }
+    if (ruta === '/api/pulsadores/renovar' && M === 'POST') { // 3.17 (PL-012): los QR repartidos dejan de valer
+      if (!autorizado(req, u)) return json(res, 401, { error: 'Este equipo necesita el PIN para editar o controlar' });
+      const id = almacen.proyecto.id; almacen.ajustes.enlaces = Object.assign({}, almacen.ajustes.enlaces, { [id]: genEnlaces() + 1 }); almacen.guardarAjustes();
+      let n = 0; for (const c of clientes) if (c.rol === 'pulsador' && !c.autorizado && c.readyState === 1) { n++; try { c.send(JSON.stringify({ t: 'aviso', nivel: 'error', texto: 'Este enlace de pulsador ya no vale. Pide uno nuevo a realización.' })); c.close(4002, 'renovado'); } catch (e) { /* ya se cerraba */ } }
+      return json(res, 200, { ok: true, desconectados: n });
+    }
     if (ruta === '/api/directo/estado' && M === 'GET') return json(res, 200, { estado: partida ? partida.estado : null, acciones: partida ? partida.acciones() : [] });
     if (ruta === '/api/fuente/sincronizar' && M === 'POST') { const b = await leerJSON(req); try { return json(res, 200, await sincronizarFuente(b.episodio, { forzar: !!b.forzar })); } catch (e) { return json(res, 400, { error: e.message }); } }
     if (ruta === '/api/galeria' && M === 'GET') return json(res, 200, { plantillas: listaGaleria(), carpeta: dirGaleriaPropia() });
-    if (ruta === '/api/galeria/recurso' && M === 'GET') { try { const d = leerPaqueteGaleria(u.searchParams.get('a')), r = (d.recursos || []).find(x => x.id === u.searchParams.get('id')); if (!r) throw new Error('no'); const ext = (r.nombre.split('.').pop() || '').toLowerCase(); res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm' }[ext] || 'application/octet-stream', 'Cache-Control': 'max-age=3600' }); return res.end(Buffer.from(r.datos, 'base64')); } catch (e) { res.writeHead(404); return res.end(); } }
+    if (ruta === '/api/galeria/recurso' && M === 'GET') { try { const d = leerPaqueteGaleria(u.searchParams.get('a')), r = (d.recursos || []).find(x => x.id === u.searchParams.get('id')); if (!r) throw new Error('no'); const ext = (r.nombre.split('.').pop() || '').toLowerCase(); res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm' }[ext] || 'application/octet-stream', 'Cache-Control': 'max-age=3600' }); return res.end(Buffer.from(r.datos, 'base64')); } catch (e) { return json(res, 404, { error: 'Recurso de la galería no encontrado' }); } /* 3.17 (PL-059) */ }
     if (ruta === '/api/galeria/usar' && M === 'POST') { const b = await leerJSON(req); try { const d = leerPaqueteGaleria(b.archivo); const r = importarPaquete(JSON.stringify(d), !!b.tema); refrescarTodo(); return json(res, 200, r); } catch (e) { return json(res, 400, { error: e.message }); } }
     if (ruta === '/api/galeria/guardar' && M === 'POST') {
       const b = await leerJSON(req), paq = exportarPlantilla(b.plantilla, b.episodios !== false, b.tema !== false); paq.descripcion = String(b.descripcion || '').slice(0, 300);
@@ -1137,10 +1218,32 @@ async function rutas(req, res) {
     return json(res, 404, { error: 'Ruta desconocida' });
   } catch (e) {
     if (e instanceof SyntaxError) return json(res, 400, { error: 'Datos no válidos' });
-    console.error(e); return json(res, 500, { error: e.message });
+    console.error(e);
+    // 3.17 (PL-006, PL-057): nunca el detalle interno (rutas, tipos de JavaScript); los errores de disco, en claro
+    if (e && e.code && /^E[A-Z]+$/.test(e.code)) return json(res, 500, { error: errores.deDisco(e) });
+    if (e instanceof TypeError || e instanceof RangeError || e instanceof ReferenceError) return json(res, 500, { error: 'Error interno (el detalle está en registro.log)' });
+    return json(res, 500, { error: String((e && e.message) || e) });
   }
 }
 
+/** 3.17 (PL-054): recursos que usa un concurso (contenido, plantilla) y ya no están en el disco. */
+function recursosQueFaltan(ep, pl) {
+  const p = almacen.proyecto; if (!p) return [];
+  const ids = new Set(), ver = o => { if (typeof o === 'string') ids.add(o); else if (o && typeof o === 'object') Object.values(o).forEach(ver); };
+  ver(ep.contenido); ver(pl && pl.escena);
+  return p.recursos.filter(r => ids.has(r.id) && !fs.existsSync(almacen.rutaRecurso(r.archivo))).map(r => r.nombre);
+}
+/** 3.17 (PL-060): lo que se ve en directo, en filas planas (sin contenido oculto: solo marcador, crono y escena). */
+function datosPlanos() {
+  const P = partida, e = P && P.estado, c = e && e.crono, rest = c ? (c.corriendo ? Math.max(0, (c.finEn - Date.now()) / 1000) : c.restante) : 0;
+  const mmss = t => { t = Math.ceil(t || 0); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  const pts = e ? e.marcador.puntos : [], orden = pts.map((p, i) => i).sort((a, b) => pts[b] - pts[a]);
+  return {
+    general: { programa: (almacen.proyecto || {}).nombre || '', episodio: P ? P.episodio.nombre : '', concurso: P ? P.plantilla.modulo : '', escena: e ? e.escena : '', turno: e && e.marcador.turno >= 0 ? (P.jugadores[e.marcador.turno] || {}).nombre || '' : '', crono: mmss(rest), cronoSegundos: Math.ceil(rest), cronoCorriendo: !!(c && c.corriendo), actualizado: new Date().toISOString() },
+    jugadores: P ? P.jugadores.map((j, i) => ({ n: i + 1, nombre: j.nombre || '', color: j.color || '', puntos: pts[i], posicion: 1 + pts.filter(p => p > pts[i]).length, turno: e.marcador.turno === i, lider: orden[0] === i && pts[i] > 0 })) : []
+  };
+}
+const dondeVmix = () => { const v = ((almacen.proyecto || {}).ajustes || {}).vmix || {}; return v.ip ? `${v.ip}:${v.puerto || 8088}` : ''; };
 /* --------------------------- arranque --------------------------- */
 /* --------------------------- registro y errores --------------------------- */
 // Todo lo que sale por consola se copia a Proyectos/registro.log (se rota al pasar de 2 MB)
@@ -1154,13 +1257,29 @@ function iniciarRegistro() {
   process.on('uncaughtException', e => { console.error('Error inesperado (el programa sigue funcionando):', e); });
   process.on('unhandledRejection', e => { console.error('Error inesperado en una tarea (el programa sigue funcionando):', e); });
 }
+/* 3.17 (PL-051) · Abrir un proyecto (el último, al arrancar) sin cambiar a otro en silencio si está dañado: se aparta el
+   archivo dañado, se restaura su copia más reciente y el operador lo ve en un aviso fijo. Solo si no tiene ninguna copia
+   buena se abre otro, y también se dice. */
+let avisoArranque = '';
+function abrirConRecuperacion(id) {
+  if (id) {
+    try { almacen.abrir(id); return; }
+    catch (e) {
+      if (!e.dañado) throw e;
+      try {
+        const r = almacen.recuperar(id); almacen.abrir(id);
+        avisoArranque = `El proyecto «${r.nombre}» estaba dañado y no se podía leer. Se ha restaurado su copia de seguridad del ${new Date(r.fecha).toLocaleString('es-ES')}. El archivo dañado se ha guardado aparte como ${r.apartado}, por si hace falta.`;
+        console.error('  Aviso: ' + avisoArranque); return;
+      } catch (e2) { avisoArranque = `El proyecto ${id} está dañado y no tiene ninguna copia de seguridad buena: se ha abierto otro. La carpeta del proyecto sigue en su sitio (${almacen.carpeta(id)}).`; console.error('  Aviso: ' + avisoArranque); }
+    }
+  }
+  const l = almacen.sanos(); if (l.length) almacen.abrir(l[0].id); else almacen.abrir(crearProyectoEjemplo('Proyecto de ejemplo'));
+}
 function arrancar() {
   iniciarRegistro();
   const ult = almacen.ajustes.ultimo;
   try {
-    if (ult && almacen.lista().some(p => p.id === ult)) almacen.abrir(ult);
-    else if (!almacen.lista().length) { const id = crearProyectoEjemplo('Proyecto de ejemplo'); almacen.abrir(id); }
-    else almacen.abrir(almacen.lista()[0].id);
+    abrirConRecuperacion(ult && almacen.lista().some(p => p.id === ult) ? ult : null);
     const d = almacen.proyecto.ajustes.directo;
     if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d, { entrada: false }); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); if (partida.retomarTransicion()) console.log('  Transición retomada tras el reinicio'); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }

@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const TRE = require('../web/transicion-esquema');
 
+const FORMATO = 1; // versión del formato de proyecto.json que entiende este programa
 const nuevoId = (p = '') => p + crypto.randomBytes(5).toString('hex');
 const TIPOS = {
   imagen: ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif', '.bmp'],
@@ -47,10 +48,34 @@ class Almacen {
   }
   guardarAjustes() { this.escribirJSON(path.join(this.raiz, 'ajustes.json'), this.ajustes); }
   carpeta(id = this.actual) { return path.join(this.raiz, id); }
+  /* 3.17 (PL-051): los proyectos que no se pueden leer ya no desaparecen de la lista: salen con «dañado» y cuántas
+     copias tienen, para poder recuperarlos. `sanos()` es la lista de los que se pueden abrir sin más. */
   lista() {
     return fs.readdirSync(this.raiz, { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('_'))
-      .map(d => { const p = this.leerJSON(path.join(this.raiz, d.name, 'proyecto.json')); return p ? { id: d.name, nombre: p.nombre, cambiado: p.cambiado || 0 } : null; })
+      .map(d => {
+        const f = path.join(this.raiz, d.name, 'proyecto.json'), p = this.leerJSON(f);
+        if (p && typeof p === 'object' && Array.isArray(p.plantillas)) return { id: d.name, nombre: p.nombre, cambiado: p.cambiado || 0 };
+        if (!fs.existsSync(f)) return null; // carpeta suelta, sin proyecto
+        let mt = 0; try { mt = fs.statSync(f).mtimeMs; } catch (e) { /* sin fecha */ }
+        return { id: d.name, nombre: d.name, cambiado: mt, dañado: true, copias: this.copiasDe(d.name).length };
+      })
       .filter(Boolean).sort((a, b) => b.cambiado - a.cambiado);
+  }
+  sanos() { return this.lista().filter(x => !x.dañado); }
+  copiasDe(id) {
+    const dir = path.join(this.carpeta(id), 'copias'); let l = []; try { l = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch (e) { /* sin copias */ }
+    return l.map(f => ({ archivo: f, fecha: fs.statSync(path.join(dir, f)).mtimeMs })).sort((a, b) => b.fecha - a.fecha);
+  }
+  /** 3.17 (PL-051): aparta el proyecto.json dañado (no se borra nada) y pone en su lugar la copia más reciente que se lea bien. */
+  recuperar(id) {
+    const dir = this.carpeta(id), f = path.join(dir, 'proyecto.json');
+    const buena = this.copiasDe(id).find(c => { const p = this.leerJSON(path.join(dir, 'copias', c.archivo)); return p && Array.isArray(p.plantillas); });
+    if (!buena) throw new Error('El proyecto no se puede leer y no tiene ninguna copia de seguridad buena');
+    const t = new Date(), aparte = `proyecto.json.dañado-${t.toISOString().slice(0, 19).replace(/[:T]/g, '-')}`;
+    try { fs.renameSync(f, path.join(dir, aparte)); } catch (e) { /* si no estaba, no hay nada que apartar */ }
+    const p = this.leerJSON(path.join(dir, 'copias', buena.archivo)); p.id = id;
+    this.escribirJSON(f, p);
+    return { copia: buena.archivo, fecha: buena.fecha, apartado: aparte, nombre: p.nombre };
   }
   crear(nombre) {
     const id = (nombre || 'proyecto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 40) + '-' + nuevoId().slice(0, 4);
@@ -62,10 +87,17 @@ class Almacen {
   }
   abrir(id) {
     const p = this.leerJSON(path.join(this.carpeta(id), 'proyecto.json'));
-    if (!p) throw new Error('No se encuentra el proyecto ' + id);
+    if (!p || typeof p !== 'object' || !Array.isArray(p.plantillas)) {
+      const e = new Error(fs.existsSync(path.join(this.carpeta(id), 'proyecto.json')) ? `El proyecto ${id} está dañado (no se puede leer)` : 'No se encuentra el proyecto ' + id);
+      e.dañado = fs.existsSync(path.join(this.carpeta(id), 'proyecto.json')); throw e;
+    }
+    // 3.17 (PL-052): un proyecto guardado por una versión más nueva se abre en solo lectura: nada se reescribe al formato
+    // de esta versión (se perderían sus datos nuevos) y el operador ve por qué no se guarda
+    const futuro = Number(p.version) > FORMATO || (Array.isArray(p.transiciones) && p.transiciones.some(t => t && Number(t.schema) > TRE.SCHEMA));
+    if (futuro) { p.soloLectura = `Este proyecto es de una versión más nueva de PlatóLive: se abre en solo lectura (los cambios no se guardan). Actualiza el programa para editarlo.`; console.error('  Aviso: ' + p.soloLectura); }
     p.tema = Object.assign(JSON.parse(JSON.stringify(TEMA_DEF)), p.tema || {});
     ['colores', 'fuentes', 'fondo', 'efectos'].forEach(k => { p.tema[k] = Object.assign({}, TEMA_DEF[k], p.tema[k] || {}); });
-    p.plantillas = p.plantillas || []; p.episodios = p.episodios || []; p.recursos = p.recursos || []; p.transiciones = Array.isArray(p.transiciones) ? p.transiciones.map(TRE.normalizar).filter(Boolean) : []; // 3.13 → []; 3.14 → schema 1 (migrarTransicion)
+    p.plantillas = p.plantillas || []; p.episodios = p.episodios || []; p.recursos = p.recursos || []; p.transiciones = Array.isArray(p.transiciones) ? (futuro ? p.transiciones : p.transiciones.map(TRE.normalizar).filter(Boolean)) : []; // 3.13 → []; 3.14 → schema 1 (migrarTransicion)
     p.ajustes = Object.assign({ vmix: { ip: '127.0.0.1', puerto: 8088 } }, p.ajustes || {});
     ['recursos', 'partidas', 'copias'].forEach(s => fs.mkdirSync(path.join(this.carpeta(id), s), { recursive: true }));
     this.actual = id; this.proyecto = p; this.ajustes.ultimo = id; this.guardarAjustes();
@@ -74,6 +106,7 @@ class Almacen {
   }
   guardar(p) {
     if (!this.actual) throw new Error('No hay proyecto abierto');
+    if (this.proyecto && this.proyecto.soloLectura) { if (p !== this.proyecto) p.soloLectura = this.proyecto.soloLectura; this.proyecto = p; return; } // 3.17 (PL-052): en memoria sí; en disco no
     p.cambiado = Date.now(); this.proyecto = p;
     this.escribirJSON(path.join(this.carpeta(), 'proyecto.json'), p);
   }
@@ -129,6 +162,16 @@ class Almacen {
     const id = nuevoId('r'), archivo = id + path.extname(nombre).toLowerCase();
     fs.writeFileSync(this.rutaRecurso(archivo), buffer);
     const r = { id, nombre: path.basename(nombre), archivo, tipo, tam: buffer.length, añadido: Date.now(), etiquetas: [] };
+    this.proyecto.recursos.push(r); this.guardar(this.proyecto);
+    return r;
+  }
+  // 3.17 (PL-004): recurso que ya está en disco (la subida se escribe a un temporal sin pasar por memoria); se renombra
+  tipoAdmitido(nombre) { return !!tipoDe(nombre); }
+  añadirRecursoDesdeArchivo(nombre, temporal) {
+    const tipo = tipoDe(nombre); if (!tipo) { try { fs.unlinkSync(temporal); } catch (e) { /* el temporal ya no estaba */ } throw new Error('Formato no admitido: ' + path.extname(nombre)); }
+    const id = nuevoId('r'), archivo = id + path.extname(nombre).toLowerCase(), tam = fs.statSync(temporal).size;
+    fs.renameSync(temporal, this.rutaRecurso(archivo));
+    const r = { id, nombre: path.basename(nombre), archivo, tipo, tam, añadido: Date.now(), etiquetas: [] };
     this.proyecto.recursos.push(r); this.guardar(this.proyecto);
     return r;
   }

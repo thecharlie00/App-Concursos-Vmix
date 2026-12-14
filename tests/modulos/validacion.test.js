@@ -16,16 +16,16 @@ const nueva = () => new Partida({ almacen: al, reloj: crearReloj(), preroll: 0, 
   plantilla: { id: 'p', nombre: 'p', modulo: 'preguntas', reglas: {}, escena: {}, sonidos: {}, vmix: [] } });
 const finito = v => typeof v === 'number' && Number.isFinite(v);
 
-test('PL-008 · el turno siempre es un jugador que existe (o -1)', { todo: 'PL-008 abierto' }, () => {
+test('PL-008 · el turno siempre es un jugador que existe (o -1)', () => {
   for (const j of [99, -5, 'x', null, 1.5]) { const P = nueva(); P.ejecutar({ m: 'turno', j }); const t = P.estado.marcador.turno; assert.ok(Number.isInteger(t) && t >= -1 && t < 2, `turno ${JSON.stringify(j)} → ${t}`); P.cerrar(); }
 });
-test('PL-008 · los puntos nunca son NaN ni infinitos', { todo: 'PL-008 abierto' }, () => {
+test('PL-008 · los puntos nunca son NaN ni infinitos', () => {
   for (const a of [{ m: 'puntos', j: 0, delta: '1e309' }, { m: 'puntos', j: 0, delta: 1e308 }, { m: 'puntos', j: 0, delta: 'abc' }, { m: 'setPuntos', j: 0, v: 'abc' }, { m: 'setPuntos', j: 0, v: Infinity }]) {
     const P = nueva(); P.ejecutar(a); if (a.delta === 1e308) P.ejecutar(a);
     assert.ok(P.estado.marcador.puntos.every(finito), `${JSON.stringify(a)} → ${JSON.stringify(P.estado.marcador.puntos)}`); P.cerrar();
   }
 });
-test('PL-008 · el crono no admite tiempos negativos ni absurdos', { todo: 'PL-008 abierto' }, () => {
+test('PL-008 · el crono no admite tiempos negativos ni absurdos', () => {
   for (const s of [-5, 1e12, 'x']) { const P = nueva(); P.ejecutar({ m: 'crono', a: 'reiniciar', segundos: s }); const c = P.estado.crono; assert.ok(c.total > 0 && c.total <= 24 * 3600, `segundos ${s} → total ${c.total}`); P.cerrar(); }
 });
 test('acciones desconocidas o con nombres raros no cambian nada ni rompen', () => {
