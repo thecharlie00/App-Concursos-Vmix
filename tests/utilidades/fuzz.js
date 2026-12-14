@@ -28,10 +28,10 @@ const almacen = () => { if (!AL) { AL = new Almacen(fs.mkdtempSync(path.join(os.
 const DATOS = ['revelar', 'iluminar', 'letra', 'voltear', 'colocar', 'abrir', 'elegir', 'destapar', 'marcar', 'acierto', 'fallo', 'encontrar', 'apuesta', 'responder', 'comprobar', 'siguiente', 'anterior', 'ir'];
 const RARO = [undefined, null, -1, 1e9, 'x', '', [], {}, '__proto__', 0.5, -0.0];
 
-function nuevaPartida(mod, { reloj, id, jugadores = 3, items = null } = {}) {
+function nuevaPartida(mod, { reloj, id, jugadores = 3, items = null, reglas = {} } = {}) {
   const P = new Partida({ almacen: almacen(), reloj, preroll: 0, alEmitir() {},
     episodio: { id, nombre: 'f', plantillaId: 'p', contenido: { items: JSON.parse(JSON.stringify(items || (EJEMPLOS[mod] || {}).items || [])) }, jugadores: Array.from({ length: jugadores }, (_, i) => ({ nombre: 'J' + i })), rotulos: {}, crono: { segundos: 30 } },
-    plantilla: { id: 'p', nombre: 'p', modulo: mod, reglas: { semilla: 11 }, escena: {}, sonidos: {}, vmix: [] } });
+    plantilla: { id: 'p', nombre: 'p', modulo: mod, reglas: Object.assign({ semilla: 11 }, reglas), escena: {}, sonidos: {}, vmix: [] } });
   return P;
 }
 
@@ -83,13 +83,13 @@ function revisar(P, mod) {
 }
 
 /** Ejecuta una secuencia ya generada (para shrinking y para regresiones). Devuelve el primer fallo o null. */
-function reproducir(mod, pasos, { comprobarCada = true } = {}) {
-  const reloj = crearReloj(1_700_000_000_000), id = 'fz' + (++NID), P = nuevaPartida(mod, { reloj, id });
+function reproducir(mod, pasos, { comprobarCada = true, jugadores, items, reglas } = {}) {
+  const reloj = crearReloj(1_700_000_000_000), id = 'fz' + (++NID), P = nuevaPartida(mod, { reloj, id, jugadores, items, reglas });
   const errOrig = console.error; console.error = () => {}; let marca = null;
   try {
     for (let k = 0; k < pasos.length; k++) {
       const { a, dt } = pasos[k]; reloj.avanzar(dt || 0);
-      if (a && a.t === '_persistir') { const antes = JSON.stringify(P.estado); P.cerrar(); const Q = nuevaPartida(mod, { reloj, id }); const despues = JSON.stringify(Q.estado); Q.cerrar(); if (antes !== despues) return { paso: k, invariante: 'persistencia', detalle: diff(antes, despues) }; continue; }
+      if (a && a.t === '_persistir') { const antes = JSON.stringify(P.estado); P.cerrar(); const Q = nuevaPartida(mod, { reloj, id, jugadores, items, reglas }); const despues = JSON.stringify(Q.estado); Q.cerrar(); if (antes !== despues) return { paso: k, invariante: 'persistencia', detalle: diff(antes, despues) }; continue; }
       if (a && a.t === '_marca') { P.cancelarTimers(); marca = JSON.stringify(P.estado); continue; }
       if (a && a.t === '_deshacer') { let n = a.n; while (n-- > 0) P.ejecutar({ m: 'deshacer' }); if (marca != null && JSON.stringify(P.estado) !== marca) return { paso: k, invariante: 'deshacer', detalle: diff(marca, JSON.stringify(P.estado)) }; marca = null; continue; }
       if (a && a.m === 'pulsador' && a.t != null) a.t = P.ahora() - (pasos[k].atras || 0);
@@ -106,9 +106,10 @@ function diff(a, b) {
 }
 
 /** Secuencia aleatoria de n pasos con comprobaciones de persistencia y de deshacer intercaladas. */
-function fuzz(mod, { semilla = 1, n = 10000, encoger = true, conocidos = false } = {}) {
+function fuzz(mod, { semilla = 1, n = 10000, encoger = true, conocidos = false, jugadores, items, reglas } = {}) {
+  const opc = { jugadores, items, reglas };
   const rnd = mulberry32(semilla * 7919 + mod.length * 104729), reloj = crearReloj(1_700_000_000_000), id = 'fz' + (++NID);
-  const P = nuevaPartida(mod, { reloj, id }), pasos = [];
+  const P = nuevaPartida(mod, Object.assign({ reloj, id }, opc)), pasos = [];
   const errOrig = console.error; console.error = () => {};
   let fallo = null;
   try {
@@ -125,7 +126,7 @@ function fuzz(mod, { semilla = 1, n = 10000, encoger = true, conocidos = false }
       }
       if (k % 250 === 249 && !P.estado.crono.corriendo && !(P.estado.transicion && P.estado.transicion.estado === 'reproduciendo') && !P.estado.mod.giro) {
         pasos.push({ a: { t: '_persistir' }, dt: 0 });
-        const antes = JSON.stringify(P.estado); P.guardarYa(); const Q = nuevaPartida(mod, { reloj: crearReloj(reloj.ahora()), id }); const despues = JSON.stringify(Q.estado); Q.cancelarTimers(); Q.plan.detener();
+        const antes = JSON.stringify(P.estado); P.guardarYa(); const Q = nuevaPartida(mod, Object.assign({ reloj: crearReloj(reloj.ahora()), id }, opc)); const despues = JSON.stringify(Q.estado); Q.cancelarTimers(); Q.plan.detener();
         if (antes !== despues) fallo = { paso: pasos.length - 1, invariante: 'persistencia', detalle: diff(antes, despues) };
         continue;
       }
@@ -136,13 +137,13 @@ function fuzz(mod, { semilla = 1, n = 10000, encoger = true, conocidos = false }
   } finally { console.error = errOrig; try { P.cancelarTimers(); P.plan.detener(); } catch (e) { } }
   if (!fallo) return { ok: true, pasos: pasos.length };
   const hasta = pasos.slice(0, fallo.paso + 1);
-  fallo.minimo = encoger ? encogerSecuencia(mod, hasta, fallo.invariante) : hasta;
+  fallo.minimo = encoger ? encogerSecuencia(mod, hasta, fallo.invariante, opc) : hasta; fallo.opciones = opc;
   return { ok: false, pasos: pasos.length, fallo };
 }
 
 /** ddmin: quita trozos mientras el mismo invariante siga fallando. */
-function encogerSecuencia(mod, pasos, invariante) {
-  const falla = s => { const f = reproducir(mod, s); return !!(f && f.invariante === invariante); };
+function encogerSecuencia(mod, pasos, invariante, opc = {}) {
+  const falla = s => { const f = reproducir(mod, s, opc); return !!(f && f.invariante === invariante); };
   if (!falla(pasos)) return pasos; // no se reproduce aislado (depende de algo externo): se devuelve tal cual
   let s = pasos, trozos = 2;
   while (s.length >= 2) {

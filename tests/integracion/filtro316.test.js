@@ -52,7 +52,10 @@ let srv = null;
   assert.ok(!/RESPUESTASECRETA/.test(sal.todo() + pre.todo() + rec.todo()), 'rosco: ninguna respuesta al cargar');
   assert.ok(/RESPUESTASECRETAA/.test(ctl.todo()));
   await j('/api/directo/accion', { body: { m: 'mod', a: 'empezar' } }); await j('/api/directo/accion', { body: { m: 'mod', a: 'acierto' } }); await espera(250);
-  assert.ok(/RESPUESTASECRETAA/.test(sal.todo()), 'la acertada llega'); assert.ok(!/RESPUESTASECRETAB/.test(sal.todo()), 'la que falta no');
+  // Desde la Fase 3: la respuesta de una letra acertada no llega (ninguna pantalla pública la pinta, web/salida.js solo enseña la del fallo)
+  assert.ok(!/RESPUESTASECRETA/.test(sal.todo()), 'la acertada no llega');
+  await j('/api/directo/accion', { body: { m: 'mod', a: 'fallo' } }); await espera(250);
+  assert.ok(/RESPUESTASECRETAB/.test(sal.todo()), 'la fallada llega para enseñarla'); assert.ok(!/RESPUESTASECRETAA/.test(sal.todo()), 'la acertada sigue sin llegar');
 
   // La prueba del editor: la vista previa recibe la vista pública; los botones (controles=1), todo
   const dprev = await cliente({ rol: 'demo', demo: 'pl_ros', episodio: 'ep_ros', sesion: 'S1' }); await espera(300);

@@ -16,15 +16,7 @@ const vista = P => vistaPublica(P.plantilla.modulo, P.episodio.contenido.items, 
 const sinLetras = v => v === undefined || /^[^\p{L}\p{N}]*$/u.test(String(v).replace(/(^|\s)0(?=\s|$)/g, ''));
 
 // Campos que al empezar (sin revelar nada) no pueden llegar a la pantalla, o solo enmascarados
-const SECRETOS = {
-  paneles: ['fecha'], preguntas: ['correcta'], escalera: ['correcta'], publico: ['correcta'], intruso: ['intruso', 'explicacion'],
-  letras: ['frase'], ahorcado: ['palabra'], rosco: ['respuesta'], respuestas: ['respuestas'], lista: ['respuestas'], rara: ['respuestas'],
-  tablero: ['respuesta', 'pregunta'], cifra: ['valor'], revelado: ['respuesta'], pistas: ['respuesta', 'pista2', 'pista3', 'pista4', 'pista5'],
-  vf: ['correcta', 'explicacion'], duelo: ['respuesta'], parejas: ['a', 'b'], cadena: ['respuesta'], categorias: ['ejemplos'],
-  conexiones: ['grupo', 'palabras'], apuesta: ['respuesta'], mezcla: ['nombre1', 'nombre2', 'nombre3'], zoom: ['respuesta'], silueta: ['respuesta'],
-  logo: ['respuesta'], voz: ['respuesta'], intro: ['respuesta'], sonido: ['respuesta'], mapa: ['x', 'y'], bomba: ['respuesta'], tresenraya: ['respuesta'],
-  flota: ['respuesta'], riesgo: ['respuesta'], dados: ['respuesta'], mimica: ['palabra']
-};
+const { SECRETOS } = require('../utilidades/secretos');
 
 test('al empezar, ningún concurso deja ver una solución', () => {
   for (const mod of Object.keys(MODULOS)) {

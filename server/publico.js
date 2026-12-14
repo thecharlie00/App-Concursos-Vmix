@@ -53,7 +53,10 @@ const P = {
     const usadas = new Set(m.usadas || []);
     return { items: cada(items, (i, it) => (i === m.idx && ['resuelto', 'perdido'].includes(m.fase)) ? it : Object.assign(it, { palabra: mascara(it.palabra, i === m.idx ? usadas : [], true) })) };
   },
-  rosco: (items, m) => ({ items: cada(items, (i, it) => (m.terminado || (m.e[i] || 0) !== 0) ? it : sin(it, 'respuesta')) }),
+  // 3.16.2: la respuesta de cada letra llega solo cuando se acierta o se falla; al terminar, las que quedaron sin jugar
+  // no se enseñan en pantalla, así que tampoco se mandan
+  // (la pantalla solo enseña la respuesta de la última letra fallada: un acierto ya lo ha dicho el concursante)
+  rosco: (items, m, r) => ({ items: cada(items, (i, it) => r.respuestaFallo !== false && m.ultimo && m.ultimo.i === i && m.e[i] === 2 ? it : sin(it, 'respuesta')) }),
   respuestas(items, m) {
     const rev = new Set(m.reveladas || []);
     return { items: cada(items, (i, it) => i === m.idx ? Object.assign(it, { respuestas: listaOculta(it.respuestas, rev, 8) }) : Object.assign(it, { respuestas: listaOculta(it.respuestas, new Set(), 8) })) };
@@ -68,7 +71,9 @@ const P = {
   },
   tablero(items, m) {
     const usadas = new Set(m.usadas || []);
-    return { items: cada(items, (i, it) => usadas.has(i) || (i === m.abierta && m.fase === 'respuesta') ? it : i === m.abierta ? sin(it, 'respuesta') : sin(it, 'respuesta', 'pregunta')) };
+    // 3.16.2: la respuesta solo mientras se enseña (tarjeta abierta en fase «respuesta»): una casilla usada sin enseñarla
+    // no la manda nunca. La pregunta, desde que se abre.
+    return { items: cada(items, (i, it) => i === m.abierta && m.fase === 'respuesta' ? it : (usadas.has(i) || i === m.abierta) ? sin(it, 'respuesta') : sin(it, 'respuesta', 'pregunta')) };
   },
   masomenos: (items, m) => ({ items: cada(items, (i, it) => i < m.idx || (i === m.idx && m.fase === 'revelado') ? it : sin(it, 'valor')) }),
   cifra: (items, m) => ({ items: cada(items, (i, it) => i === m.idx && m.fase === 'revelado' ? it : sin(it, 'valor')) }),
@@ -105,7 +110,8 @@ const P = {
   cadena(items, m) {
     const res = m.res || [];
     return { items: cada(items, (i, it) => {
-      if (res[i] !== 1 && !m.fin) delete it.respuesta;
+      // 3.16.2: solo las acertadas y la de la pregunta actual una vez resuelta (al acabar no se enseñan las demás)
+      if (res[i] !== 1 && !(i === m.idx && m.fase && m.fase !== 'jugando')) delete it.respuesta;
       if (i === m.idx) { const prev = items[i - 1], t = String(prev ? prev.respuesta : (items[i] || {}).respuesta || '').trim(); it.empieza = prev ? t.slice(-1) : t.slice(0, 1); }
       return it;
     }) };
