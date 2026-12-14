@@ -13,7 +13,7 @@
  *     real solo cuando se revela. Lo mismo con el reparto de las cajas, las parejas, los grupos de «Conexiones» y los
  *     barcos de «Hundir la flota», que se ven solo a medida que se destapan.
  *
- * Todo es puro: (filas, estado del módulo, reglas) → { items, mod, reglas }. Se prueba en test/unit/publico.test.js.
+ * Todo es puro: (filas, estado del módulo, reglas) → { items, mod, reglas }. Se prueba en tests/unit/publico.test.js.
  */
 const { colocarBarcos, normLetra, partesHueco } = require('../web/compartido');
 

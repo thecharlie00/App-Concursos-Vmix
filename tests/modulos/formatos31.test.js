@@ -1,7 +1,7 @@
 // 3.1: los cuatro concursos nuevos (pistas, cifra, verdadero o falso, parejas) y el rosco con el abecedario completo
 const assert = require('assert'), os = require('os'), path = require('path'), fs = require('fs');
-const { MODULOS, EJEMPLOS } = require('../server/modulos');
-const { Almacen } = require('../server/almacen'); const { Partida } = require('../server/motor');
+const { MODULOS, EJEMPLOS } = require('../../server/modulos');
+const { Almacen } = require('../../server/almacen'); const { Partida } = require('../../server/motor');
 const ctx = (mod, items, reglas = {}) => { const r = {}; MODULOS[mod].reglas.forEach(x => r[x.k] = x.def); return { contenido: { items }, reglas: Object.assign(r, reglas) }; };
 const run = (mod, c, pasos) => { let st = MODULOS[mod].init(c.contenido, c.reglas), evs = []; for (const [a, args] of pasos) { const r = MODULOS[mod].aplicar(st, a, args || {}, c); st = r.estado; evs = evs.concat(r.eventos); } return { st, evs }; };
 

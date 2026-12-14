@@ -1,6 +1,6 @@
 // Prueba de resistencia: miles de acciones al azar en cada concurso sin que nada falle
 const assert = require('assert'); const os = require('os'); const path = require('path'); const fs = require('fs');
-const { Almacen } = require('../server/almacen'); const { Partida } = require('../server/motor'); const { MODULOS, EJEMPLOS } = require('../server/modulos');
+const { Almacen } = require('../../server/almacen'); const { Partida } = require('../../server/motor'); const { MODULOS, EJEMPLOS } = require('../../server/modulos');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fuzz-')); const al = new Almacen(dir); al.abrir(al.crear('Fuzz'));
 const errores = []; const ce = console.error; console.error = (...a) => errores.push(a.join(' '));
 const ACC = ['iluminar', 'revelar', 'tapar', 'siguiente', 'anterior', 'revelarTodas', 'ordenar', 'reiniciar', 'girar', 'girarA', 'parar', 'mostrarPregunta', 'mostrarOpciones', 'elegir', 'cincuenta', 'ocultar', 'ir',

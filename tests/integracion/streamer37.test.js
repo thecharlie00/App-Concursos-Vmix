@@ -1,7 +1,7 @@
 // PlatóLive 3.7: funciones para streamers. «El chat adivina» con el chat de Twitch (de mentira), ranking del chat,
 // cuenta de Twitch (API y EventSub de mentira): encuesta nativa sumada a la votación, predicción, avisos y reglas.
 const assert = require('assert'), http = require('http'), { WebSocketServer } = require('ws');
-const CJ = require('../server/chatjuego'), { MODULOS, EJEMPLOS, reglasCon } = require('../server/modulos');
+const CJ = require('../../server/chatjuego'), { MODULOS, EJEMPLOS, reglasCon } = require('../../server/modulos');
 const PUERTO = Number(process.env.PUERTO || 8770), B = 'http://localhost:' + PUERTO;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const j = async (u, o) => (await fetch(B + u, o && { method: o.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body || {}) })).json();

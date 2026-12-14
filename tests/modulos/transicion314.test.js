@@ -1,6 +1,6 @@
 // 3.14: transiciones con línea de tiempo — esquema, motor (lanzar, fin, cancelar, interrumpir, cortes del mezclador), entrada automática
 const assert = require('assert');
-const TRE = require('../web/transicion-esquema'), { Partida } = require('../server/motor'), { EJEMPLOS } = require('../server/modulos');
+const TRE = require('../../web/transicion-esquema'), { Partida } = require('../../server/motor'), { EJEMPLOS } = require('../../server/modulos');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
 // --- Esquema: normaliza en vez de rechazar ---

@@ -5,7 +5,7 @@ let Clase = null; const rec = {};
 const falso = { InstanceStatus: { Ok: 'ok', Connecting: 'c', ConnectionFailure: 'f', AuthenticationFailure: 'a' }, combineRgb: (r, g, b) => (r << 16) + (g << 8) + b, runEntrypoint: C => { Clase = C; },
   InstanceBase: class { updateStatus(s, m) { rec.estado = s; } log() { } setActionDefinitions(d) { rec.acciones = d; } setFeedbackDefinitions(d) { rec.feedbacks = d; } setVariableDefinitions(d) { rec.vdefs = d; } setPresetDefinitions(d) { rec.presets = d; } setVariableValues(v) { rec.vars = Object.assign(rec.vars || {}, v); } checkFeedbacks() { } } };
 const orig = Module._load; Module._load = function (req, ...r) { return req === '@companion-module/base' ? falso : orig.call(this, req, ...r); };
-require(path.join(__dirname, '../companion/main.js'));
+require(path.join(__dirname, '../../companion/main.js'));
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const j = async u => (await fetch(B + u)).json();
 (async () => {

@@ -16,7 +16,7 @@ function cliente(params) {
 
 let srv = null;
 (async () => {
-  srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PUERTO: String(PUERTO), PLATOLIVE_DATOS: DATOS, PLATOLIVE_SIN_NAVEGADOR: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
+  srv = spawn(process.execPath, [path.join(__dirname, '..', '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PUERTO: String(PUERTO), PLATOLIVE_DATOS: DATOS, PLATOLIVE_SIN_NAVEGADOR: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stdout.on('data', () => { }); srv.stderr.on('data', () => { });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/api/info')).ok) break; } catch (e) { } await espera(100); }
 

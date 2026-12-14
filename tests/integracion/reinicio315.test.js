@@ -13,7 +13,7 @@ const vs = http.createServer((req, res) => { const u = new URL(req.url, 'http://
 
 let srv = null;
 async function arrancar() {
-  srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PUERTO: String(PUERTO), PLATOLIVE_DATOS: DATOS, PLATOLIVE_SIN_NAVEGADOR: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
+  srv = spawn(process.execPath, [path.join(__dirname, '..', '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PUERTO: String(PUERTO), PLATOLIVE_DATOS: DATOS, PLATOLIVE_SIN_NAVEGADOR: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stdout.on('data', () => { }); srv.stderr.on('data', d => process.stderr.write(d));
   for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/api/info')).ok) return; } catch (e) { } await espera(100); }
   throw new Error('El servidor no arranca');

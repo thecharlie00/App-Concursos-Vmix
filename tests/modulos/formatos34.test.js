@@ -1,7 +1,7 @@
 // 3.4: los 25 concursos nuevos. Recorre cada uno con sus acciones y comprueba las reglas principales.
 const assert = require('assert'), os = require('os'), path = require('path'), fs = require('fs');
-const { MODULOS, EJEMPLOS, reglasCon } = require('../server/modulos');
-const { Almacen } = require('../server/almacen'); const { Partida } = require('../server/motor');
+const { MODULOS, EJEMPLOS, reglasCon } = require('../../server/modulos');
+const { Almacen } = require('../../server/almacen'); const { Partida } = require('../../server/motor');
 const NUEVOS = ['cadena', 'hueco', 'categorias', 'intruso', 'lista', 'conexiones', 'apuesta', 'mezcla', 'zoom', 'silueta', 'logo', 'diferencias', 'mapa', 'voz', 'intro', 'sonido', 'cajas', 'bomba', 'tresenraya', 'flota', 'riesgo', 'dados', 'encuesta', 'publico', 'mimica'];
 const ctx = (mod, extra = {}) => Object.assign({ contenido: EJEMPLOS[mod], reglas: reglasCon(mod, {}), ahora: 1000, jugadores: [{}, {}, {}], votacion: { votos: [7, 3], total: 10 } }, extra);
 const run = (mod, pasos, c = ctx(mod)) => { const M = MODULOS[mod]; let st = M.init(c.contenido, c.reglas), evs = []; for (const [a, args] of pasos) { const r = M.aplicar(st, a, args || {}, c); st = r.estado; evs = evs.concat(r.eventos); } return { st, evs, tipos: evs.map(e => e.tipo) }; };

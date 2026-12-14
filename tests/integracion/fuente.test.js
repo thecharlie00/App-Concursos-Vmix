@@ -1,6 +1,6 @@
 // Contenido desde una hoja: CSV local y por HTTP (como Google Sheets), títulos en otro orden, y protección del episodio en directo
 const assert = require('assert'), fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
-const T = require('../server/tabla'); const B = 'http://localhost:' + (process.env.PUERTO || 8770);
+const T = require('../../server/tabla'); const B = 'http://localhost:' + (process.env.PUERTO || 8770);
 const j = async (u, o = {}) => { const r = await fetch(B + u, Object.assign({ headers: { 'Content-Type': 'application/json' } }, o)); return Object.assign(await r.json(), { _s: r.status }); };
 (async () => {
   assert.strictEqual(T.urlDescarga('https://docs.google.com/spreadsheets/d/ABC_1-x/edit#gid=123'), 'https://docs.google.com/spreadsheets/d/ABC_1-x/export?format=csv&gid=123');

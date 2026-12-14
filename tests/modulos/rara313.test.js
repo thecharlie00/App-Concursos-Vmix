@@ -1,6 +1,6 @@
 // 3.13: «Cuanto más rara, mejor» (al estilo de Krillion): puntos por rareza, fallos que restan tiempo, fin al acabar el reloj y el chat jugando
 const assert = require('assert');
-const { MODULOS, EJEMPLOS, reglasCon } = require('../server/modulos'), { Partida } = require('../server/motor'), CJ = require('../server/chatjuego');
+const { MODULOS, EJEMPLOS, reglasCon } = require('../../server/modulos'), { Partida } = require('../../server/motor'), CJ = require('../../server/chatjuego');
 const M = MODULOS.rara, C = EJEMPLOS.rara, R = reglasCon('rara', {});
 const ctx = (r = R) => ({ contenido: C, reglas: r, jugadores: [{}, {}] });
 const ap = (st, a, args = {}, r) => M.aplicar(st, a, args, ctx(r));

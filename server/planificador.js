@@ -7,7 +7,7 @@
  * mirar; si falta poco, espera justo lo que queda. Así un corte de vMix sale en su milisegundo aunque el proceso
  * haya estado ocupado.
  *
- * El reloj y los temporizadores se inyectan para poder probarlo con un reloj simulado (test/unit/planificador.test.js).
+ * El reloj y los temporizadores se inyectan para poder probarlo con un reloj simulado (tests/unit/planificador.test.js).
  */
 
 /**

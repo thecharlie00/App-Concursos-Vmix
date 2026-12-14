@@ -1,7 +1,7 @@
 // PlatóLive 3.8: comunidad del chat. Chat de Kick (Pusher de mentira), monedas, comandos, tienda, sorteo, apuestas con monedas,
 // «Último en pie» con las preguntas de opciones, meta, mensajes del bot y atajos nuevos.
 const assert = require('assert'), http = require('http'), WebSocket = require('ws'), { WebSocketServer } = WebSocket;
-const { canalKick, textoKick } = require('../server/chat');
+const { canalKick, textoKick } = require('../../server/chat');
 const PUERTO = Number(process.env.PUERTO || 8770), B = 'http://localhost:' + PUERTO;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const j = async (u, o) => (await fetch(B + u, o && { method: o.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body || {}) })).json();

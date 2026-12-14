@@ -1,0 +1,4191 @@
+{
+ "generado": "tests/utilidades/inventario.js",
+ "version": "3.16.0",
+ "permisos": [
+  {
+   "linea": 414,
+   "canal": "WS { t: \"accion\" }",
+   "quien": "cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba."
+  },
+  {
+   "linea": 415,
+   "canal": "WS { t: \"accion\" } desde papel demo",
+   "quien": "cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox)"
+  },
+  {
+   "linea": 959,
+   "canal": "HTTP POST /api/directo/accion",
+   "quien": "autorizado(req)"
+  },
+  {
+   "linea": 877,
+   "canal": "HTTP GET /atajo/…",
+   "quien": "autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix"
+  },
+  {
+   "linea": 409,
+   "canal": "WS { t: \"pulsar\" }",
+   "quien": "papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN"
+  },
+  {
+   "linea": 410,
+   "canal": "WS { t: \"elegir\" }",
+   "quien": "papel pulsador autorizado (elige qué jugador es)"
+  },
+  {
+   "linea": 411,
+   "canal": "WS { t: \"votar\" }",
+   "quien": "papel votante; no pide PIN"
+  },
+  {
+   "linea": 342,
+   "canal": "interno",
+   "quien": "temporizadores del servidor (alAcabarTiempo, transiciones, crono)"
+  }
+ ],
+ "motor": [
+  {
+   "m": "transicion",
+   "sub": [
+    "lanzar",
+    "mezclador",
+    "fin",
+    "cancelar"
+   ],
+   "cambia": [],
+   "linea": 133
+  },
+  {
+   "m": "animar",
+   "sub": [],
+   "cambia": [
+    "sinAnimar"
+   ],
+   "linea": 134
+  },
+  {
+   "m": "presentar",
+   "sub": [],
+   "cambia": [
+    "p"
+   ],
+   "linea": 141
+  },
+  {
+   "m": "escena",
+   "sub": [],
+   "cambia": [
+    "escena"
+   ],
+   "linea": 142
+  },
+  {
+   "m": "diseno",
+   "sub": [],
+   "cambia": [
+    "diseno"
+   ],
+   "linea": 143
+  },
+  {
+   "m": "guias",
+   "sub": [],
+   "cambia": [
+    "guias"
+   ],
+   "linea": 144
+  },
+  {
+   "m": "ensayo",
+   "sub": [],
+   "cambia": [
+    "ensayo"
+   ],
+   "linea": 145
+  },
+  {
+   "m": "marcador",
+   "sub": [],
+   "cambia": [],
+   "linea": 146
+  },
+  {
+   "m": "turno",
+   "sub": [],
+   "cambia": [
+    "marcador"
+   ],
+   "linea": 147
+  },
+  {
+   "m": "puntos",
+   "sub": [],
+   "cambia": [
+    "marcador"
+   ],
+   "linea": 148
+  },
+  {
+   "m": "setPuntos",
+   "sub": [],
+   "cambia": [
+    "marcador"
+   ],
+   "linea": 149
+  },
+  {
+   "m": "crono",
+   "sub": [
+    "iniciar",
+    "pausar",
+    "reiniciar",
+    "visible",
+    "restar"
+   ],
+   "cambia": [
+    "crono"
+   ],
+   "linea": 150
+  },
+  {
+   "m": "pulsador",
+   "sub": [
+    "armar",
+    "desarmar",
+    "reiniciar",
+    "rearmarSin",
+    "decidir",
+    "pulsar"
+   ],
+   "cambia": [
+    "pulsador"
+   ],
+   "linea": 151
+  },
+  {
+   "m": "apuesta",
+   "sub": [],
+   "cambia": [
+    "marcador"
+   ],
+   "linea": 152
+  },
+  {
+   "m": "resolverApuesta",
+   "sub": [],
+   "cambia": [
+    "marcador"
+   ],
+   "linea": 153
+  },
+  {
+   "m": "comodin",
+   "sub": [],
+   "cambia": [],
+   "linea": 154
+  },
+  {
+   "m": "votacion",
+   "sub": [
+    "abrir",
+    "desdePregunta",
+    "cerrar",
+    "mostrar",
+    "borrar"
+   ],
+   "cambia": [
+    "votacion"
+   ],
+   "linea": 165
+  },
+  {
+   "m": "chatGana",
+   "sub": [],
+   "cambia": [
+    "chat"
+   ],
+   "linea": 167
+  },
+  {
+   "m": "chatRanking",
+   "sub": [],
+   "cambia": [],
+   "linea": 173
+  },
+  {
+   "m": "alerta",
+   "sub": [],
+   "cambia": [
+    "chat"
+   ],
+   "linea": 179
+  },
+  {
+   "m": "comunidad",
+   "sub": [],
+   "cambia": [],
+   "linea": 184
+  },
+  {
+   "m": "votosExternos",
+   "sub": [],
+   "cambia": [],
+   "linea": 189
+  },
+  {
+   "m": "cuadro",
+   "sub": [],
+   "cambia": [
+    "torneo"
+   ],
+   "linea": 194
+  },
+  {
+   "m": "podio",
+   "sub": [],
+   "cambia": [
+    "torneo"
+   ],
+   "linea": 194
+  },
+  {
+   "m": "audio",
+   "sub": [],
+   "cambia": [],
+   "linea": 199
+  },
+  {
+   "m": "sfx",
+   "sub": [],
+   "cambia": [],
+   "linea": 208
+  },
+  {
+   "m": "clasificacion",
+   "sub": [],
+   "cambia": [
+    "clasificacion"
+   ],
+   "linea": 210
+  },
+  {
+   "m": "pieza",
+   "sub": [],
+   "cambia": [
+    "piezas"
+   ],
+   "linea": 216
+  },
+  {
+   "m": "desempate",
+   "sub": [],
+   "cambia": [],
+   "linea": 217
+  },
+  {
+   "m": "rotulo",
+   "sub": [],
+   "cambia": [],
+   "linea": 226
+  },
+  {
+   "m": "reiniciar",
+   "sub": [],
+   "cambia": [
+    "chat",
+    "clasificacion",
+    "ensayo",
+    "escena",
+    "guias",
+    "marcador",
+    "pulsador",
+    "votacion"
+   ],
+   "linea": 233
+  },
+  {
+   "m": "deshacer",
+   "sub": [],
+   "cambia": [
+    "chat",
+    "clasificacion",
+    "ensayo",
+    "escena",
+    "guias",
+    "marcador",
+    "pulsador",
+    "votacion"
+   ],
+   "linea": 239
+  }
+ ],
+ "concursos": [
+  {
+   "modulo": "paneles",
+   "nombre": "Paneles que se revelan",
+   "ejemplo": 6,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "iluminar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "e"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ordenar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "o"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "e",
+      "o"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "e"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelarTodas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "e"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "e"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "tapar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "e"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "ruleta",
+   "nombre": "Ruleta",
+   "ejemplo": 8,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "girar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "giro",
+      "resultado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "girarA",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "giro",
+      "resultado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "parar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "angulo",
+      "giro",
+      "resultado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resultado"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "preguntas",
+   "nombre": "Preguntas con opciones",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "quitadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "cincuenta",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "quitadas",
+      "usados50"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "elegir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "quitadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarOpciones",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarPregunta",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ocultar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "quitadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "quitadas",
+      "usados50"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "quitadas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "letras",
+   "nombre": "Panel de letras",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "resuelto",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "letra",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resuelto",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "resuelto",
+      "usadas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "rosco",
+   "nombre": "Rosco de letras",
+   "ejemplo": 27,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actual",
+      "e",
+      "ultimo",
+      "vuelta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "empezar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actual",
+      "e",
+      "ultimo",
+      "vuelta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actual",
+      "e"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pasa",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actual",
+      "ultimo"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actual",
+      "e",
+      "ultimo",
+      "vuelta"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "respuestas",
+   "nombre": "Respuestas ocultas",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "reveladas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "reveladas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarPregunta",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "quitarFallo",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "reveladas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "reveladas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelarTodas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "reveladas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "reveladas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "tablero",
+   "nombre": "Tablero de categorías",
+   "ejemplo": 9,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "abrir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta",
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "resultado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "cerrar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta",
+      "fase",
+      "resultado",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "devolver",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resultado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarRespuesta",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta",
+      "fase",
+      "resultado",
+      "usadas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "masomenos",
+   "nombre": "Más o menos",
+   "ejemplo": 5,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuesta",
+      "fase",
+      "idx",
+      "ok"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuesta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "menos",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuesta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuesta",
+      "fase",
+      "idx",
+      "mejor",
+      "ok",
+      "racha"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "mejor",
+      "ok",
+      "racha"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuesta",
+      "fase",
+      "idx",
+      "ok"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "revelado",
+   "nombre": "Foto que se revela",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "descubrir",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "paso"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "pistas",
+   "nombre": "¿Quién soy? (pistas)",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "vistas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "vistas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pista",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "vistas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "vistas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "vistas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "cifra",
+   "nombre": "Acierta la cifra",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas",
+      "fase",
+      "ganadores",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "apuesta",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "quitarApuesta",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas",
+      "fase",
+      "ganadores"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ganadores"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas",
+      "fase",
+      "ganadores",
+      "idx"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "vf",
+   "nombre": "Verdadero o falso",
+   "ejemplo": 5,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "falso",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "res",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "res",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pasar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "res",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "verdadero",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "res",
+      "ultima"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "parejas",
+   "nombre": "Parejas (memoria)",
+   "ejemplo": 6,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "barajar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas",
+      "intentos",
+      "orden",
+      "semilla"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas",
+      "hechas",
+      "intentos",
+      "orden",
+      "semilla"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "tapar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "voltear",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas",
+      "hechas",
+      "intentos"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "ordena",
+   "nombre": "Ordena (¿en qué orden pasó?)",
+   "ejemplo": 6,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "colocar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "prop"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "comprobar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "limpiar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "prop"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "quitar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "prop"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "prop"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "solucion",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "escalera",
+   "nombre": "Escalera de premios",
+   "ejemplo": 10,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "c50",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "quitadas",
+      "usados"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "deshacerFin",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "fin",
+      "ganado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "devolverComodin",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "elegir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "nivel",
+      "quitadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "llamada",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "usados"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "plantarse",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "ganado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "publico",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "usados"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "fin",
+      "ganado",
+      "nivel",
+      "quitadas",
+      "usados"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "fin",
+      "ganado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "subir",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "nivel",
+      "quitadas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "ahorcado",
+   "nombre": "Ahorcado (palabra oculta)",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallaResolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "ir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "letra",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "quitarFallo",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "usadas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase",
+      "idx",
+      "usadas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "duelo",
+   "nombre": "Duelo cara a cara",
+   "ejemplo": 12,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar",
+    "retomar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "finEn",
+      "idx",
+      "t",
+      "turno",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "aviso",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "cambiarTurno",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "turno"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "empezar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "empezado",
+      "finEn"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pareja",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "pasar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "finEn",
+      "idx",
+      "perdedor",
+      "t",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pausar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "finEn",
+      "t"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "empezado",
+      "finEn",
+      "idx",
+      "perdedor",
+      "t",
+      "turno",
+      "ultima"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "saltar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "segundos",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "t"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "tiempo",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    }
+   ]
+  },
+  {
+   "modulo": "cadena",
+   "nombre": "Cadena de palabras",
+   "ejemplo": 8,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "mejor",
+      "racha",
+      "res"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "res"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "racha",
+      "res"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pasar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "racha",
+      "res"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "mejor",
+      "racha",
+      "res"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "res"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "hueco",
+   "nombre": "Palabra que falta",
+   "ejemplo": 4,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "letras"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pista",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "letras"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reabrir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "letras"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "letras"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "categorias",
+   "nombre": "Categorías encadenadas",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "ganador",
+      "idx",
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fuera",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "ganador",
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "ganador",
+      "idx",
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revivir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "ganador",
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "ganador",
+      "idx",
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "turno",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "vale",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "t",
+      "vivos"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "intruso",
+   "nombre": "Una entre cuatro (el intruso)",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "elegir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "lista",
+   "nombre": "Lista oculta (top 10)",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "rev"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "destapar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "rev"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "rev"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "rendirse",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "idx",
+      "rev"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "tapar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "rev"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "conexiones",
+   "nombre": "Conexiones (4 grupos de 4)",
+   "ejemplo": 4,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "comprobar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "limpiar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "sel"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "marcar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "sel"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "hechos",
+      "sel"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "hechos",
+      "sel"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    }
+   ]
+  },
+  {
+   "modulo": "apuesta",
+   "nombre": "Pregunta con apuesta",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarPregunta",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarRespuesta",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "mezcla",
+   "nombre": "¿Quién es? por partes",
+   "ejemplo": 1,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "ok"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "quitar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "ok"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "ok",
+      "separada"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "separar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "ok",
+      "separada"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    }
+   ]
+  },
+  {
+   "modulo": "zoom",
+   "nombre": "Zoom (de cerca a lejos)",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "aclarar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "paso"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "silueta",
+   "nombre": "Silueta",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "aclarar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "paso"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "logo",
+   "nombre": "Logo borroso",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "aclarar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "paso"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "paso",
+      "resuelto"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "diferencias",
+   "nombre": "Las diferencias",
+   "ejemplo": 1,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "encontrar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "enc"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarTodas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "todas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "quitar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "enc",
+      "todas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "enc",
+      "todas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    }
+   ]
+  },
+  {
+   "modulo": "mapa",
+   "nombre": "Mapa: ¿dónde está?",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ganadores",
+      "idx",
+      "marcas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "borrar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "marcas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "marcar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "marcas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ganadores",
+      "idx",
+      "marcas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ganadores"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ganadores",
+      "idx",
+      "marcas"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "voz",
+   "nombre": "¿De quién es esta voz?",
+   "ejemplo": 1,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "escuchar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "paso",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "parar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "paso",
+      "reproduccion",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "intro",
+   "nombre": "Intro musical",
+   "ejemplo": 1,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "escuchar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "paso",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "parar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "paso",
+      "reproduccion",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "sonido",
+   "nombre": "Sonido misterioso",
+   "ejemplo": 1,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "escuchar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mas",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "paso",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "parar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "paso",
+      "reproduccion",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "resolver",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "parado",
+      "reproduccion",
+      "resuelto"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "parado"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "cajas",
+   "nombre": "Cajas (¿trato o no?)",
+   "ejemplo": 16,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "abrir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas",
+      "oferta",
+      "ofertas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "abrirPropia",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas",
+      "fin"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "cambiar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "elegir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "propia"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "llamar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "oferta",
+      "ofertas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "noTrato",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "oferta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abiertas",
+      "fin",
+      "oferta",
+      "ofertas",
+      "propia",
+      "trato"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "trato",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin",
+      "oferta",
+      "trato"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "bomba",
+   "nombre": "Bomba de relojería",
+   "ejemplo": 8,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar",
+    "retomar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "portador"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "boom",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "encender",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "finEn",
+      "restante"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "nueva",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [],
+     "alcanzada": false
+    },
+    {
+     "id": "pausar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "finEn",
+      "restante"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "portador",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "portador"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "corriendo",
+      "finEn",
+      "idx",
+      "portador",
+      "restante"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "tresenraya",
+   "nombre": "Tres en raya de preguntas",
+   "ejemplo": 9,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "abrir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta",
+      "c",
+      "t"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "cerrar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta",
+      "t"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "abierta",
+      "c",
+      "t"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "turno",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "t"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "vaciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "c"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "flota",
+   "nombre": "Hundir la flota",
+   "ejemplo": 6,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "disparos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "disparar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "disparos",
+      "idx",
+      "tiros"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrarBarcos",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fin"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "disparos",
+      "fin",
+      "idx",
+      "tiros"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "idx"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "riesgo",
+   "nombre": "Escalera de riesgo",
+   "ejemplo": 6,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "nivel"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "nivel",
+      "ultimo"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "plantarse",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "nivel",
+      "ultimo"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx",
+      "nivel",
+      "ultimo"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "saltar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "idx"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "dados",
+   "nombre": "Dados",
+   "ejemplo": 8,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ok"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "fallo",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ok"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "n",
+      "ok",
+      "tirada",
+      "usadas",
+      "valor"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "tirar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx",
+      "n",
+      "tirada",
+      "usadas",
+      "valor"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "encuesta",
+   "nombre": "Encuesta en directo",
+   "ejemplo": 3,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "abrir",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "apuestas",
+      "fase",
+      "ganadores",
+      "idx",
+      "real"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "apuesta",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "cerrar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "apuestas",
+      "fase",
+      "ganadores",
+      "idx",
+      "real",
+      "total",
+      "votos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "ganadores",
+      "real",
+      "total",
+      "votos"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "apuestas",
+      "fase",
+      "ganadores",
+      "idx",
+      "real"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "publico",
+   "nombre": "El público contra el concursante",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "ult"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "elegir",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "mostrar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "marcador",
+      "ult"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "revelar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "marcador",
+      "ult"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "elegida",
+      "fase",
+      "idx",
+      "ult"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "mimica",
+   "nombre": "Mímica o dibujo",
+   "ejemplo": 4,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "acierto",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "actor",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actor"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "empezar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "pasar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actor",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "actor",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    }
+   ]
+  },
+  {
+   "modulo": "rara",
+   "nombre": "Cuanto más rara, mejor",
+   "ejemplo": 2,
+   "contrato": [
+    "init",
+    "acciones",
+    "aplicar",
+    "alAcabarTiempo"
+   ],
+   "salida": true,
+   "acciones": [
+    {
+     "id": "anterior",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "fallos",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "empezar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "quitar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "reiniciar",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "fallos",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "responder",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "siguiente",
+     "enBotones": true,
+     "enCodigo": false,
+     "conDatos": false,
+     "cambia": [
+      "dichas",
+      "fallos",
+      "fase",
+      "idx"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "terminar",
+     "enBotones": true,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fase"
+     ],
+     "alcanzada": true
+    },
+    {
+     "id": "texto",
+     "enBotones": false,
+     "enCodigo": true,
+     "conDatos": false,
+     "cambia": [
+      "fallos",
+      "fase"
+     ],
+     "alcanzada": true
+    }
+   ]
+  }
+ ]
+}

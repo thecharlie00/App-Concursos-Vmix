@@ -1,6 +1,6 @@
 // Pulsadores, votación, apuestas, comodines y desempate
 const assert = require('assert'); const os = require('os'); const path = require('path'); const fs = require('fs');
-const { Almacen } = require('../server/almacen'); const { Partida } = require('../server/motor');
+const { Almacen } = require('../../server/almacen'); const { Partida } = require('../../server/motor');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'est-')); const al = new Almacen(dir); al.abrir(al.crear('Prueba'));
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const jug = [{ nombre: 'Ana', color: '#f00', camara: 'Cam 1' }, { nombre: 'Luis' }, { nombre: 'Eva' }];

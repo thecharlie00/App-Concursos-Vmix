@@ -1,5 +1,5 @@
 const assert = require('assert'); const os = require('os'); const path = require('path'); const fs = require('fs');
-const { Almacen } = require('../server/almacen'); const { Partida } = require('../server/motor');
+const { Almacen } = require('../../server/almacen'); const { Partida } = require('../../server/motor');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'est-')); const al = new Almacen(dir); const id = al.crear('Prueba'); const p = al.abrir(id);
 const mk = (modulo, items, reglas = {}) => { const pl = { id: 'p' + modulo, nombre: modulo, modulo, reglas, escena: {}, sonidos: {}, vmix: [] }; const ep = { id: 'e' + modulo, nombre: 'ep', plantillaId: pl.id, contenido: { items }, jugadores: [{ nombre: 'Ana' }, { nombre: 'Luis' }], rotulos: {}, crono: { segundos: 30 } }; p.plantillas.push(pl); p.episodios.push(ep); return { pl, ep }; };
 let out = [];
@@ -58,7 +58,7 @@ P = run(pl, ep);
 P.ejecutar({ m: 'mod', a: 'revelar', args: { i: 1 } }); P.ejecutar({ m: 'mod', a: 'revelar', args: { i: 1 } }); assert.deepStrictEqual(P.estado.marcador.puntos, [20, 0]);
 for (let k = 0; k < 5; k++) P.ejecutar({ m: 'mod', a: 'fallo' }); assert.strictEqual(P.estado.mod.fallos, 3);
 P.ejecutar({ m: 'mod', a: 'revelarTodas' }); assert.deepStrictEqual(P.estado.mod.reveladas, [1, 0, 2]); assert.deepStrictEqual(P.estado.marcador.puntos, [20, 0]);
-assert.deepStrictEqual(require('../server/modulos').MODULOS.respuestas.lista({ respuestas: 'Paella 32\nTortilla: 20\nSin puntos' }).map(x => x.puntos), [32, 20, 0]);
+assert.deepStrictEqual(require('../../server/modulos').MODULOS.respuestas.lista({ respuestas: 'Paella 32\nTortilla: 20\nSin puntos' }).map(x => x.puntos), [32, 20, 0]);
 // rosco
 ({ pl, ep } = mk('rosco', [{ letra: 'A' }, { letra: 'B' }, { letra: 'C' }], { pararCrono: true, puntos: 10 }));
 P = run(pl, ep);

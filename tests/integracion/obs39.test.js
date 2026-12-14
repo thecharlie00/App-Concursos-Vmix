@@ -1,5 +1,5 @@
 // PlatóLive 3.9: OBS Studio por obs-websocket 5 (servidor de mentira con contraseña) y automatizaciones.
-const assert = require('assert'), { WebSocketServer } = require('ws'), { sha } = require('../server/obs');
+const assert = require('assert'), { WebSocketServer } = require('ws'), { sha } = require('../../server/obs');
 const PUERTO = Number(process.env.PUERTO || 8770), B = 'http://localhost:' + PUERTO, POBS = PUERTO + 1006;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const j = async (u, o) => (await fetch(B + u, o && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body || {}) })).json();

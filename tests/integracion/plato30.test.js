@@ -1,7 +1,7 @@
 // PlatóLive 3.0: licencia, chat en directo (votos de Twitch con un Twitch de mentira), generador con IA (con una IA de mentira),
 // clasificación animada, piezas propias y pantalla del recinto
 const assert = require('assert'), http = require('http'), { WebSocketServer } = require('ws');
-const LIC = require('../server/licencia'), { leerVoto, canalTwitch, videoYouTube, leerIrc } = require('../server/chat'), IA = require('../server/ia');
+const LIC = require('../../server/licencia'), { leerVoto, canalTwitch, videoYouTube, leerIrc } = require('../../server/chat'), IA = require('../../server/ia');
 const PUERTO = Number(process.env.PUERTO || 8770), B = 'http://localhost:' + PUERTO;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const j = async (u, o) => (await fetch(B + u, o && { method: o.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body || {}) })).json();
