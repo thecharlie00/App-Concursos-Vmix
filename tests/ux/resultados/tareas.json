@@ -1,0 +1,210 @@
+{
+ "1. Programa nuevo con 2 concursos": {
+  "resultado": "«Programa 1» con 2 concursos",
+  "segundo": true,
+  "clics": 9,
+  "teclas": 0,
+  "pantallas": 3,
+  "respuestaMs": {
+   "p50": 25,
+   "max": 76
+  },
+  "klmSegundos": 22.1,
+  "dialogos": [],
+  "pasos": [
+   "clic «＋ Usar»",
+   "clic «＋ Añadir»",
+   "clic «＋ A un programa»",
+   "clic «Crear programa con este concurso»",
+   "clic «Galería2»",
+   "clic «＋ Usar»",
+   "clic «＋ Añadir»",
+   "clic «＋ A un programa»",
+   "clic «Programa 11 concursos»"
+  ],
+  "segundosPrueba": 7.6,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "2. Corregir un acierto mal marcado": {
+  "resultado": "Jugador 1 0→0, Jugador 2 0→50",
+  "clics": 3,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 44,
+   "max": 48
+  },
+  "klmSegundos": 7.4,
+  "dialogos": [],
+  "pasos": [
+   "clic «+50»",
+   "clic «Deshacer Ctrl Z»",
+   "clic «+50»"
+  ],
+  "segundosPrueba": 3.6,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "3. Cambiar el nombre de un concursante": {
+  "clics": 3,
+  "teclas": 8,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 35,
+   "max": 35
+  },
+  "klmSegundos": 9.6,
+  "dialogos": [],
+  "pasos": [
+   "clic «Ejemplo · Preguntas con opcionesPregunta»",
+   "clic «Preguntas y jugadores»",
+   "clic main input[value=\"Jugador 1\"]",
+   "tecla Ctrl+a",
+   "escribe «Anabel»",
+   "tecla Tab"
+  ],
+  "segundosPrueba": 9.3,
+  "erroresConsola": 0,
+  "ok": false,
+  "fallo": "el nombre nuevo llega a la salida (en el proyecto: [\"Ejemplo · Preguntas con opciones\"]; en directo: \"\")"
+ },
+ "4. Recuperar la salida cerrada": {
+  "resultado": "de vuelta en 153 ms (incluye abrir la pestaña)",
+  "msHastaVerla": 153,
+  "clics": 1,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 29,
+   "max": 29
+  },
+  "klmSegundos": 2.5,
+  "dialogos": [],
+  "pasos": [
+   "clic «Copiar»"
+  ],
+  "segundosPrueba": 3,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "5. Stinger con corte de vMix": {
+  "resultado": "«Transición 1»: 2 pistas, corte en 500 ms, punto de corte 500 ms",
+  "clics": 4,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 33,
+   "max": 50
+  },
+  "klmSegundos": 9.8,
+  "dialogos": [],
+  "pasos": [
+   "clic «＋ Nueva»",
+   "clic «＋ Pista visual»",
+   "clic «Capa propia (panel encima)»",
+   "clic «＋ Corte de mezclador»"
+  ],
+  "segundosPrueba": 6,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "6. Siguiente concurso": {
+  "resultado": "Av Pág (atajo)",
+  "cambia": false,
+  "clics": 0,
+  "teclas": 1,
+  "pantallas": 0,
+  "respuestaMs": null,
+  "klmSegundos": 0.3,
+  "dialogos": [],
+  "pasos": [
+   "tecla PageDown"
+  ],
+  "segundosPrueba": 3.4,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "7. Pantalla dividida y vuelta": {
+  "resultado": "ok",
+  "clics": 2,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 63,
+   "max": 63
+  },
+  "klmSegundos": 4.9,
+  "dialogos": [],
+  "pasos": [
+   "clic «Pantalla dividida»",
+   "clic «Pantalla completa»"
+  ],
+  "segundosPrueba": 3.2,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "8. Votación con las opciones": {
+  "resultado": "abierta y cerrada",
+  "clics": 3,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 39,
+   "max": 39
+  },
+  "klmSegundos": 7.4,
+  "dialogos": [],
+  "pasos": [
+   "clic «Con las opciones de la pregunta»",
+   "clic «Abrir votación»",
+   "clic «Cerrar votación»"
+  ],
+  "segundosPrueba": 3.6,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "9. Bloquear y desbloquear": {
+  "resultado": "ok",
+  "clase": "bloqueado ",
+  "clics": 3,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 15,
+   "max": 138
+  },
+  "klmSegundos": 7.4,
+  "dialogos": [],
+  "pasos": [
+   "clic «Bloquear»",
+   "clic «+50»",
+   "clic «Desbloquear»"
+  ],
+  "segundosPrueba": 3.6,
+  "erroresConsola": 0,
+  "ok": true
+ },
+ "10. Primera pregunta en pantalla": {
+  "resultado": "{}",
+  "clics": 4,
+  "teclas": 0,
+  "pantallas": 1,
+  "respuestaMs": {
+   "p50": 32,
+   "max": 42
+  },
+  "klmSegundos": 9.8,
+  "dialogos": [
+   "confirm: ¿Reiniciar el concurso? Se tapa todo (se puede deshacer)."
+  ],
+  "pasos": [
+   "clic «↺ Reiniciar»",
+   "clic «Mostrar pregunta»",
+   "clic «Mostrar opciones»"
+  ],
+  "segundosPrueba": 4.1,
+  "erroresConsola": 0,
+  "ok": true
+ }
+}

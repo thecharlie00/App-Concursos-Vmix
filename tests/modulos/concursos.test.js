@@ -111,7 +111,7 @@ test('PL-020 · ruleta: con la misma semilla, el mismo resultado (para repetir u
 });
 
 test('bomba: con la misma semilla explota a la misma hora, y la hora cae siempre entre el mínimo y el máximo', () => {
-  const r = seed => { const reloj = crearReloj(0), P = nuevaPartida('bomba', { reloj, id: 'bo' + seed + Math.random(), reglas: { semilla: seed } }); const e = (P.acciones() || []).find(a => a.activo !== false && /empezar|encender|activar|iniciar/.test(a.id)); P.ejecutar({ m: 'mod', a: e.id, args: e.args || {} }); const f = P.estado.mod.finEn; P.cancelarTimers(); P.plan.detener(); return f; };
+  const r = seed => { const reloj = crearReloj(1e6), /* 0 no: «ctx.ahora || Date.now()» lo tomaría por «sin hora» */ P = nuevaPartida('bomba', { reloj, id: 'bo' + seed + Math.random(), reglas: { semilla: seed } }); const e = (P.acciones() || []).find(a => a.activo !== false && /empezar|encender|activar|iniciar/.test(a.id)); P.ejecutar({ m: 'mod', a: e.id, args: e.args || {} }); const f = P.estado.mod.finEn; P.cancelarTimers(); P.plan.detener(); return f; };
   assert.equal(r(4), r(4));
   const vals = []; for (let s = 1; s <= n(400); s++) vals.push(r(s));
   assert.ok(new Set(vals).size > vals.length * 0.5, 'las semillas distintas dan horas distintas');

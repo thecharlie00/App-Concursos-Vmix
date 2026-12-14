@@ -1,0 +1,461 @@
+{
+ "fecha": "2026-12-14T19:01:59.101Z",
+ "concursos": [
+  {
+   "concurso": "preguntas",
+   "normal": {
+    "textos": 11,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".num «Pregunta 1 de 2» 22px",
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 19,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".num «Pregunta 1 de 2»",
+     ".hex «Texto muy largo Te»",
+     "b «C»",
+     "span «Texto muy largo Te»",
+     "b «D»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".num «Pregunta 1 de 2»",
+     ".hex «Texto muy largo Te»",
+     "span «Texto muy largo Te»"
+    ],
+    "recortados": [
+     ".num «Pregunta 1 de 2»",
+     ".hex «Texto muy largo Te»",
+     "span «Texto muy largo Te»"
+    ],
+    "menos24": [
+     ".num «Pregunta 1 de 2» 22px",
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "cajas",
+   "normal": {
+    "textos": 45,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     "div «0,50 €»",
+     "div «1 €»",
+     "div «5 €»",
+     "div «10 €»",
+     "div «25 €»",
+     "div «50 €»",
+     "div «75 €»",
+     "div «100 €»",
+     "div «200 €»",
+     "div «300 €»",
+     "div «500 €»",
+     "div «750 €»",
+     "div «1000 €»",
+     "div «2500 €»",
+     ".fuera «5000 €»",
+     "div «10.000 €»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 41,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     "div «0,50 €»",
+     "div «1 €»",
+     "div «5 €»",
+     "div «10 €»",
+     "div «25 €»",
+     "div «50 €»",
+     "div «75 €»",
+     "div «100 €»",
+     "div «200 €»",
+     "div «300 €»",
+     "div «500 €»",
+     "div «750 €»",
+     "div «1000 €»",
+     "div «2500 €»",
+     "div «5000 €»",
+     "div «10.000 €»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "flota",
+   "normal": {
+    "textos": 60,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     "span «A1» 16px",
+     "span «A2» 16px",
+     "span «A3» 16px",
+     "span «A4» 16px",
+     "span «A5» 16px",
+     "span «A6» 16px",
+     "span «A7» 16px",
+     "span «B1» 16px",
+     "span «B2» 16px",
+     "span «B3» 16px",
+     "span «B4» 16px",
+     "span «B5» 16px",
+     "span «B6» 16px",
+     "span «B7» 16px",
+     "span «C1» 16px",
+     "span «C2» 16px",
+     "span «C3» 16px",
+     "span «C4» 16px",
+     "span «C5» 16px",
+     "span «C6» 16px",
+     "span «C7» 16px",
+     "span «D1» 16px",
+     "span «D2» 16px",
+     "span «D3» 16px",
+     "span «D4» 16px",
+     "span «D5» 16px",
+     "span «D6» 16px",
+     "span «D7» 16px",
+     "span «E1» 16px",
+     "span «E2» 16px",
+     "span «E3» 16px",
+     "span «E4» 16px",
+     "span «E5» 16px",
+     "span «E6» 16px",
+     "span «E7» 16px",
+     "span «F1» 16px",
+     "span «F2» 16px",
+     "span «F3» 16px",
+     "span «F4» 16px",
+     "span «F5» 16px",
+     "span «F6» 16px",
+     "span «F7» 16px",
+     "span «G1» 16px",
+     "span «G2» 16px",
+     "span «G3» 16px",
+     "span «G4» 16px",
+     "span «G5» 16px",
+     "span «G6» 16px",
+     "span «G7» 16px",
+     ".n «Ana» 22px",
+     ".n «Bea» 23px"
+    ],
+    "menos20": [
+     "span «A1» 16px",
+     "span «A2» 16px",
+     "span «A3» 16px",
+     "span «A4» 16px",
+     "span «A5» 16px",
+     "span «A6» 16px",
+     "span «A7» 16px",
+     "span «B1» 16px",
+     "span «B2» 16px",
+     "span «B3» 16px",
+     "span «B4» 16px",
+     "span «B5» 16px",
+     "span «B6» 16px",
+     "span «B7» 16px",
+     "span «C1» 16px",
+     "span «C2» 16px",
+     "span «C3» 16px",
+     "span «C4» 16px",
+     "span «C5» 16px",
+     "span «C6» 16px",
+     "span «C7» 16px",
+     "span «D1» 16px",
+     "span «D2» 16px",
+     "span «D3» 16px",
+     "span «D4» 16px",
+     "span «D5» 16px",
+     "span «D6» 16px",
+     "span «D7» 16px",
+     "span «E1» 16px",
+     "span «E2» 16px",
+     "span «E3» 16px",
+     "span «E4» 16px",
+     "span «E5» 16px",
+     "span «E6» 16px",
+     "span «E7» 16px",
+     "span «F1» 16px",
+     "span «F2» 16px",
+     "span «F3» 16px",
+     "span «F4» 16px",
+     "span «F5» 16px",
+     "span «F6» 16px",
+     "span «F7» 16px",
+     "span «G1» 16px",
+     "span «G2» 16px",
+     "span «G3» 16px",
+     "span «G4» 16px",
+     "span «G5» 16px",
+     "span «G6» 16px",
+     "span «G7» 16px"
+    ]
+   },
+   "largo": {
+    "textos": 60,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     "span «Texto muy largo Te»",
+     ".fl-d «🎯 3 disparos»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".fl-d «🎯 3 disparos»"
+    ],
+    "recortados": [
+     ".fl-d «🎯 3 disparos»"
+    ],
+    "menos24": [
+     "span «A1» 16px",
+     "span «A2» 16px",
+     "span «A3» 16px",
+     "span «A4» 16px",
+     "span «A5» 16px",
+     "span «A6» 16px",
+     "span «A7» 16px",
+     "span «B1» 16px",
+     "span «B2» 16px",
+     "span «B3» 16px",
+     "span «B4» 16px",
+     "span «B5» 16px",
+     "span «B6» 16px",
+     "span «B7» 16px",
+     "span «C1» 16px",
+     "span «C2» 16px",
+     "span «C3» 16px",
+     "span «C4» 16px",
+     "span «C5» 16px",
+     "span «C6» 16px",
+     "span «C7» 16px",
+     "span «D1» 16px",
+     "span «D2» 16px",
+     "span «D3» 16px",
+     "span «D4» 16px",
+     "span «D5» 16px",
+     "span «D6» 16px",
+     "span «D7» 16px",
+     "span «E1» 16px",
+     "span «E2» 16px",
+     "span «E3» 16px",
+     "span «E4» 16px",
+     "span «E5» 16px",
+     "span «E6» 16px",
+     "span «E7» 16px",
+     "span «F1» 16px",
+     "span «F2» 16px",
+     "span «F3» 16px",
+     "span «F4» 16px",
+     "span «F5» 16px",
+     "span «F6» 16px",
+     "span «F7» 16px",
+     "span «G1» 16px",
+     "span «G2» 16px",
+     "span «G3» 16px",
+     "span «G4» 16px",
+     "span «G5» 16px",
+     "span «G6» 16px",
+     "span «G7» 16px",
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": [
+     "span «A1» 16px",
+     "span «A2» 16px",
+     "span «A3» 16px",
+     "span «A4» 16px",
+     "span «A5» 16px",
+     "span «A6» 16px",
+     "span «A7» 16px",
+     "span «B1» 16px",
+     "span «B2» 16px",
+     "span «B3» 16px",
+     "span «B4» 16px",
+     "span «B5» 16px",
+     "span «B6» 16px",
+     "span «B7» 16px",
+     "span «C1» 16px",
+     "span «C2» 16px",
+     "span «C3» 16px",
+     "span «C4» 16px",
+     "span «C5» 16px",
+     "span «C6» 16px",
+     "span «C7» 16px",
+     "span «D1» 16px",
+     "span «D2» 16px",
+     "span «D3» 16px",
+     "span «D4» 16px",
+     "span «D5» 16px",
+     "span «D6» 16px",
+     "span «D7» 16px",
+     "span «E1» 16px",
+     "span «E2» 16px",
+     "span «E3» 16px",
+     "span «E4» 16px",
+     "span «E5» 16px",
+     "span «E6» 16px",
+     "span «E7» 16px",
+     "span «F1» 16px",
+     "span «F2» 16px",
+     "span «F3» 16px",
+     "span «F4» 16px",
+     "span «F5» 16px",
+     "span «F6» 16px",
+     "span «F7» 16px",
+     "span «G1» 16px",
+     "span «G2» 16px",
+     "span «G3» 16px",
+     "span «G4» 16px",
+     "span «G5» 16px",
+     "span «G6» 16px",
+     "span «G7» 16px"
+    ]
+   }
+  },
+  {
+   "concurso": "riesgo",
+   "normal": {
+    "textos": 21,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     "div «640»",
+     "div «320»",
+     "div «160»",
+     "div «80»",
+     "div «40»",
+     ".sig «20»",
+     ".hecho «10»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 21,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     "div «640»",
+     "div «320»",
+     "div «160»",
+     "div «80»",
+     "div «40»",
+     ".sig «20»",
+     ".hecho «10»",
+     ".rg-u «✗ Pierde 0»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  }
+ ],
+ "carga": {
+  "principal": {
+   "capturas": 80,
+   "maxBlanco": 0.053,
+   "maxOpaco": 1,
+   "serie": "0/1 0/1 0/1 0/1 0/1 0/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1"
+  },
+  "capa": {
+   "capturas": 80,
+   "maxBlanco": 0.053,
+   "maxOpaco": 1,
+   "serie": "0/0 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1 0.053/1"
+  }
+ },
+ "coloresFijos": {
+  "web/salida.js": {
+   "lineas": 7,
+   "colores": 15,
+   "ejemplos": [
+    "44: #ff00ff",
+    "78: #fff1c4 #ff9a2e #ffd3dd",
+    "87: #0d0912 #1d1220",
+    "88: #d9cfc6",
+    "93: #060205",
+    "261: #7b3fa0 #2f9e8f #ff8a3d",
+    "271: #1b0710"
+   ]
+  },
+  "web/salida34.js": {
+   "lineas": 1,
+   "colores": 4,
+   "ejemplos": [
+    "83: #f5c542 #4fc36b #4f8ff7"
+   ]
+  },
+  "web/salida.css": {
+   "lineas": 71,
+   "colores": 109,
+   "ejemplos": [
+    "24: #ffe7c0",
+    "29: #4a050c #4a050c #3a0409",
+    "30: #fffbd0 #ff5a1c",
+    "45: #fffbe8 #8a4a10",
+    "48: #fff7d6",
+    "65: #fffbe6 #6a3000",
+    "67: #6e0812",
+    "74: #ffefc4"
+   ]
+  }
+ }
+}

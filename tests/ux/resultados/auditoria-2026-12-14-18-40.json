@@ -1,0 +1,2694 @@
+{
+ "fecha": "2026-12-14T18:40:26.695Z",
+ "pantallas": [
+  {
+   "pantalla": "app #inicio",
+   "tam": "1366×768",
+   "objetivos": 141,
+   "pequenos": 141,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 197,
+   "contrasteFallos": 32,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 1
+   },
+   "movimiento": {
+    "animando": 1,
+    "infinitas": 1,
+    "ejemplos": [
+     "lt @ p"
+    ]
+   }
+  },
+  {
+   "pantalla": "app #galeria",
+   "tam": "1366×768",
+   "objetivos": 84,
+   "pequenos": 84,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 231,
+   "contrasteFallos": 35,
+   "contrasteSinDeterminar": 36,
+   "ejemplosContraste": [
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 0
+   }
+  },
+  {
+   "pantalla": "app #concursos",
+   "tam": "1366×768",
+   "objetivos": 80,
+   "pequenos": 80,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 154,
+   "contrasteFallos": 15,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Nuevo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Añadir fila",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Ordenar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 1,
+    "ejemplosSinFoco": [
+     "IFRAME"
+    ],
+    "saltosAtras": 2
+   }
+  },
+  {
+   "pantalla": "app #programas",
+   "tam": "1366×768",
+   "objetivos": 134,
+   "pequenos": 134,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 142,
+   "contrasteFallos": 25,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Crear programa",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "10",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "11",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "12",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "13",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "14",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 2
+   }
+  },
+  {
+   "pantalla": "app #contenido",
+   "tam": "1366×768",
+   "objetivos": 80,
+   "pequenos": 80,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 154,
+   "contrasteFallos": 15,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Nuevo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Añadir fila",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Ordenar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 1,
+    "ejemplosSinFoco": [
+     "IFRAME"
+    ],
+    "saltosAtras": 2
+   }
+  },
+  {
+   "pantalla": "app #transiciones",
+   "tam": "1366×768",
+   "objetivos": 18,
+   "pequenos": 18,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 32,
+   "contrasteFallos": 5,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Duplicar",
+     "ratio": 3.6,
+     "px": 12,
+     "color": "rgb(107, 114, 128)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Borrar",
+     "ratio": 3.6,
+     "px": 12,
+     "color": "rgb(107, 114, 128)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 52,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 15
+   }
+  },
+  {
+   "pantalla": "app #tema",
+   "tam": "1366×768",
+   "objetivos": 33,
+   "pequenos": 33,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 55,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 59,
+    "sinFocoVisible": 2,
+    "ejemplosSinFoco": [
+     "IFRAME"
+    ],
+    "saltosAtras": 9
+   }
+  },
+  {
+   "pantalla": "app #biblioteca",
+   "tam": "1366×768",
+   "objetivos": 34,
+   "pequenos": 34,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 36,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 58,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 4
+   }
+  },
+  {
+   "pantalla": "app #salidas",
+   "tam": "1366×768",
+   "objetivos": 57,
+   "pequenos": 53,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 139,
+   "contrasteFallos": 9,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Activar la red local",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Probar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Activar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 4
+   }
+  },
+  {
+   "pantalla": "app #ayuda",
+   "tam": "1366×768",
+   "objetivos": 16,
+   "pequenos": 16,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 196,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 53,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 8
+   }
+  },
+  {
+   "pantalla": "app #directo",
+   "tam": "1366×768",
+   "objetivos": 208,
+   "pequenos": 206,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 13,
+   "juegoPequenos": 13,
+   "ejemplosJuego": [
+    "Plegar / desplegar (22×22)",
+    "Ocultar este panel (se recupera en «Vist (22×22)",
+    "Mostrar pregunta (137×34)",
+    "Siguiente ▶ (101×34)",
+    "↺ Reiniciar (97×34)",
+    "1 (23×26)"
+   ],
+   "textos": 217,
+   "contrasteFallos": 26,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [
+    {
+     "texto": "Atajo: Av Pág",
+     "ratio": 3.16,
+     "px": 16,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(48,164,108)"
+    },
+    {
+     "texto": "Av Pág",
+     "ratio": 3.16,
+     "px": 10,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(48,164,108)"
+    },
+    {
+     "texto": "Cargar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Mostrar pregunta",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Armar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Abrir votación",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 60,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 3
+   },
+   "movimiento": {
+    "animando": 2,
+    "infinitas": 2,
+    "ejemplos": [
+     "lt @ p",
+     "lt @ luz"
+    ]
+   }
+  },
+  {
+   "pantalla": "app #resultados",
+   "tam": "1366×768",
+   "objetivos": 21,
+   "pequenos": 21,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 46,
+   "contrasteFallos": 4,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Informe para imprimir o PDF",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10,
+   "teclado": {
+    "recorridos": 55,
+    "sinFocoVisible": 0,
+    "ejemplosSinFoco": [],
+    "saltosAtras": 10
+   }
+  },
+  {
+   "pantalla": "app #inicio",
+   "tam": "1920×1080",
+   "objetivos": 221,
+   "pequenos": 221,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 299,
+   "contrasteFallos": 53,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #galeria",
+   "tam": "1920×1080",
+   "objetivos": 118,
+   "pequenos": 118,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 334,
+   "contrasteFallos": 52,
+   "contrasteSinDeterminar": 49,
+   "ejemplosContraste": [
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #concursos",
+   "tam": "1920×1080",
+   "objetivos": 84,
+   "pequenos": 84,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 188,
+   "contrasteFallos": 19,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Nuevo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Añadir fila",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Ordenar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #programas",
+   "tam": "1920×1080",
+   "objetivos": 186,
+   "pequenos": 186,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 195,
+   "contrasteFallos": 38,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Crear programa",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "10",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "11",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "12",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "13",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "14",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #contenido",
+   "tam": "1920×1080",
+   "objetivos": 84,
+   "pequenos": 84,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 188,
+   "contrasteFallos": 19,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Nuevo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Añadir fila",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Ordenar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #transiciones",
+   "tam": "1920×1080",
+   "objetivos": 18,
+   "pequenos": 18,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 33,
+   "contrasteFallos": 5,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Duplicar",
+     "ratio": 3.6,
+     "px": 12,
+     "color": "rgb(107, 114, 128)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Borrar",
+     "ratio": 3.6,
+     "px": 12,
+     "color": "rgb(107, 114, 128)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #tema",
+   "tam": "1920×1080",
+   "objetivos": 33,
+   "pequenos": 33,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 56,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #biblioteca",
+   "tam": "1920×1080",
+   "objetivos": 34,
+   "pequenos": 34,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 37,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #salidas",
+   "tam": "1920×1080",
+   "objetivos": 88,
+   "pequenos": 84,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 188,
+   "contrasteFallos": 12,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Activar la red local",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Probar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Activar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #ayuda",
+   "tam": "1920×1080",
+   "objetivos": 16,
+   "pequenos": 16,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 257,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #directo",
+   "tam": "1920×1080",
+   "objetivos": 250,
+   "pequenos": 248,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 13,
+   "juegoPequenos": 13,
+   "ejemplosJuego": [
+    "Plegar / desplegar (22×22)",
+    "Ocultar este panel (se recupera en «Vist (22×22)",
+    "Mostrar pregunta (137×34)",
+    "Siguiente ▶ (101×34)",
+    "↺ Reiniciar (97×34)",
+    "1 (23×26)"
+   ],
+   "textos": 263,
+   "contrasteFallos": 29,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [
+    {
+     "texto": "Atajo: Av Pág",
+     "ratio": 3.16,
+     "px": 16,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(48,164,108)"
+    },
+    {
+     "texto": "Av Pág",
+     "ratio": 3.16,
+     "px": 10,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(48,164,108)"
+    },
+    {
+     "texto": "Cargar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Mostrar pregunta",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Armar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Abrir votación",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #resultados",
+   "tam": "1920×1080",
+   "objetivos": 21,
+   "pequenos": 21,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 47,
+   "contrasteFallos": 4,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Informe para imprimir o PDF",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #inicio",
+   "tam": "2560×1440",
+   "objetivos": 289,
+   "pequenos": 289,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 385,
+   "contrasteFallos": 70,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #galeria",
+   "tam": "2560×1440",
+   "objetivos": 118,
+   "pequenos": 118,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 334,
+   "contrasteFallos": 52,
+   "contrasteSinDeterminar": 49,
+   "ejemplosContraste": [
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Usar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #concursos",
+   "tam": "2560×1440",
+   "objetivos": 84,
+   "pequenos": 84,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 220,
+   "contrasteFallos": 20,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Nuevo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Añadir fila",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Ordenar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #programas",
+   "tam": "2560×1440",
+   "objetivos": 192,
+   "pequenos": 191,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 203,
+   "contrasteFallos": 40,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Crear programa",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "10",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "11",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "12",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "13",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "14",
+     "ratio": 3.2,
+     "px": 14,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #contenido",
+   "tam": "2560×1440",
+   "objetivos": 84,
+   "pequenos": 84,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 220,
+   "contrasteFallos": 20,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Nuevo",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Al directo",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "＋ Añadir fila",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Ordenar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Iluminar",
+     "ratio": 3.2,
+     "px": 12,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #transiciones",
+   "tam": "2560×1440",
+   "objetivos": 18,
+   "pequenos": 18,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 33,
+   "contrasteFallos": 5,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Duplicar",
+     "ratio": 3.6,
+     "px": 12,
+     "color": "rgb(107, 114, 128)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Borrar",
+     "ratio": 3.6,
+     "px": 12,
+     "color": "rgb(107, 114, 128)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #tema",
+   "tam": "2560×1440",
+   "objetivos": 33,
+   "pequenos": 33,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 56,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #biblioteca",
+   "tam": "2560×1440",
+   "objetivos": 34,
+   "pequenos": 34,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 37,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #salidas",
+   "tam": "2560×1440",
+   "objetivos": 126,
+   "pequenos": 122,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 273,
+   "contrasteFallos": 13,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Activar la red local",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Probar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Activar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Conectar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #ayuda",
+   "tam": "2560×1440",
+   "objetivos": 16,
+   "pequenos": 16,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 305,
+   "contrasteFallos": 3,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #directo",
+   "tam": "2560×1440",
+   "objetivos": 250,
+   "pequenos": 248,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 13,
+   "juegoPequenos": 13,
+   "ejemplosJuego": [
+    "Plegar / desplegar (22×22)",
+    "Ocultar este panel (se recupera en «Vist (22×22)",
+    "Mostrar pregunta (137×34)",
+    "Siguiente ▶ (101×34)",
+    "↺ Reiniciar (97×34)",
+    "1 (23×26)"
+   ],
+   "textos": 274,
+   "contrasteFallos": 29,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [
+    {
+     "texto": "Atajo: Av Pág",
+     "ratio": 3.16,
+     "px": 16,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(48,164,108)"
+    },
+    {
+     "texto": "Av Pág",
+     "ratio": 3.16,
+     "px": 10,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(48,164,108)"
+    },
+    {
+     "texto": "Cargar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Mostrar pregunta",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Armar",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "Abrir votación",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "app #resultados",
+   "tam": "2560×1440",
+   "objetivos": 21,
+   "pequenos": 21,
+   "ejemplosPequenos": [
+    "Buscar una acción, una página o un episo (193×34)",
+    "Bloquear los controles del directo (evit (95×34)",
+    "Preferencias de la interfaz (36×34)",
+    "Inicio1 · Alt+1 (183×36)",
+    "Galería2 · Alt+2 (183×36)",
+    "Concursos3 · Alt+3 (183×36)",
+    "Programas4 · Alt+4 (183×36)",
+    "Transiciones · Alt+undefined (183×36)"
+   ],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 47,
+   "contrasteFallos": 4,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "Informe para imprimir o PDF",
+     "ratio": 3.2,
+     "px": 13,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(76,141,255)"
+    },
+    {
+     "texto": "EN DIRECTO",
+     "ratio": 3.91,
+     "px": 11.5,
+     "color": "rgb(255, 255, 255)",
+     "fondo": "rgb(229,72,77)"
+    },
+    {
+     "texto": "Live",
+     "ratio": 4.45,
+     "px": 14,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    },
+    {
+     "texto": "Salidas",
+     "ratio": 4.45,
+     "px": 12,
+     "color": "rgb(229, 72, 77)",
+     "fondo": "rgb(23,26,32)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 10
+  },
+  {
+   "pantalla": "presentador",
+   "tam": "360×640 vertical",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 12,
+   "contrasteFallos": 1,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "DIRECTO",
+     "ratio": 2.73,
+     "px": 15,
+     "color": "rgb(246, 238, 242)",
+     "fondo": "rgb(255,84,112)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "votar",
+   "tam": "360×640 vertical",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 3,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "pulsador",
+   "tam": "360×640 vertical",
+   "objetivos": 1,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 5,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "presentador",
+   "tam": "390×844 vertical",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 12,
+   "contrasteFallos": 1,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "DIRECTO",
+     "ratio": 2.73,
+     "px": 15,
+     "color": "rgb(246, 238, 242)",
+     "fondo": "rgb(255,84,112)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13,
+   "movimiento": {
+    "animando": 0,
+    "infinitas": 0,
+    "ejemplos": []
+   }
+  },
+  {
+   "pantalla": "votar",
+   "tam": "390×844 vertical",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 3,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "pulsador",
+   "tam": "390×844 vertical",
+   "objetivos": 1,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 5,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "presentador",
+   "tam": "640×360 horizontal",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 12,
+   "contrasteFallos": 1,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "DIRECTO",
+     "ratio": 2.73,
+     "px": 15,
+     "color": "rgb(246, 238, 242)",
+     "fondo": "rgb(255,84,112)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "votar",
+   "tam": "640×360 horizontal",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 3,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "pulsador",
+   "tam": "640×360 horizontal",
+   "objetivos": 1,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 5,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "presentador",
+   "tam": "844×390 horizontal",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 12,
+   "contrasteFallos": 1,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [
+    {
+     "texto": "DIRECTO",
+     "ratio": 2.73,
+     "px": 15,
+     "color": "rgb(246, 238, 242)",
+     "fondo": "rgb(255,84,112)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "votar",
+   "tam": "844×390 horizontal",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 3,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 0,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "pulsador",
+   "tam": "844×390 horizontal",
+   "objetivos": 1,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 5,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 1,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 13
+  },
+  {
+   "pantalla": "recinto",
+   "tam": "1920×1080",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 6,
+   "contrasteFallos": 0,
+   "contrasteSinDeterminar": 6,
+   "ejemplosContraste": [],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 30
+  },
+  {
+   "pantalla": "salida",
+   "tam": "1920×1080",
+   "objetivos": 0,
+   "pequenos": 0,
+   "ejemplosPequenos": [],
+   "botonesJuego": 0,
+   "juegoPequenos": 0,
+   "ejemplosJuego": [],
+   "textos": 10,
+   "contrasteFallos": 1,
+   "contrasteSinDeterminar": 8,
+   "ejemplosContraste": [
+    {
+     "texto": "30",
+     "ratio": 2.06,
+     "px": 54,
+     "color": "rgb(128, 22, 38)",
+     "fondo": "rgb(0,0,0)"
+    }
+   ],
+   "scrollHorizontal": false,
+   "recortados": 0,
+   "ejemplosRecortados": [],
+   "fuenteMin": 22,
+   "movimiento": {
+    "animando": 110,
+    "infinitas": 110,
+    "ejemplos": [
+     "sway @ beam",
+     "dust @ dust",
+     "hum @ script",
+     "chaseb @ bulb"
+    ]
+   }
+  }
+ ]
+}
