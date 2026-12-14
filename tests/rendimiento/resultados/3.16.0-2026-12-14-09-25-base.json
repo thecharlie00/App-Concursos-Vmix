@@ -1,0 +1,136 @@
+{
+ "version": "3.16.0",
+ "fecha": "2026-12-14T09:25:03.644Z",
+ "etiqueta": "base",
+ "maquina": {
+  "cpus": 2,
+  "modelo": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "memoriaGB": 7.8,
+  "node": "v22.23.5",
+  "so": "linux 6.18.44-fc-v1607"
+ },
+ "arranque": {
+  "concursos": 50,
+  "preguntas": 5000,
+  "transiciones": 200,
+  "proyectoKB": 1373,
+  "ms": [
+   115,
+   90,
+   113
+  ],
+  "presupuestoMs": 1500,
+  "como": "desde lanzar node server/index.js hasta la primera respuesta 200 de /api/info (incluye arrancar Node)"
+ },
+ "completo": {
+  "episodio": "100 filas",
+  "control": {
+   "bytes": 252987,
+   "gzip": 8491
+  },
+  "salida": {
+   "bytes": 251051,
+   "gzip": 8356
+  },
+  "presupuestoGzip": 204800,
+  "como": "bytes del mensaje tal y como llega por el WebSocket (el servidor no usa permessage-deflate) y, aparte, comprimido con gzip nivel por defecto"
+ },
+ "carga": [
+  {
+   "clientes": 1,
+   "acciones": 100,
+   "ritmo": "10/s",
+   "clientesQueNoRecibieronTodo": 0,
+   "n": 100,
+   "p50": 1.5,
+   "p95": 2.5,
+   "p99": 4.1,
+   "max": 7.4
+  },
+  {
+   "clientes": 10,
+   "acciones": 100,
+   "ritmo": "10/s",
+   "clientesQueNoRecibieronTodo": 0,
+   "n": 400,
+   "p50": 1.6,
+   "p95": 2.8,
+   "p99": 4.9,
+   "max": 5.7
+  },
+  {
+   "clientes": 50,
+   "acciones": 100,
+   "ritmo": "10/s",
+   "clientesQueNoRecibieronTodo": 0,
+   "n": 400,
+   "p50": 1.9,
+   "p95": 3.3,
+   "p99": 4,
+   "max": 5.5
+  },
+  {
+   "clientes": 100,
+   "acciones": 100,
+   "ritmo": "10/s",
+   "clientesQueNoRecibieronTodo": 0,
+   "n": 400,
+   "p50": 2,
+   "p95": 4.1,
+   "p99": 7.3,
+   "max": 8.4
+  }
+ ],
+ "cargaComo": "hora de envío de { t: \"accion\" } desde un cliente de control → hora de llegada del { t: \"estado\" } en cada cliente de salida (mismo equipo, reloj de alta resolución). Incluye la vista pública (filtro de respuestas).",
+ "reposo": {
+  "clientes": 20,
+  "segundos": 10.004,
+  "cpuPct": 0.2,
+  "rssMB": 73.8,
+  "presupuestoCpuPct": 2,
+  "como": "utime+stime de /proc/<pid>/stat del servidor durante la ventana, entre la duración"
+ },
+ "salida": {
+  "cargaMs": {
+   "primeraSinCache": 238,
+   "resto": [
+    132,
+    134,
+    109,
+    105
+   ],
+   "presupuesto": 1000,
+   "como": "performance.now() desde el inicio de la navegación hasta el primer fotograma con el concurso dibujado en #stage"
+  },
+  "cpu×1": {
+   "accionADom": {
+    "n": 30,
+    "p50": 2.3,
+    "p95": 7.2,
+    "p99": 8.5,
+    "max": 8.5
+   },
+   "fps": 30.4,
+   "fotogramasLentos": 541,
+   "fotogramas": 639,
+   "longTasks": 0,
+   "longTaskMaxMs": 0,
+   "como": "acción enviada por WebSocket → primera mutación del DOM dentro de #stage (MutationObserver); fotogramas por requestAnimationFrame (lento = > 1,5 × 16,7 ms); long tasks por PerformanceObserver. Headless: el ritmo de fotogramas lo marca Chrome sin monitor real"
+  },
+  "cpu×4": {
+   "accionADom": {
+    "n": 30,
+    "p50": 6.6,
+    "p95": 18.8,
+    "p99": 21.1,
+    "max": 21.1
+   },
+   "fps": 28,
+   "fotogramasLentos": 556,
+   "fotogramas": 588,
+   "longTasks": 1,
+   "longTaskMaxMs": 54,
+   "como": "acción enviada por WebSocket → primera mutación del DOM dentro de #stage (MutationObserver); fotogramas por requestAnimationFrame (lento = > 1,5 × 16,7 ms); long tasks por PerformanceObserver. Headless: el ritmo de fotogramas lo marca Chrome sin monitor real"
+  }
+ }
+}
