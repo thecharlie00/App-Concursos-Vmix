@@ -1,4 +1,4 @@
-# Inventario de funciones de PlatóLive 3.16.0
+# Inventario de funciones de PlatóLive 3.16.1
 
 Generado por `node tests/utilidades/inventario.js`; no se edita a mano. Es la matriz de cobertura de las pruebas.
 
@@ -6,14 +6,14 @@ Generado por `node tests/utilidades/inventario.js`; no se edita a mano. Es la ma
 
 | Canal | Quién | Dónde |
 |---|---|---|
-| WS { t: "accion" } | cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba. | server/index.js:414 |
-| WS { t: "accion" } desde papel demo | cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox) | server/index.js:415 |
-| HTTP POST /api/directo/accion | autorizado(req) | server/index.js:959 |
-| HTTP GET /atajo/… | autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix | server/index.js:877 |
-| WS { t: "pulsar" } | papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN | server/index.js:409 |
-| WS { t: "elegir" } | papel pulsador autorizado (elige qué jugador es) | server/index.js:410 |
-| WS { t: "votar" } | papel votante; no pide PIN | server/index.js:411 |
-| interno | temporizadores del servidor (alAcabarTiempo, transiciones, crono) | server/motor.js:342 |
+| WS { t: "accion" } | cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba. | server/index.js:434 |
+| WS { t: "accion" } desde papel demo | cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox) | server/index.js:435 |
+| HTTP POST /api/directo/accion | autorizado(req) | server/index.js:982 |
+| HTTP GET /atajo/… | autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix | server/index.js:897 |
+| WS { t: "pulsar" } | papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN | server/index.js:429 |
+| WS { t: "elegir" } | papel pulsador autorizado (elige qué jugador es) | server/index.js:430 |
+| WS { t: "votar" } | papel votante; no pide PIN | server/index.js:431 |
+| interno | temporizadores del servidor (alAcabarTiempo, transiciones, crono) | server/motor.js:344 |
 
 Todas las acciones de la tabla siguiente entran por los cuatro primeros canales: el servidor **no distingue papeles** para `accion`; solo mira si la conexión está autorizada.
 
@@ -23,38 +23,38 @@ Vista: salida (todas las pantallas públicas) y control; las marcadas con * lleg
 
 | m | sub-acciones | cambia en el estado | motor.js |
 |---|---|---|---|
-| `transicion` | lanzar, mezclador, fin, cancelar | — (con estos argumentos, nada) | 133 |
-| `animar` | — | sinAnimar | 134 |
-| `presentar` | — | p | 141 |
-| `escena` | — | escena | 142 |
-| `diseno` | — | diseno | 143 |
-| `guias` | — | guias | 144 |
-| `ensayo` | — | ensayo | 145 |
-| `marcador` * | — | — (con estos argumentos, nada) | 146 |
-| `turno` * | — | marcador | 147 |
-| `puntos` * | — | marcador | 148 |
-| `setPuntos` * | — | marcador | 149 |
-| `crono` | iniciar, pausar, reiniciar, visible, restar | crono | 150 |
-| `pulsador` * | armar, desarmar, reiniciar, rearmarSin, decidir, pulsar | pulsador | 151 |
-| `apuesta` | — | marcador | 152 |
-| `resolverApuesta` | — | marcador | 153 |
-| `comodin` | — | — (con estos argumentos, nada) | 154 |
-| `votacion` * | abrir, desdePregunta, cerrar, mostrar, borrar | votacion | 165 |
-| `chatGana` | — | chat | 167 |
-| `chatRanking` | — | — (con estos argumentos, nada) | 173 |
-| `alerta` | — | chat | 179 |
-| `comunidad` | — | — (con estos argumentos, nada) | 184 |
-| `votosExternos` | — | — (con estos argumentos, nada) | 189 |
-| `cuadro` | — | torneo | 194 |
-| `podio` | — | torneo | 194 |
-| `audio` | — | — (con estos argumentos, nada) | 199 |
-| `sfx` | — | — (con estos argumentos, nada) | 208 |
-| `clasificacion` | — | clasificacion | 210 |
-| `pieza` | — | piezas | 216 |
-| `desempate` * | — | — (con estos argumentos, nada) | 217 |
-| `rotulo` | — | — (con estos argumentos, nada) | 226 |
-| `reiniciar` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 233 |
-| `deshacer` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 239 |
+| `transicion` | lanzar, mezclador, fin, cancelar | — (con estos argumentos, nada) | 135 |
+| `animar` | — | sinAnimar | 136 |
+| `presentar` | — | p | 143 |
+| `escena` | — | escena | 144 |
+| `diseno` | — | diseno | 145 |
+| `guias` | — | guias | 146 |
+| `ensayo` | — | ensayo | 147 |
+| `marcador` * | — | — (con estos argumentos, nada) | 148 |
+| `turno` * | — | marcador | 149 |
+| `puntos` * | — | marcador | 150 |
+| `setPuntos` * | — | marcador | 151 |
+| `crono` | iniciar, pausar, reiniciar, visible, restar | crono | 152 |
+| `pulsador` * | armar, desarmar, reiniciar, rearmarSin, decidir, pulsar | pulsador | 153 |
+| `apuesta` | — | marcador | 154 |
+| `resolverApuesta` | — | marcador | 155 |
+| `comodin` | — | — (con estos argumentos, nada) | 156 |
+| `votacion` * | abrir, desdePregunta, cerrar, mostrar, borrar | votacion | 167 |
+| `chatGana` | — | chat | 169 |
+| `chatRanking` | — | — (con estos argumentos, nada) | 175 |
+| `alerta` | — | chat | 181 |
+| `comunidad` | — | — (con estos argumentos, nada) | 186 |
+| `votosExternos` | — | — (con estos argumentos, nada) | 191 |
+| `cuadro` | — | torneo | 196 |
+| `podio` | — | torneo | 196 |
+| `audio` | — | — (con estos argumentos, nada) | 201 |
+| `sfx` | — | — (con estos argumentos, nada) | 210 |
+| `clasificacion` | — | clasificacion | 212 |
+| `pieza` | — | piezas | 218 |
+| `desempate` * | — | — (con estos argumentos, nada) | 219 |
+| `rotulo` | — | — (con estos argumentos, nada) | 228 |
+| `reiniciar` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 235 |
+| `deshacer` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 241 |
 
 ## Acciones de cada concurso (`{ m: "mod", a }`)
 

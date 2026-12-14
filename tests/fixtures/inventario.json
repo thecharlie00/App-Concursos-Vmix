@@ -1,44 +1,44 @@
 {
  "generado": "tests/utilidades/inventario.js",
- "version": "3.16.0",
+ "version": "3.16.1",
  "permisos": [
   {
-   "linea": 414,
+   "linea": 434,
    "canal": "WS { t: \"accion\" }",
    "quien": "cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba."
   },
   {
-   "linea": 415,
+   "linea": 435,
    "canal": "WS { t: \"accion\" } desde papel demo",
    "quien": "cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox)"
   },
   {
-   "linea": 959,
+   "linea": 982,
    "canal": "HTTP POST /api/directo/accion",
    "quien": "autorizado(req)"
   },
   {
-   "linea": 877,
+   "linea": 897,
    "canal": "HTTP GET /atajo/…",
    "quien": "autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix"
   },
   {
-   "linea": 409,
+   "linea": 429,
    "canal": "WS { t: \"pulsar\" }",
    "quien": "papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN"
   },
   {
-   "linea": 410,
+   "linea": 430,
    "canal": "WS { t: \"elegir\" }",
    "quien": "papel pulsador autorizado (elige qué jugador es)"
   },
   {
-   "linea": 411,
+   "linea": 431,
    "canal": "WS { t: \"votar\" }",
    "quien": "papel votante; no pide PIN"
   },
   {
-   "linea": 342,
+   "linea": 344,
    "canal": "interno",
    "quien": "temporizadores del servidor (alAcabarTiempo, transiciones, crono)"
   }
@@ -53,7 +53,7 @@
     "cancelar"
    ],
    "cambia": [],
-   "linea": 133
+   "linea": 135
   },
   {
    "m": "animar",
@@ -61,7 +61,7 @@
    "cambia": [
     "sinAnimar"
    ],
-   "linea": 134
+   "linea": 136
   },
   {
    "m": "presentar",
@@ -69,7 +69,7 @@
    "cambia": [
     "p"
    ],
-   "linea": 141
+   "linea": 143
   },
   {
    "m": "escena",
@@ -77,7 +77,7 @@
    "cambia": [
     "escena"
    ],
-   "linea": 142
+   "linea": 144
   },
   {
    "m": "diseno",
@@ -85,7 +85,7 @@
    "cambia": [
     "diseno"
    ],
-   "linea": 143
+   "linea": 145
   },
   {
    "m": "guias",
@@ -93,7 +93,7 @@
    "cambia": [
     "guias"
    ],
-   "linea": 144
+   "linea": 146
   },
   {
    "m": "ensayo",
@@ -101,13 +101,13 @@
    "cambia": [
     "ensayo"
    ],
-   "linea": 145
+   "linea": 147
   },
   {
    "m": "marcador",
    "sub": [],
    "cambia": [],
-   "linea": 146
+   "linea": 148
   },
   {
    "m": "turno",
@@ -115,7 +115,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 147
+   "linea": 149
   },
   {
    "m": "puntos",
@@ -123,7 +123,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 148
+   "linea": 150
   },
   {
    "m": "setPuntos",
@@ -131,7 +131,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 149
+   "linea": 151
   },
   {
    "m": "crono",
@@ -145,7 +145,7 @@
    "cambia": [
     "crono"
    ],
-   "linea": 150
+   "linea": 152
   },
   {
    "m": "pulsador",
@@ -160,7 +160,7 @@
    "cambia": [
     "pulsador"
    ],
-   "linea": 151
+   "linea": 153
   },
   {
    "m": "apuesta",
@@ -168,7 +168,7 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 152
+   "linea": 154
   },
   {
    "m": "resolverApuesta",
@@ -176,13 +176,13 @@
    "cambia": [
     "marcador"
    ],
-   "linea": 153
+   "linea": 155
   },
   {
    "m": "comodin",
    "sub": [],
    "cambia": [],
-   "linea": 154
+   "linea": 156
   },
   {
    "m": "votacion",
@@ -196,7 +196,7 @@
    "cambia": [
     "votacion"
    ],
-   "linea": 165
+   "linea": 167
   },
   {
    "m": "chatGana",
@@ -204,13 +204,13 @@
    "cambia": [
     "chat"
    ],
-   "linea": 167
+   "linea": 169
   },
   {
    "m": "chatRanking",
    "sub": [],
    "cambia": [],
-   "linea": 173
+   "linea": 175
   },
   {
    "m": "alerta",
@@ -218,19 +218,19 @@
    "cambia": [
     "chat"
    ],
-   "linea": 179
+   "linea": 181
   },
   {
    "m": "comunidad",
    "sub": [],
    "cambia": [],
-   "linea": 184
+   "linea": 186
   },
   {
    "m": "votosExternos",
    "sub": [],
    "cambia": [],
-   "linea": 189
+   "linea": 191
   },
   {
    "m": "cuadro",
@@ -238,7 +238,7 @@
    "cambia": [
     "torneo"
    ],
-   "linea": 194
+   "linea": 196
   },
   {
    "m": "podio",
@@ -246,19 +246,19 @@
    "cambia": [
     "torneo"
    ],
-   "linea": 194
+   "linea": 196
   },
   {
    "m": "audio",
    "sub": [],
    "cambia": [],
-   "linea": 199
+   "linea": 201
   },
   {
    "m": "sfx",
    "sub": [],
    "cambia": [],
-   "linea": 208
+   "linea": 210
   },
   {
    "m": "clasificacion",
@@ -266,7 +266,7 @@
    "cambia": [
     "clasificacion"
    ],
-   "linea": 210
+   "linea": 212
   },
   {
    "m": "pieza",
@@ -274,19 +274,19 @@
    "cambia": [
     "piezas"
    ],
-   "linea": 216
+   "linea": 218
   },
   {
    "m": "desempate",
    "sub": [],
    "cambia": [],
-   "linea": 217
+   "linea": 219
   },
   {
    "m": "rotulo",
    "sub": [],
    "cambia": [],
-   "linea": 226
+   "linea": 228
   },
   {
    "m": "reiniciar",
@@ -301,7 +301,7 @@
     "pulsador",
     "votacion"
    ],
-   "linea": 233
+   "linea": 235
   },
   {
    "m": "deshacer",
@@ -316,7 +316,7 @@
     "pulsador",
     "votacion"
    ],
-   "linea": 239
+   "linea": 241
   }
  ],
  "concursos": [

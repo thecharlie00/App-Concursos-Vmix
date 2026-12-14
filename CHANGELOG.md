@@ -3,6 +3,26 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las notas para usuarios (en lenguaje llano) están en `NOVEDADES.md`.
 
+## [3.16.1] - 2026-12-14
+
+### Corregido
+- **PL-016 (S1):** si se cargaba otro episodio menos de 0,4 s después de enseñar u ocultar el marcador (o de cambiar entre dividido y completo), la salida se quedaba en «Ningún episodio en directo» hasta recargarla.
+  - La reconstrucción pendiente se cancela cuando llega un `completo`, un `_deshacer` o una reconstrucción por error (`genCambio` en `web/salida.js`).
+  - `aplicar` ignora un estado nulo.
+
+### Seguridad
+- **PL-007 (S1):** el PIN ya no se puede adivinar probando.
+  - Cinco fallos seguidos desde una IP la bloquean 30 s; cada bloqueo dobla la espera, hasta 15 min. Mientras dura, la respuesta es 429.
+  - Las comparaciones son en tiempo constante (`timingSafeEqual`).
+  - La cookie `estudio_pin` guarda una firma HMAC (HttpOnly) en vez del PIN. Las cookies antiguas siguen valiendo.
+- Aviso fijo en el Directo cuando la red local está activada sin PIN.
+
+### Pruebas
+- Las pruebas se mueven a `tests/` y hay un comando único: `node tests/ejecutar.js --rapido|--completo|--soak`.
+- Utilidades nuevas: reloj simulado (la Partida acepta `reloj`), vMix y OBS falsos, servidor y clientes WebSocket nativos, Chrome por CDP, datos de prueba e inventario de acciones.
+- Pruebas nuevas: seguridad, validación del motor, inyección de HTML en las 43 salidas, cambio de escena y aviso de red. Las de hallazgos abiertos van como `todo`.
+- Medición de base de rendimiento: `tests/rendimiento/base.js`.
+
 ## [3.16.0] - 2026-12-13
 
 ### Seguridad

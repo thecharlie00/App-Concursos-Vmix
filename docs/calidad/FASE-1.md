@@ -21,8 +21,8 @@ Las cuatro pruebas nuevas:
 
 | ID | Título | Sev. | Prob. | Estado |
 |---|---|---|---|---|
-| PL-016 | Cargar un episodio justo después de enseñar u ocultar el marcador deja la salida en «Ningún episodio en directo» | **S1** | media | abierto |
-| PL-007 | El PIN de 4 cifras se adivina desde la red en ~1 s | **S1** | media | abierto |
+| PL-016 | Cargar un episodio justo después de enseñar u ocultar el marcador deja la salida en «Ningún episodio en directo» | **S1** | media | **arreglado (3.16.1)** |
+| PL-007 | El PIN de 4 cifras se adivina desde la red en ~1 s | **S1** | media | **arreglado (3.16.1)** |
 | PL-001 | Sin PIN, cualquier conexión que no sea de móvil manda acciones; el papel no se comprueba | **S2** | media | abierto |
 | PL-002 | Mensajes WebSocket de hasta 100 MiB, de cualquiera | **S2** | baja | abierto |
 | PL-004 | Subir un vídeo de 300 MB congela el servidor 0,7 s y ocupa 600 MB de memoria | **S2** | media | abierto |
@@ -77,8 +77,8 @@ else { const gen = ++genCambio; pend = st; world.classList.add('fuera'); tocar('
 // y en el manejador de `completo` (línea 1573): `genCambio++; world.classList.remove('fuera');` antes de reconstruir
 ```
   con `let genCambio = 0;` junto a `pend`.
-- Test de regresión: `tests/e2e/cambio-de-escena.test.js` (todo PL-016)
-- Estado: abierto
+- Test de regresión: `tests/e2e/cambio-de-escena.test.js`. Prueba 8 casos: marcador y diseño, con el episodio llegando a los 30, 100, 250 y 360 ms. **Antes:** falla a los 30 ms («Ningún episodio en directo»). **Después:** pasa los 8 sin errores en la consola de la salida.
+- Estado: **arreglado en 3.16.1**, como se proponía. Además, `aplicar` ignora un estado nulo y la reconstrucción tras un `_deshacer` o tras un error de dibujo también cancela la animación pendiente.
 
 ### [PL-007] El PIN de 4 cifras se adivina desde la red en ~1 s
 - Área: seguridad
@@ -118,8 +118,13 @@ if (ruta === '/api/pin' && M === 'POST') {
 ```
   Los atajos con `?pin=` necesitan el mismo límite (el bloqueo por IP también se aplica en `autorizado` para las peticiones con `pin` incorrecto).
   **Propuesta que tienes que decidir tú**, porque cambia lo que ve el operador: pedir un PIN de 6 cifras o más al activar la red local. Con el bloqueo, un PIN de 4 cifras ya aguanta muchas horas, pero 6 dan margen.
-- Test de regresión: `tests/integracion/seguridad.test.js` › «PL-007 · el PIN no se puede adivinar…»
-- Estado: abierto
+- Test de regresión: `tests/integracion/seguridad.test.js` › «PL-007 · el PIN no se puede adivinar…» y «…la cookie ya no lleva el PIN…».
+- **Antes:** 10 000 intentos desde la red encuentran el PIN en 1 067 ms. **Después:** al quinto fallo seguido la IP recibe 429 durante 30 s, y ni el PIN bueno entra mientras dura. Cada bloqueo dobla la espera, hasta 15 min. Recorrer los 10 000 PIN de 4 cifras pasa a llevar del orden de semanas; es un cálculo a partir de estos parámetros, no una medición.
+- Estado: **arreglado en 3.16.1**, como se proponía, con dos diferencias:
+  - las cookies antiguas (con el PIN tal cual) siguen valiendo, para no echar a nadie al actualizar, y la siguiente entrada las cambia por la firma;
+  - una cookie caducada (de un PIN que ya cambió) no cuenta como intento fallido, para no bloquear una tablet que simplemente tiene un PIN viejo.
+
+  Tal como elegiste, el Directo enseña un aviso fijo cuando la red local está abierta sin PIN (`tests/e2e/aviso-red.test.js`). La propuesta de PIN de 6 cifras queda sin hacer.
 
 ### [PL-001] Sin PIN, cualquier conexión que no sea de móvil manda acciones; el papel no se comprueba
 - Área: seguridad

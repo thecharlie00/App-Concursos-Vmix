@@ -1,5 +1,10 @@
 # Novedades
 
+## 3.16.1 (diciembre 2026) — Arreglos de seguridad y de la salida
+- **Arreglado:** si cargabas otro concurso justo después de enseñar u ocultar el marcador, la salida podía quedarse con el texto «Ningún episodio en directo» hasta recargarla.
+- **El PIN ya no se puede adivinar probando.** Tras cinco intentos fallidos seguidos, ese equipo tiene que esperar antes de volver a probar. El PIN tampoco se guarda tal cual en los navegadores.
+- **Aviso en el Directo** si la red local está abierta sin PIN, porque entonces cualquier móvil de la wifi puede abrir el control. Ponle un PIN en «Salidas y mezclador».
+
 ## 3.16.0 (diciembre 2026) — Las respuestas no salen del control
 - **Las pantallas ya no reciben las respuestas.** Hasta ahora cada salida recibía el episodio entero, con todas las soluciones dentro. Alguien con acceso al navegador de una salida (o a la red) podía verlas. Desde esta versión, las salidas de vMix u OBS, la pantalla del recinto, la vista previa y la prueba del editor solo reciben lo que ya se ha revelado:
   - las letras que se han dicho;

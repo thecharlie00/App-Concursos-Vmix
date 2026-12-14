@@ -73,7 +73,24 @@ test('rutas con ../ no salen de sus carpetas', async () => {
   }
 });
 
-test('PL-007 · el PIN no se puede adivinar probando desde la red', { skip: !IP && 'sin interfaz de red', todo: 'PL-007 abierto' }, async () => {
+test('PL-007 · la cookie ya no lleva el PIN, y las cookies antiguas siguen valiendo', { skip: !IP && 'sin interfaz de red' }, async () => {
+  await S.post('/api/ajustes/pin', { pin: '777888' });
+  try {
+    const base = `http://${IP}:${S.puerto}`;
+    const otraIp = await fetch(base + '/api/info'); assert.equal((await otraIp.json()).autorizado, false, 'sin PIN no está autorizado');
+    // (la IP de red quedó bloqueada en la prueba anterior: se usa ?pin= correcto desde local para comprobar la firma)
+    const r = await fetch(S.base + '/api/pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '777888' }) });
+    const ck = r.headers.get('set-cookie') || ''; assert.ok(/HttpOnly/i.test(ck), ck);
+    assert.ok(!ck.includes('777888'), 'la cookie no debe contener el PIN: ' + ck);
+    const valor = ck.match(/estudio_pin=([^;]+)/)[1];
+    const conFirma = await fetch(base + '/api/info', { headers: { cookie: 'estudio_pin=' + valor } });
+    const conPinViejo = await fetch(base + '/api/info', { headers: { cookie: 'estudio_pin=777888' } });
+    assert.equal((await conFirma.json()).autorizado, true, 'la cookie firmada autoriza');
+    assert.equal((await conPinViejo.json()).autorizado, true, 'una cookie antigua con el PIN sigue valiendo (compatibilidad)');
+  } finally { await S.post('/api/ajustes/pin', { pin: '' }); }
+});
+
+test('PL-007 · el PIN no se puede adivinar probando desde la red', { skip: !IP && 'sin interfaz de red' }, async () => {
   await S.post('/api/ajustes/pin', { pin: '4821' });
   try {
     const intento = pin => fetch(`http://${IP}:${S.puerto}/api/pin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) });

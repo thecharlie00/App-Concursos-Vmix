@@ -23,7 +23,10 @@
   if (window.visualViewport) visualViewport.addEventListener('resize', fit);
   fit(); requestAnimationFrame(fit);
 
-  let CTX = null, ST = null, R = null, D = {}, timers = [], primero = true, lastP = null, curL = null, pend = null, cssTema = '', estiloEl = null;
+  let CTX = null, ST = null, R = null, D = {}, timers = [], primero = true, lastP = null, curL = null, pend = null, genCambio = 0, cssTema = '', estiloEl = null;
+  // 3.16.1 (PL-016): si llega un `completo` (otro episodio) o se reconstruye por un error mientras la salida hace la
+  // animación de cambio de diseño, la reconstrucción que estaba programada ya no vale y no debe pisar lo nuevo.
+  const cancelarCambio = () => { genCambio++; pend = null; if (typeof world !== 'undefined' && world) world.classList.remove('fuera'); };
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
   const fx = (fn, ms) => setTimeout(fn, ms);
   const reflow = el => void el.offsetWidth;
@@ -1524,14 +1527,15 @@
   }
   function aplicar(st, ev) {
     if (!CTX || !CTX.plantilla) { ST = st; construir(); return; }
+    if (!st) return; // sin estado no hay nada que dibujar encima de lo que ya hay
     if (pend) { pend = st; return; }
     const L = st.diseno === 'dividido' ? 'dividido' : 'completo';
     const marcVis = !!(st.marcador && st.marcador.visible), marcAntes = !!(ST && ST.marcador && ST.marcador.visible);
     if (L !== curL || (!primero && marcVis !== marcAntes)) {
       curL = L;
       if (primero) { ST = st; construir(); }
-      else { pend = st; world.classList.add('fuera'); tocar('escena', { baja: true });
-        fx(() => { const nx = pend; pend = null; ST = nx; const lp = lastP; construir(); aplicar(nx, []); lastP = lp; world.classList.add('entr'); fx(() => world.classList.remove('entr'), 2600); }, 380);
+      else { const gen = ++genCambio; pend = st; world.classList.add('fuera'); tocar('escena', { baja: true });
+        fx(() => { if (gen !== genCambio || !pend) return; const nx = pend; pend = null; ST = nx; const lp = lastP; construir(); aplicar(nx, []); lastP = lp; world.classList.add('entr'); fx(() => world.classList.remove('entr'), 2600); }, 380);
         return; }
     }
     const anim = !primero; primero = false; ST = st;
@@ -1570,7 +1574,7 @@
       // precarga de sonidos importados
       const s = Object.assign({}, (CTX.modulo || {}).sonidos, (CTX.plantilla || {}).sonidos);
       Object.values(s).forEach(v => { if (v && v.startsWith('rec:')) { const u = recursoUrl(v.slice(4)); if (u) snd.precargar(u); } });
-      pend = null; curL = m.estado && m.estado.diseno === 'dividido' ? 'dividido' : 'completo'; ST = m.estado; lastP = null;
+      cancelarCambio(); curL = m.estado && m.estado.diseno === 'dividido' ? 'dividido' : 'completo'; ST = m.estado; lastP = null;
       try { construir(); if (m.estado) aplicar(m.estado, []); } catch (e) { console.error('Error al construir la salida', e); }
       CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA } });
     } else if (m.t === 'chat') {
@@ -1579,9 +1583,9 @@
     } else if (m.t === 'estado') {
       // 3.16: con el filtro de respuestas, las filas que se acaban de revelar llegan con el estado
       if (m.items && CTX && CTX.episodio) CTX.episodio.contenido = Object.assign({}, CTX.episodio.contenido, { items: m.items });
-      if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
+      if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { cancelarCambio(); ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
       try { aplicar(m.estado, m.eventos || []); }
-      catch (e) { console.error('Error al dibujar, se reconstruye la salida', e); try { pend = null; ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; construir(); primero = true; aplicar(ST, []); } catch (e2) { console.error(e2); } }
+      catch (e) { console.error('Error al dibujar, se reconstruye la salida', e); try { cancelarCambio(); ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; construir(); primero = true; aplicar(ST, []); } catch (e2) { console.error(e2); } }
     }
   }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
   window.__salida = { aplicar: (s, e) => aplicar(s, e) };

@@ -1303,11 +1303,19 @@
     const D = PREFS.directo, vis = PANELES.filter(x => !D.ocultos.includes(x.k)), una = Number(D.columnas) === 1;
     const caja = x => `<section class="panel ${D.plegados.includes(x.k) ? 'plegado' : ''}" data-panel="${x.k}"><div class="pctl"><button class="pbtn pl" data-pl="${x.k}" title="Plegar / desplegar">${I('plegar')}</button><button class="pbtn" data-oc="${x.k}" title="Ocultar este panel (se recupera en «Vista»)">${I('ocultar')}</button></div>${x.html}</section>`;
     const col = c => vis.filter(x => una || (D.intercambiar ? 1 - x.col : x.col) === c).map(caja).join('');
-    m.innerHTML = `<div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid ${una ? 'una' : ''}"><div>${col(0)}</div>${una ? '' : `<div>${col(1)}</div>`}</div>`;
+    m.innerHTML = `<div id="dAvisoRed"></div><div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid ${una ? 'una' : ''}"><div>${col(0)}</div>${una ? '' : `<div>${col(1)}</div>`}</div>`;
     $$('[data-pl]', m).forEach(b => b.onclick = () => { const k = b.dataset.pl, i = D.plegados.indexOf(k); if (i >= 0) D.plegados.splice(i, 1); else D.plegados.push(k); guardarPrefs(); b.closest('.panel').classList.toggle('plegado'); });
     $$('[data-oc]', m).forEach(b => b.onclick = () => { D.ocultos.push(b.dataset.oc); guardarPrefs(); ir('directo'); toast('Panel oculto: recupéralo en «Vista»'); });
-    pintaDirecto(); pintaBarra();
+    pintaDirecto(); pintaBarra(); avisoRed();
   };
+  /* 3.16.1 · Con la red local abierta y sin PIN, cualquier móvil de la wifi (concursantes, público) puede abrir el
+     control. Se avisa de forma fija en el Directo hasta que se ponga un PIN. */
+  async function avisoRed() {
+    try { INFO = await api('/api/info'); } catch (e) { return; }
+    const c = $('#dAvisoRed'); if (!c) return;
+    c.innerHTML = INFO.red && !INFO.pinRequerido ? `<div class="aviso-red" role="alert"><b>Red local sin PIN.</b> <span>Cualquier móvil conectado a esta wifi puede abrir el control y manejar el programa.</span><button class="peq oro" id="dPonPin">Poner un PIN</button></div>` : '';
+    const b = $('#dPonPin'); if (b) b.onclick = () => ir('salidas');
+  }
   function vistaDirecto() {
     const D = PREFS.directo;
     modal('Vista del directo', `<p class="ayuda">Elige qué paneles ves y cómo se reparten. Se guarda en este equipo: el realizador, el de grafismo y la tablet pueden tener cada uno su vista.</p>

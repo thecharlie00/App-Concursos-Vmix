@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.16.0';
+const VERSION = '3.16.1';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -374,10 +374,30 @@ const clavePulsador = j => crypto.createHmac('sha256', secreto()).update(((almac
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(c => c.trim().split('=').map(decodeURIComponent)).filter(c => c[0]));
 const pinActual = () => (almacen.ajustes.pin || '').trim();
 const viaTunel = req => !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']);
+/* 3.16.1 (PL-007) · PIN a prueba de tanteo: 5 fallos seguidos desde una IP la bloquean 30 s, y cada bloqueo nuevo dobla
+   la espera (hasta 15 min). Las comparaciones son en tiempo constante y la cookie ya no guarda el PIN: guarda una firma
+   (HMAC con el secreto del programa) que deja de valer si el PIN cambia. Las cookies antiguas con el PIN tal cual se
+   siguen aceptando para no echar a nadie al actualizar; al volver a entrar se cambian por la firma. */
+const INTENTOS_PIN = new Map(); // ip → { fallos, hasta, castigo }
+const ipDe = req => req.socket.remoteAddress || '';
+function pinBloqueado(req) { const x = INTENTOS_PIN.get(ipDe(req)); return !!(x && x.hasta > Date.now()); }
+function pinFallo(req) {
+  const ip = ipDe(req), x = INTENTOS_PIN.get(ip) || { fallos: 0, hasta: 0, castigo: 30e3 };
+  if (++x.fallos >= 5) { x.hasta = Date.now() + x.castigo; x.castigo = Math.min(x.castigo * 2, 15 * 60e3); x.fallos = 0; console.error(`  Demasiados PIN incorrectos desde ${ip}: bloqueado ${Math.round((x.hasta - Date.now()) / 1000)} s`); }
+  INTENTOS_PIN.set(ip, x); if (INTENTOS_PIN.size > 5000) INTENTOS_PIN.delete(INTENTOS_PIN.keys().next().value);
+}
+const igual = (a, b) => { const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); };
+const fichaPin = pin => crypto.createHmac('sha256', secreto()).update('pin:' + pin).digest('base64url');
 function autorizado(req, u) {
   const pin = pinActual(); if (esLocal(req)) return true;
   if (!pin) return !viaTunel(req); // por internet, sin PIN solo se puede pulsar (con enlace personal) y votar
-  return cookies(req).estudio_pin === pin || (u && u.searchParams.get('pin') === pin) || req.headers['x-pin'] === pin;
+  if (pinBloqueado(req)) return false;
+  const ck = cookies(req).estudio_pin || '';
+  if (ck && (igual(ck, fichaPin(pin)) || igual(ck, pin))) return true;
+  const dado = (u && u.searchParams.get('pin')) || req.headers['x-pin'] || '';
+  if (!dado) return false;
+  if (igual(dado, pin)) { INTENTOS_PIN.delete(ipDe(req)); return true; }
+  pinFallo(req); return false;
 }
 
 /* --------------------------- WebSocket --------------------------- */
@@ -882,7 +902,10 @@ async function rutas(req, res) {
     // API
     const M = req.method;
     if (ruta === '/api/pin' && M === 'POST') {
-      const b = await leerJSON(req); if (!pinActual() || String(b.pin || '').trim() === pinActual()) { res.setHeader('Set-Cookie', `estudio_pin=${encodeURIComponent(pinActual())}; Path=/; Max-Age=31536000; SameSite=Lax`); return json(res, 200, { ok: true }); }
+      if (!esLocal(req) && pinBloqueado(req)) return json(res, 429, { error: 'Demasiados intentos con un PIN incorrecto. Espera un poco y vuelve a probar.' });
+      const b = await leerJSON(req), pin = pinActual();
+      if (!pin || igual(String(b.pin || '').trim(), pin)) { INTENTOS_PIN.delete(ipDe(req)); res.setHeader('Set-Cookie', `estudio_pin=${pin ? fichaPin(pin) : ''}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`); return json(res, 200, { ok: true }); }
+      if (!esLocal(req)) pinFallo(req);
       return json(res, 403, { error: 'PIN incorrecto' });
     }
     if (ruta === '/api/info' && M === 'GET') return json(res, 200, { pinRequerido: !!pinActual(), autorizado: autorizado(req, u), local: esLocal(req), pin: esLocal(req) ? pinActual() : undefined, version: VERSION, producto: PRODUCTO, licencia: licencia(), puerto: PUERTO, red: enRed(), ips: enRed() ? ipsLocales() : [], datos: DATOS, proyecto: almacen.actual, directo: partida ? partida.episodio.id : null });

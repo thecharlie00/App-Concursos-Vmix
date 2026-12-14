@@ -440,3 +440,7 @@ button.grande { padding: 12px 20px; font-size: 16px; }
 .te-cvs{background:var(--pan);border-radius:8px;touch-action:none;flex:none}
 .te-cvr{fill:none;stroke:var(--lin2);stroke-dasharray:4 4}.te-cvl{stroke:var(--tx3);stroke-width:1.5}.te-cvc{fill:none;stroke:var(--acc);stroke-width:3}
 .te-cvh{fill:var(--amb);stroke:var(--pan);stroke-width:3;cursor:grab}
+
+/* 3.16.1 · aviso fijo de red local sin PIN */
+.aviso-red{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border:2px solid var(--amb);border-radius:10px;background:color-mix(in srgb,var(--amb) 14%,transparent);font-size:14px}
+.aviso-red span{flex:1;min-width:220px}
