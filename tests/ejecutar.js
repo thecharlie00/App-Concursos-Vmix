@@ -42,16 +42,16 @@ const correr = p => new Promise(ok => {
 });
 
 (async () => {
-  const sel = pasos.filter(p => !solo || p.nombre.includes(solo)), res = [], t0 = Date.now();
+  const sel = pasos.filter(p => !solo || p.nombre.includes(solo)), res = [], t0 = Date.now(); let totTodo = 0;
   console.log(`PlatóLive · pruebas en modo ${modo} · ${sel.length} pasos\n`);
   for (const p of sel) {
     const r = await correr(p); res.push(r);
-    const nTest = (r.out.match(/^# pass (\d+)/m) || [])[1], nOk = (r.out.match(/^OK/gm) || []).length;
-    console.log(`${r.code === 0 ? ' ✓' : ' ✗'} ${p.nombre.padEnd(62)} ${(r.ms / 1000).toFixed(1).padStart(6)} s${nTest ? `  ${nTest} pruebas` : nOk ? `  ${nOk} OK` : ''}`);
+    const nTest = (r.out.match(/^# pass (\d+)/m) || [])[1], nTodo = Number((r.out.match(/^# todo (\d+)/m) || [])[1] || 0), nOk = (r.out.match(/^OK/gm) || []).length; totTodo += nTodo;
+    console.log(`${r.code === 0 ? ' ✓' : ' ✗'} ${p.nombre.padEnd(62)} ${(r.ms / 1000).toFixed(1).padStart(6)} s${nTest ? `  ${nTest} pruebas` : nOk ? `  ${nOk} OK` : ''}${nTodo ? ` · ${nTodo} hallazgos abiertos` : ''}`);
     if (r.code !== 0 && !detalle) console.log(r.out.split('\n').filter(l => /not ok|Error|assert|FALLA|esperado|expected|actual|✗/i.test(l)).slice(0, 25).map(l => '     │ ' + l).join('\n') || r.out.slice(-2000));
   }
   const malos = res.filter(r => r.code !== 0);
-  console.log(`\n${malos.length ? '✗ FALLAN ' + malos.length + ' de ' + res.length : '✓ Todo bien: ' + res.length + ' pasos'} en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`\n${malos.length ? '✗ FALLAN ' + malos.length + ' de ' + res.length : '✓ Todo bien: ' + res.length + ' pasos'} en ${((Date.now() - t0) / 1000).toFixed(1)} s${totTodo ? ` · ${totTodo} pruebas de hallazgos abiertos (todo), ver docs/calidad/` : ''}`);
   if (malos.length) console.log('Repite uno con detalle: node tests/ejecutar.js --' + modo + ' --detalle --solo=' + JSON.stringify(malos[0].p.nombre.split(' ')[0]));
   process.exit(malos.length ? 1 : 0);
 })();
