@@ -206,6 +206,24 @@ El porcentaje de líneas **está inflado**: V8 cuenta líneas, y muchas funcione
 - S3. `/atajo/` es el único punto de entrada de Stream Deck y Companion (companion/main.js lo usa). Si hay perfiles de Stream Deck que llamen a otras rutas, necesito verlos.
 
 **Lo que necesito:**
-1. **El resto del prompt**, que se corta en la Fase 8 («Endpoints de control (vMix shortcuts, Stream Deck): sin tok»). Sin el formato de hallazgo empiezo la Fase 1 con este: `ID · severidad · fichero:línea · evidencia · impacto en directo · arreglo · prueba que lo cubre`, y lo cambio si el tuyo es distinto.
+1. ~~El resto del prompt~~: recibido (`Prompt_PlatoLive_Testeo_Total.md`). Adopto su formato de hallazgos (`PL-###`, severidades S1–S4).
 2. **Proyectos reales antiguos** (de cualquier versión 3.x) para los fixtures de compatibilidad. Si no tienes, los genero desde el historial de git de cada versión.
 3. Lo que no puedo ejecutar aquí (vMix real, Windows, dos máquinas físicas, las 4 horas de prueba de resistencia en un PC de realización) te lo daré como guion listo para ejecutar, con el resultado esperado.
+
+---
+
+## 6. Alcance por fase (con el prompt completo)
+
+| Fase | Aplica a la 3.16 | Notas con evidencia |
+|---|---|---|
+| 1 Auditoría | Sí, toda | Plugins y `_comun/` no existen: «no aplica» |
+| 2 Pruebas funcionales | Sí | La matriz es `tests/fixtures/inventario.json`. El reloj simulado se inyecta por `ahora` (el planificador ya lo admite; la Partida usa `Date.now()` directamente en motor.js:350 y otros sitios, y habrá que hacerlo inyectable sin cambiar el comportamiento) |
+| 3 Concursos | Los 43 existentes y «¿En qué orden pasó?» (paneles) | El Motor de Concursos y C4/C5/C7/C8 aún no existen. No hay manifiestos: los «parámetros» son las `reglas` de cada plantilla |
+| 4 Transiciones | Sí | Ya hay parte (reinicio315, transiciones.test). Falta el p99 de 500 ejecuciones, la deriva con carga y el editor por CDP |
+| 5 Rendimiento | Sí | Sin medición de base todavía; es el paso 2 del orden de trabajo |
+| 6 UI/UX | Panel, salida, editor de transiciones, editor de contenido, presentador, pulsador y votante | La escaleta y la pantalla de salud no existen (M1 y M7) |
+| 7 Caos | Sí, salvo plugins y modo seguro (no existen) | kill -9 ya probado en reinicio315 |
+| 8 Integraciones | WebSocket, HTTP, `/atajo/`, MIDI, QR de pulsadores | gzip, ETag y 304 existen (index.js:80–92). MIDI tiene «aprender» y se guarda en `proyecto.ajustes.midi` (app.js:1025–1030). OSC y el Data Source de vMix no existen. Los enlaces de pulsador llevan una clave HMAC por proyecto y jugador (index.js:373, 401): no caduca, se compara con `===` y varios móviles pueden usar el mismo enlace |
+| 9 Persistencia | Sí | Escritura atómica con fsync (almacen.js:42). Copias: las 40 últimas más una diaria (almacen.js:82–87), restauración por `/api/copias/restaurar` |
+
+Entregables 2 a 7 sin cambios respecto al prompt. El comando único será `node tests/ejecutar.js [--rapido|--completo|--soak]`, y `npm test` llamará a `--completo`.
