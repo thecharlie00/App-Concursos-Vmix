@@ -14,12 +14,14 @@ function guardarTodo() { for (const fn of [...PENDIENTES.values()]) { try { fn()
 process.on('exit', guardarTodo);
 
 class Partida {
-  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva, transiciones, preroll, latencia }) {
+  constructor({ almacen, episodio, plantilla, alEmitir, alEventos, jugadores, puntosIniciales, nueva, transiciones, preroll, latencia, reloj }) {
+    // Reloj inyectable (pruebas con reloj simulado: tests/utilidades/reloj.js). En el programa es siempre el real.
+    const R = reloj || {}; this.ahora = R.ahora || Date.now; this.fijar = R.fijar || setTimeout; this.quitar = R.quitar || clearTimeout;
     // 3.15: margen antes de empezar una transición (para que todas las pantallas reciban la orden a tiempo) y
     // latencia medida de cada mezclador (para adelantar los cortes). Funciones: se leen en el momento de lanzar.
     this.preroll = typeof preroll === 'function' ? preroll : () => (preroll == null ? 120 : Number(preroll) || 0);
     this.latencia = typeof latencia === 'function' ? latencia : () => 0;
-    this.plan = crearPlanificador();
+    this.plan = crearPlanificador({ ahora: this.ahora, fijar: this.fijar, quitar: this.quitar });
     // Transiciones del proyecto: se leen al lanzarlas (función, no copia) para usar siempre la versión guardada
     this.transicionesDe = typeof transiciones === 'function' ? transiciones : () => (Array.isArray(transiciones) ? transiciones : []);
     this.almacen = almacen; this.episodio = episodio; this.plantilla = plantilla;
@@ -97,19 +99,19 @@ class Partida {
     // Relojes propios del módulo (duelo): se vuelven a programar
     if (m && this.mod.retomar) { const pr = this.mod.retomar(this.estado.mod, this.ctx()); if (pr) { this.programar(pr.en, () => this.ejecutar({ m: 'mod', a: pr.accion }, { interna: true }), 'mod'); if (pr.en > 5200) { const fin = this.estado.mod.finEn; this.programar(pr.en - 5030, () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); } } }
     const c = this.estado.crono;
-    if (c.corriendo) { c.restante = Math.max(0, (c.finEn - Date.now()) / 1000); if (c.restante <= 0) { c.corriendo = false; c.restante = 0; } else this.programarCrono(); }
+    if (c.corriendo) { c.restante = Math.max(0, (c.finEn - this.ahora()) / 1000); if (c.restante <= 0) { c.corriendo = false; c.restante = 0; } else this.programarCrono(); }
   }
-  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: Date.now(), jugadores: this.jugadores, votacion: this.estado && this.estado.votacion }; }
+  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: this.ahora(), jugadores: this.jugadores, votacion: this.estado && this.estado.votacion }; }
   comodinesPlantilla() { return String((this.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean); }
   guardar() {
     const ruta = this.almacen.rutaPartida(this.episodio.id);
     PENDIENTES.set(ruta, () => this.guardarYa());
-    if (!this.tGuardar) this.tGuardar = setTimeout(() => this.guardarYa(), 150);
+    if (!this.tGuardar) this.tGuardar = this.fijar(() => this.guardarYa(), 150);
   }
   guardarYa() {
-    clearTimeout(this.tGuardar); this.tGuardar = null;
+    this.quitar(this.tGuardar); this.tGuardar = null;
     const ruta = this.almacen.rutaPartida(this.episodio.id); if (PENDIENTES.get(ruta)) PENDIENTES.delete(ruta);
-    try { this.almacen.escribirJSON(ruta, { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: Date.now() }, true); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
+    try { this.almacen.escribirJSON(ruta, { huella: this.huella(), estado: this.estado, historial: this.historial.slice(-60), guardado: this.ahora() }, true); } catch (e) { console.error('No se pudo guardar la partida:', e.message); }
   }
   piezaVisible(id) { const S = this.estado; if (S.piezas && id in S.piezas) return !!S.piezas[id]; const pz = ((this.plantilla.escena || {}).piezas || []).find(x => x.id === id); return !pz || pz.visible !== false; }
   acciones() { return this.mod.acciones(this.estado.mod, this.episodio.contenido || {}, this.reglas); }
@@ -166,7 +168,7 @@ class Partida {
       // Alguien del chat ha acertado: se aplica la acción del concurso (sin puntos para los concursantes) y sale su nombre en pantalla
       case 'chatGana': {
         if (acc.accion) { const r = this.mod.aplicar(S.mod, acc.accion, acc.args || {}, this.ctx()); S.mod = r.estado; eventos.push(...(r.eventos || []).filter(e => !/^_puntos/.test(e.tipo))); }
-        S.chat.gana = { n: String(acc.nombre || '').slice(0, 40), c: String(acc.color || '').slice(0, 9), r: String(acc.respuesta || '').slice(0, 80), p: Number(acc.puntos) || 0, t: Date.now(), sinCartel: !!acc.sinCartel };
+        S.chat.gana = { n: String(acc.nombre || '').slice(0, 40), c: String(acc.color || '').slice(0, 9), r: String(acc.respuesta || '').slice(0, 80), p: Number(acc.puntos) || 0, t: this.ahora(), sinCartel: !!acc.sinCartel };
         if (Array.isArray(acc.top)) S.chat.top = acc.top.slice(0, 10);
         eventos.push({ tipo: 'chatAcierta', nombre: S.chat.gana.n }); break;
       }
@@ -177,7 +179,7 @@ class Partida {
       }
       // Aviso de Twitch en pantalla (puntos de canal, bits, suscripción, raid). No se puede deshacer: es un aviso, no parte del concurso.
       case 'alerta': {
-        S.chat.alerta = { tipo: String(acc.tipo || ''), quien: String(acc.quien || '').slice(0, 40), texto: String(acc.texto || '').slice(0, 120), cantidad: Number(acc.cantidad) || 0, t: Date.now() };
+        S.chat.alerta = { tipo: String(acc.tipo || ''), quien: String(acc.quien || '').slice(0, 40), texto: String(acc.texto || '').slice(0, 120), cantidad: Number(acc.cantidad) || 0, t: this.ahora() };
         eventos.push({ tipo: 'alerta', k: S.chat.alerta.tipo }); this.guardar(); this.alEmitir(this.estado, eventos); this.alEventos(eventos); return;
       }
       // Comunidad del chat: sorteo, apuesta, «Último en pie» y meta (lo calcula el servidor; aquí solo se guarda para pintarlo)
@@ -244,7 +246,7 @@ class Partida {
       default: return;
     }
     // Eventos internos de puntos (desde los módulos)
-    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacion') { const ev2 = []; this.votacion(e, ev2); if (e.a === 'abrir') this.estado.votacion.visible = !!e.visible; return ev2; } /* el propio concurso enseña los resultados */ if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - Date.now() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
+    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacion') { const ev2 = []; this.votacion(e, ev2); if (e.a === 'abrir') this.estado.votacion.visible = !!e.visible; return ev2; } /* el propio concurso enseña los resultados */ if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - this.ahora() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
     if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); }
     this.guardar();
     this.alEmitir(this.estado, eventos);
@@ -266,7 +268,7 @@ class Partida {
       this.plan.cancelar('transicion');
       // «Sin animaciones»: dura 0 (las salidas saltan al final) y los cortes del mezclador van todos ya
       const rapido = !!S.sinAnimar, n = ((T && T.n) || 0) + 1, D = rapido ? 0 : Math.max(0, Number(def.duracionTotal) || 0);
-      const pre = rapido ? 0 : Math.max(0, Math.min(2000, Number(this.preroll()) || 0)), inicio = Date.now() + pre;
+      const pre = rapido ? 0 : Math.max(0, Math.min(2000, Number(this.preroll()) || 0)), inicio = this.ahora() + pre;
       S.transicion = { id: def.id, nombre: def.nombre, n, inicio, duracion: D, finEn: inicio + D, estado: 'reproduciendo', origen: String(acc.origen || 'manual'),
         interrumpible: def.interrumpible !== false, alAbortar: def.alAbortar || 'saltarAlFinal', puntoDeCorteMs: def.puntoDeCorteMs == null ? null : (rapido ? 0 : def.puntoDeCorteMs) };
       eventos.push({ tipo: 'transicionInicio', id: def.id, origen: S.transicion.origen });
@@ -280,7 +282,7 @@ class Partida {
       T.estado = 'terminada'; eventos.push({ tipo: 'transicionFin', id: T.id, origen: T.origen });
     } else if (acc.a === 'cancelar') {
       // También quita una que ya acabó y se quedó puesta («se queda como acaba»): las salidas la retiran al momento
-      if (T && T.estado === 'terminada') { T.estado = 'cancelada'; T.cancelada = Date.now(); T.alAbortar = 'revertir'; eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen }); }
+      if (T && T.estado === 'terminada') { T.estado = 'cancelada'; T.cancelada = this.ahora(); T.alAbortar = 'revertir'; eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen }); }
       else this.cancelarTransicion(eventos);
     }
   }
@@ -297,7 +299,7 @@ class Partida {
   cancelarTransicion(eventos) {
     const T = this.estado.transicion; if (!T || T.estado !== 'reproduciendo') return;
     this.plan.cancelar('transicion'); // los cortes del mezclador que faltaban ya no se mandan
-    T.estado = 'cancelada'; T.cancelada = Date.now(); eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen, alAbortar: T.alAbortar });
+    T.estado = 'cancelada'; T.cancelada = this.ahora(); eventos.push({ tipo: 'transicionCancelada', id: T.id, origen: T.origen, alAbortar: T.alAbortar });
   }
   /**
    * Tras reiniciar el programa en mitad de una transición: si aún no ha acabado, sigue en su punto exacto (los cortes
@@ -306,7 +308,7 @@ class Partida {
   retomarTransicion() {
     const T = this.transicionPrevia; this.transicionPrevia = null;
     if (!T) return false; const def = this.defTransicion(T.id); if (!def) return false;
-    const ahora = Date.now(), fin = T.finEn != null ? T.finEn : T.inicio + T.duracion;
+    const ahora = this.ahora(), fin = T.finEn != null ? T.finEn : T.inicio + T.duracion;
     if (T.estado === 'reproduciendo' && fin > ahora) { this.estado.transicion = T; this.programarTransicion(def, T, T.duracion === 0, ahora); }
     else this.estado.transicion = Object.assign({}, T, { estado: T.estado === 'cancelada' ? 'cancelada' : 'terminada' });
     this.guardar(); this.alEmitir(this.estado, [{ tipo: 'transicionRetomada', id: T.id }]);
@@ -320,7 +322,7 @@ class Partida {
     m.puntos[j] = Math.round((m.puntos[j] + d) * 100) / 100; eventos.push({ tipo: 'puntos', j, delta: d });
   }
   crono(acc, eventos) {
-    const c = this.estado.crono, ahora = Date.now();
+    const c = this.estado.crono, ahora = this.ahora();
     if (acc.a === 'iniciar' && !c.corriendo && c.restante > 0) { c.corriendo = true; c.finEn = ahora + c.restante * 1000; this.programarCrono(); }
     else if (acc.a === 'pausar' && c.corriendo) { c.restante = Math.max(0, (c.finEn - ahora) / 1000); c.corriendo = false; this.cancelarTimers('crono'); }
     else if (acc.a === 'reiniciar') { this.cancelarTimers('crono'); const s = Number(acc.segundos) || c.total; c.total = s; c.restante = s; c.corriendo = false; c.finEn = 0; }
@@ -333,7 +335,7 @@ class Partida {
   }
   programarCrono() {
     this.cancelarTimers('crono');
-    const c = this.estado.crono, falta = c.finEn - Date.now(), fin = c.finEn;
+    const c = this.estado.crono, falta = c.finEn - this.ahora(), fin = c.finEn;
     if (falta > 10500) this.programar(falta - 10000, () => { if (this.estado.crono.corriendo && this.estado.crono.finEn === fin) { this.alEmitir(this.estado, [{ tipo: 'tiempoAviso' }]); this.alEventos([{ tipo: 'tiempoAviso' }]); } }, 'crono');
     this.programar(Math.max(0, falta), () => {
       const cc = this.estado.crono; if (!cc.corriendo || cc.finEn !== fin) return;
@@ -347,7 +349,7 @@ class Partida {
   // Todas las pulsaciones que llegan en los primeros 150 ms se ordenan por su hora (sincronizada con el servidor),
   // así un móvil con peor red no pierde por unos milisegundos de viaje.
   pulsador(acc, eventos) {
-    const P = this.estado.pulsador, n = this.jugadores.length, ahora = Date.now();
+    const P = this.estado.pulsador, n = this.jugadores.length, ahora = this.ahora();
     if (acc.a === 'armar') {
       const exc = this.estado.desempate.activo ? this.jugadores.map((_, j) => j).filter(j => !this.estado.desempate.jugadores.includes(j)) : (Array.isArray(acc.excluidos) ? acc.excluidos.map(Number) : []);
       Object.assign(P, { armado: true, excluidos: exc, orden: [], ganador: -1, limite: 0 }); this.ventana = null; this.cancelarTimers('pulsador'); eventos.push({ tipo: 'pulsadorArmado' });
@@ -364,7 +366,7 @@ class Partida {
       eventos.push({ tipo: 'pulsado', j: P.ganador });
       // Tiempo para responder: cuenta atrás en pantalla y en el móvil; al acabar, aviso (y se puede rearmar sin él)
       const tr = Number((this.plantilla.escena || {}).tiempoRespuesta) || 0;
-      if (tr > 0) { const lim = Date.now() + tr * 1000; P.limite = lim; this.programar(tr * 1000, () => { const Q = this.estado.pulsador; if (Q.limite !== lim) return; Q.limite = 0; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'respuestaTiempo', j: Q.ganador }]); this.alEventos([{ tipo: 'respuestaTiempo', j: Q.ganador }]); }, 'pulsador'); }
+      if (tr > 0) { const lim = this.ahora() + tr * 1000; P.limite = lim; this.programar(tr * 1000, () => { const Q = this.estado.pulsador; if (Q.limite !== lim) return; Q.limite = 0; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'respuestaTiempo', j: Q.ganador }]); this.alEventos([{ tipo: 'respuestaTiempo', j: Q.ganador }]); }, 'pulsador'); }
       if (this.estado.marcador.turno !== P.ganador && (this.plantilla.escena || {}).turnoAlPulsar !== false) { this.estado.marcador.turno = P.ganador; eventos.push({ tipo: 'turno', j: P.ganador }); }
     } else if (acc.a === 'pulsar') {
       const j = Number(acc.j); if (!(j >= 0 && j < n) || P.excluidos.includes(j)) return;
@@ -406,12 +408,12 @@ class Partida {
     if (antes === o) return true;
     if (antes !== undefined) V.votos[antes]--; else V.total++;
     V.votos[o]++; this.votantes.set(votante, o);
-    if (!this.tEmitir) this.tEmitir = setTimeout(() => { this.tEmitir = null; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'votos' }]); }, 300);
+    if (!this.tEmitir) this.tEmitir = this.fijar(() => { this.tEmitir = null; this.guardar(); this.alEmitir(this.estado, [{ tipo: 'votos' }]); }, 300);
     return true;
   }
-  programar(ms, fn, grupo) { const t = setTimeout(() => { this.timers = this.timers.filter(x => x.t !== t); fn(); }, ms); this.timers.push({ t, grupo }); }
-  cancelarTimers(grupo) { this.timers.filter(x => !grupo || x.grupo === grupo).forEach(x => clearTimeout(x.t)); this.timers = this.timers.filter(x => grupo && x.grupo !== grupo); }
-  cerrar() { this.cancelarTimers(); this.plan.detener(); clearTimeout(this.tEmitir); this.guardarYa(); }
+  programar(ms, fn, grupo) { const t = this.fijar(() => { this.timers = this.timers.filter(x => x.t !== t); fn(); }, ms); this.timers.push({ t, grupo }); }
+  cancelarTimers(grupo) { this.timers.filter(x => !grupo || x.grupo === grupo).forEach(x => this.quitar(x.t)); this.timers = this.timers.filter(x => grupo && x.grupo !== grupo); }
+  cerrar() { this.cancelarTimers(); this.plan.detener(); this.quitar(this.tEmitir); this.guardarYa(); }
 }
 
 module.exports = { Partida, guardarTodo };

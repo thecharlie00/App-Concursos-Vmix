@@ -6,9 +6,11 @@
   "bin": "server/arranque.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node tests/utilidades/inventario.js --comprobar && node tests/modulos/motor.test.js && node tests/modulos/directo.test.js && node tests/modulos/fuzz.test.js && node tests/modulos/formatos31.test.js && node tests/modulos/formatos33.test.js && node tests/modulos/formatos34.test.js && node tests/modulos/rara313.test.js && node tests/modulos/transicion314.test.js && node --test \"tests/unit/*.test.js\" && node tests/integracion/ejecutar.js && node tests/integracion/reinicio315.test.js && node tests/integracion/filtro316.test.js",
+    "test": "node tests/ejecutar.js --completo",
     "exe": "pkg . --targets node22-win-x64 --output dist/PlatoLive.exe --no-bytecode --public-packages \"*\" --public",
-    "mac": "pkg . --targets node22-macos-arm64,node22-macos-x64 --out-path dist/mac --no-bytecode --public-packages \"*\" --public"
+    "mac": "pkg . --targets node22-macos-arm64,node22-macos-x64 --out-path dist/mac --no-bytecode --public-packages \"*\" --public",
+    "test:rapido": "node tests/ejecutar.js --rapido",
+    "test:soak": "node tests/ejecutar.js --soak"
   },
   "pkg": {
     "assets": [
