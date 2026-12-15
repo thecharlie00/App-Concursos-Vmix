@@ -50,7 +50,9 @@
         if (bq > bloqueoAntes && bq > CON.ahora()) { snd.tocar('synth:error'); vibrar(350); }
         ganadorAntes = g; bloqueoAntes = bq; M = m; pintar();
       }
-      else if (m.t === 'aviso') { $('#estado').textContent = m.texto; $('#juego').style.display = 'flex'; }
+      else if (m.t === 'aviso') { $('#estado').textContent = m.texto; $('#juego').style.display = 'flex'; if (m.nivel === 'error' && /enlace/i.test(m.texto)) CON.cerrar(); } // un enlace que no vale no se reintenta
+      // 3.17 (PL-061): el mismo enlace se ha abierto en otro móvil: este se queda parado (no se reconecta solo)
+      else if (m.t === 'desplazado') { CON.cerrar(); $('#estado').innerHTML = ''; $('#estado').append(document.createTextNode(T(m.texto || 'Este pulsador se ha abierto en otro móvil.') + ' ')); const b = document.createElement('button'); b.textContent = T('Usar este móvil'); b.className = 'otra-vez'; b.onclick = () => location.reload(); $('#estado').append(b); $('#juego').style.display = 'flex'; }
     }, ok => { $('#con').textContent = ok ? '● ' + T('conectado') : '● ' + T('sin conexión'); $('#con').className = 'con' + (ok ? ' ok' : ''); });
     const b = $('#boton');
     b.addEventListener('touchstart', e => { snd.desbloquear(); pulsar(e); }, { passive: false });

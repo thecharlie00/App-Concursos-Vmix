@@ -53,7 +53,7 @@ test('tareas del operador', { timeout: 600e3 }, async t => {
       return { resultado: `${J1} ${p0[0]}→${p1[0]}, ${J2} ${p0[1]}→${p1[1]}` };
     }));
 
-    await t.test('3. cambiar el nombre de un concursante durante una pausa', { todo: 'PL-039 abierto' }, () => hacer('3. Cambiar el nombre de un concursante', async abrir => {
+    await t.test('3. cambiar el nombre de un concursante durante una pausa', () => hacer('3. Cambiar el nombre de un concursante', async abrir => {
       // En el Directo el lápiz del marcador cambia los PUNTOS: el nombre se cambia en Concursos (y llega al directo)
       const sal = await S.cliente({ rol: 'salida', salida: 'principal' });
       const { T } = await abrir('#concursos'); const [J1] = await jugadores();

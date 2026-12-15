@@ -46,6 +46,8 @@ window.I18N.en = {
   "¿Dónde está…?": "Where is…?",
   "diferencias": "differences",
   "¡Hundido!": "Sunk!",
+  "Barcos": "Ships",
+  "Usar este móvil": "Use this phone", "Este pulsador se ha abierto en otro móvil.": "This buzzer has been opened on another phone.",
   "¡Flota hundida!": "Fleet sunk!",
   "disparo": "shot",
   "disparos": "shots",

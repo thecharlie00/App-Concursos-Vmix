@@ -79,6 +79,8 @@
   const ABORTAR = ['saltarAlFinal', 'revertir', 'congelar'];
 
   const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  // 3.17 (PL-027): «está en la lista» sin contar lo heredado de Object (constructor, __proto__, toString…)
+  const tiene = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
   const txt = (v, n = 120) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').slice(0, n);
   const idOk = v => /^[\w-]{1,40}$/.test(String(v || ''));
@@ -201,9 +203,9 @@
     const D = Math.max(0, Number(def.duracionTotal) || 0), fps = FPS_VALIDOS.includes(def.fps) ? def.fps : 50, pistas = [];
     for (const p of def.pistas || []) {
       if ((p.tipo || 'visual') !== 'visual' || p.silenciada) continue;
-      const kfs = (def.keyframes || []).filter(k => k.pistaId === p.id && PROPIEDADES[k.propiedad]).sort((a, b) => a.tiempoMs - b.tiempoMs);
+      const kfs = (def.keyframes || []).filter(k => k.pistaId === p.id && tiene(PROPIEDADES, k.propiedad)).sort((a, b) => a.tiempoMs - b.tiempoMs);
       if (!kfs.length) continue;
-      const porProp = {}; kfs.forEach(k => (porProp[k.propiedad] = porProp[k.propiedad] || []).push(k));
+      const porProp = Object.create(null); kfs.forEach(k => (porProp[k.propiedad] = porProp[k.propiedad] || []).push(k));
       const anims = [];
       if (TRANSFORM.some(t => porProp[t])) anims.push({ prop: 'transform', frames: muestrasTransform(porProp, D, fps) });
       for (const [prop, ks] of Object.entries(porProp)) {
@@ -216,7 +218,7 @@
   }
 
   function valorOk(prop, v) {
-    const P = PROPIEDADES[prop]; if (!P) return null;
+    const P = tiene(PROPIEDADES, prop) ? PROPIEDADES[prop] : null; if (!P) return null;
     if (P.tipo === 'color') return colorOk(v) || P.def;
     return lim(num(v, P.def), P.min, P.max);
   }
@@ -242,6 +244,15 @@
    * errores = lo que la hace inválida; avisos = lo que funciona pero conviene saber.
    * @returns {{ok:boolean, errores:string[], avisos:string[]}}
    */
+  /** 3.17 (PL-029): ¿alguna pista «capa» visible tapa toda la pantalla en el instante t (± 1 fotograma)? */
+  function tapaEn(d, t) {
+    const f = 1000 / (FPS_VALIDOS.includes(Number(d.fps)) ? Number(d.fps) : 50);
+    return (d.pistas || []).filter(p => p && p.objetivo === 'capa' && !p.silenciada).some(p => {
+      const ks = prop => (d.keyframes || []).filter(k => k.pistaId === p.id && k.propiedad === prop).sort((a, b) => a.tiempoMs - b.tiempoMs);
+      const rec = ks('recorte'), op = ks('opacidad'), esc = ks('escala');
+      return [t - f, t, t + f].some(x => valorEn(rec, x, 100) >= 99.5 && valorEn(op, x, 1) >= 0.99 && valorEn(esc, x, 1) >= 0.999);
+    });
+  }
   function validarTransicion(d) {
     const errores = [], avisos = [];
     if (!d || typeof d !== 'object') return { ok: false, errores: ['La transición no se puede leer'], avisos };
@@ -255,25 +266,30 @@
     const pistas = Array.isArray(d.pistas) ? d.pistas : []; const ids = new Set();
     pistas.forEach(p => {
       if (!p || !p.id) return errores.push('Hay una pista sin id'); if (ids.has(p.id)) errores.push(`Pista repetida: ${p.id}`); ids.add(p.id);
-      if ((p.tipo || 'visual') === 'visual' && !OBJETIVOS[p.objetivo]) errores.push(`La pista «${p.nombre || p.id}» anima algo que no existe (${p.objetivo})`);
+      if ((p.tipo || 'visual') === 'visual' && !tiene(OBJETIVOS, p.objetivo)) errores.push(`La pista «${p.nombre || p.id}» anima algo que no existe (${p.objetivo})`);
       if (p.objetivo === 'selector' && !selectorOk(p.selectorDOM)) errores.push(`La pista «${p.nombre || p.id}» tiene un selector no válido`);
     });
     (Array.isArray(d.keyframes) ? d.keyframes : []).forEach(k => {
       if (!k || !ids.has(k.pistaId)) return errores.push(`Fotograma clave de una pista que no existe (${k && k.pistaId})`);
-      if (!PROPIEDADES[k.propiedad]) errores.push(`Propiedad no permitida: ${k.propiedad}`);
+      if (!tiene(PROPIEDADES, k.propiedad)) errores.push(`Propiedad no permitida: ${k.propiedad}`);
       if (k.easing != null && !easingValido(k.easing)) errores.push(`Curva mal escrita: ${k.easing}`);
       enRango(k.tiempoMs, 'Fotograma clave');
     });
     (Array.isArray(d.eventosMezclador) ? d.eventosMezclador : []).forEach(e => enRango(e && e.tiempoMs, 'Corte de mezclador'));
     (Array.isArray(d.eventosAudio) ? d.eventosAudio : []).forEach(e => enRango(e && e.tiempoMs, 'Sonido'));
     (Array.isArray(d.marcadores) ? d.marcadores : []).forEach(m => enRango(m && m.tiempoMs, 'Marcador'));
+    // 3.17 (PL-028): lo que pasa de los límites no se guarda; se dice antes
+    [['pistas', pistas.length, 'pistas'], ['keyframes', (d.keyframes || []).length, 'fotogramas clave'], ['eventos', (d.eventosMezclador || []).length, 'cortes de mezclador'], ['eventos', (d.eventosAudio || []).length, 'sonidos'], ['marcadores', (d.marcadores || []).length, 'marcadores']]
+      .forEach(([k, n, que]) => { if (n > LIMITES[k]) avisos.push(`Hay ${n} ${que}: se guardarán los ${LIMITES[k]} primeros (es el máximo)`); });
     if (!errores.length) {
       if (!D) avisos.push('Dura 0 ms: se aplica de golpe, sin animación');
       pistas.filter(p => (p.tipo || 'visual') === 'visual').forEach(p => { if (!(d.keyframes || []).some(k => k.pistaId === p.id)) avisos.push(`La pista «${p.nombre}» no tiene fotogramas clave`); });
-      const noGpu = [...new Set((d.keyframes || []).filter(k => PROPIEDADES[k.propiedad] && !PROPIEDADES[k.propiedad].gpu).map(k => PROPIEDADES[k.propiedad].nombre))];
+      const noGpu = [...new Set((d.keyframes || []).filter(k => tiene(PROPIEDADES, k.propiedad) && !PROPIEDADES[k.propiedad].gpu).map(k => PROPIEDADES[k.propiedad].nombre))];
       if (noGpu.length) avisos.push(`${noGpu.join(', ')}: no van por la tarjeta gráfica; en un ordenador justo pueden ir a tirones`);
       if (d.tipo === 'directo' && !(d.eventosMezclador || []).length) avisos.push('Es un stinger pero no tiene cortes de mezclador');
       if (d.tipo === 'directo' && (d.eventosMezclador || []).some(e => Math.abs(e.tiempoMs - d.puntoDeCorteMs) > 1000 / (d.fps || 50))) avisos.push('Hay cortes de mezclador fuera del punto de corte: podrían verse');
+      // 3.17 (PL-029): en el punto de corte, alguna capa tiene que tapar la pantalla entera (barrido 100 % y opacidad 1)
+      if (d.tipo === 'directo' && d.puntoDeCorteMs != null && (d.eventosMezclador || []).length && !tapaEn(d, Number(d.puntoDeCorteMs))) avisos.push(`En el punto de corte (${d.puntoDeCorteMs} ms) ninguna capa tapa la pantalla entera: el corte del mezclador se vería`);
       if (d.alAcabar === 'mantener' && !pistas.some(p => p.objetivo === 'capa') && (d.keyframes || []).some(k => k.propiedad === 'opacidad')) avisos.push('Se mantiene al acabar: si la salida queda invisible, solo vuelve al cargar otro concurso');
     }
     return { ok: !errores.length, errores, avisos };
@@ -297,7 +313,7 @@
       const tipo = ['visual', 'audio', 'mezclador'].includes(p.tipo) ? p.tipo : 'visual';
       const o = { id: idOk(p.id) ? p.id : nuevoId('p'), tipo, nombre: txt(p.nombre || OBJETIVOS[p.objetivo] || 'Pista', 60), bloqueada: !!p.bloqueada, silenciada: !!p.silenciada };
       if (tipo === 'visual') {
-        o.objetivo = OBJETIVOS[p.objetivo] ? p.objetivo : 'mundo';
+        o.objetivo = tiene(OBJETIVOS, p.objetivo) ? p.objetivo : 'mundo';
         if (o.objetivo === 'selector') o.selectorDOM = selectorOk(p.selectorDOM) ? txt(p.selectorDOM, 120) : '';
         if (o.objetivo === 'capa') { const c = p.capa || {}; o.capa = { color: colorOk(c.color) || '#000000', color2: colorOk(c.color2), imagen: txt(c.imagen, 40), texto: txt(c.texto, 80) }; }
         o.direccion = DIRECCIONES.includes(p.direccion) ? p.direccion : 'izquierda';
@@ -305,7 +321,7 @@
       return o;
     }).filter(Boolean);
     const vis = new Set(pistas.filter(p => p.tipo === 'visual').map(p => p.id)), vistos = new Set();
-    const keyframes = (Array.isArray(d.keyframes) ? d.keyframes : []).filter(k => k && vis.has(k.pistaId) && PROPIEDADES[k.propiedad]).slice(0, LIMITES.keyframes).map(k => ({
+    const keyframes = (Array.isArray(d.keyframes) ? d.keyframes : []).filter(k => k && vis.has(k.pistaId) && tiene(PROPIEDADES, k.propiedad)).slice(0, LIMITES.keyframes).map(k => ({
       id: idOk(k.id) ? k.id : nuevoId('k'), pistaId: k.pistaId, tiempoMs: T(k.tiempoMs), propiedad: k.propiedad, valor: valorOk(k.propiedad, k.valor), easing: easingOk(k.easing)
     })).filter(k => { const c = k.pistaId + '|' + k.propiedad + '|' + k.tiempoMs; if (vistos.has(c)) return false; vistos.add(c); return true; }) // mismo instante: vale el primero
       .sort((a, b) => a.tiempoMs - b.tiempoMs);

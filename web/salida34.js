@@ -80,7 +80,7 @@
   };
 
   /* 6. Conexiones */
-  const GRUPO_COL = ['#f5c542', '#4fc36b', '#4f8ff7', '#b264f0'];
+  const GRUPO_COL = new Proxy(['#f5c542', '#4fc36b', '#4f8ff7', '#b264f0'], { get: (o, k) => /^\d+$/.test(String(k)) && o[k] ? (window.__varDecorado ? window.__varDecorado('--grupo-' + (Number(k) + 1), o[k]) : o[k]) : o[k] }); // 3.17 (PL-046)
   RENDER.conexiones = {
     build(Z, reg, ctx) { this.v = (ctx.episodio.contenido.items || []).length < 4; if (this.v) return vacio(Z, 'Hacen falta 4 grupos de 4 palabras'); Z.innerHTML = caja(reg, 1400, 'cx') + '<div class="cx-g"></div><div class="cx-f"></div></div>'; this.el = Z.querySelector('.cx'); this.reg = reg; },
     palabras(it) { return String((it || {}).palabras || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 4); },
@@ -264,8 +264,10 @@
       const m = st.mod, el = this.el, it = items()[m.idx] || {}, T = m.tablero;
       // Con la vista pública solo se sabe el tamaño de cada barco, si está hundido y, al final, dónde estaba
       const B = T ? T.barcos.map(b => b.celdas || Array.from({ length: b.largo }, () => -1)) : this.B, hund = b => T ? T.barcos[B.indexOf(b)].hundido : b.every(c => m.tiros[c] === 'h');
-      $$('.fl-c', el).forEach(d => { const c = +d.dataset.c, t = m.tiros[c], barco = B.some(b => b.includes(c)); d.className = 'fl-c' + (t === 'a' ? ' agua' : t === 't' ? ' tocado' : t === 'h' ? ' hundido' : m.fin && barco ? ' barco' : ''); });
-      pinta(el, '.fl-b', B.map(b => `<div class="${hund(b) ? 'hundido' : ''}">${'<i></i>'.repeat(b.length)}</div>`).join(''));
+      $$('.fl-c', el).forEach(d => { const c = +d.dataset.c, t = m.tiros[c], barco = B.some(b => b.includes(c)), n = 'fl-c' + (t === 'a' ? ' agua' : t === 't' ? ' tocado' : t === 'h' ? ' hundido' : m.fin && barco ? ' barco' : ''); if (d.className !== n) d.className = n; }); // 3.17 (PL-037): solo si cambia
+      // 3.17 (PL-026): la leyenda dice qué es y cuántos quedan; los hundidos, tachados
+      const quedan = B.filter(b => !hund(b)).length;
+      pinta(el, '.fl-b', `<span class="fl-bt">${esc(TX('Barcos'))} <small>${quedan}/${B.length}</small></span>` + B.map(b => `<div class="${hund(b) ? 'hundido' : ''}">${'<i></i>'.repeat(b.length)}</div>`).join(''));
       el.querySelector('.fl-q span').textContent = m.fin ? TX('¡Flota hundida!') : it.pregunta || '';
       pinta(el, '.fl-d', m.disparos > 0 && !m.fin ? `🎯 ${m.disparos} ${esc(TX(m.disparos === 1 ? 'disparo' : 'disparos'))}` : '');
       if (anim) ev.forEach(e => { if (['disparo', 'agua', 'fallo', 'cambio'].includes(e.tipo)) tocar(e.tipo); if (e.tipo === 'tocado') { tocar('tocado'); shake(); chispasEn(el.querySelector(`.fl-c[data-c="${e.c}"]`), 6); } if (e.tipo === 'hundido') { tocar('hundido'); bannerTexto(TX('¡Hundido!')); } if (e.tipo === 'fin') { tocar('fin'); confetti(); } });

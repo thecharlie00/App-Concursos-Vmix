@@ -63,11 +63,52 @@
   function cambiado(inmediato) { ponChip('#guardado', 'pend', 'Guardando…'); clearTimeout(tGuardar); tGuardar = setTimeout(guardar, inmediato ? 0 : 700); }
   async function guardar() {
     if (guardando) { otraVez = true; return; } guardando = true;
-    try { const r = await api('/api/proyecto', { method: 'PUT', body: P }); P.cambiado = r.cambiado; ponChip('#guardado', 'bien', 'Guardado'); }
+    try {
+      const r = await api('/api/proyecto', { method: 'PUT', body: P });
+      if (r._status === 409 && r.conflicto) { ponChip('#guardado', 'mal', 'Sin guardar: conflicto'); conflictoGuardado(); }
+      else if (r._status === 409 && r.soloLectura) { ponChip('#guardado', 'mal', 'Solo lectura'); avisoFijo('soloLectura', r.error); }
+      else if (r._status === 409) throw new Error(r.error || 'Error 409');
+      else { P.cambiado = r.cambiado; if (r.revision != null) P.revision = r.revision; ponChip('#guardado', 'bien', 'Guardado'); }
+    }
     catch (e) { ponChip('#guardado', 'mal', 'No se pudo guardar'); toast('No se pudo guardar: ' + e.message, true); }
     guardando = false; if (otraVez) { otraVez = false; guardar(); }
   }
-  async function recargarProyecto() { P = await api('/api/proyecto'); $('#proyNombre').textContent = P.nombre; }
+  async function recargarProyecto() { P = await api('/api/proyecto'); $('#proyNombre').textContent = P.nombre; if (P.soloLectura) avisoFijo('soloLectura', P.soloLectura); }
+  /* 3.17 (PL-010): otra persona (u otra pestaña) guardó mientras editabas. No se pisa nada sin preguntar. */
+  let enConflicto = false;
+  function conflictoGuardado() {
+    if (enConflicto) return; enConflicto = true;
+    modal('Otra persona ha cambiado el proyecto', `<p>Mientras editabas, se han guardado cambios en este proyecto desde otra pestaña u otro ordenador. Para no perder el trabajo de nadie, <b>lo tuyo no se ha guardado todavía</b> (sigue en esta pantalla).</p>
+      <div class="botonera" style="margin-top:12px"><button class="rosa" id="cfRec">Recargar el proyecto</button><button id="cfMio">Guardar lo mío encima</button></div>
+      <p class="ayuda" style="margin-top:8px">«Recargar» trae lo que hay guardado y descarta lo que has cambiado aquí desde tu último guardado. «Guardar lo mío encima» sustituye lo que guardó la otra persona.</p>`, c => {
+      $('#cfRec', c).onclick = async () => { enConflicto = false; cerrarModal(); await recargarProyecto(); ir(PAGINA); toast('Proyecto recargado'); };
+      $('#cfMio', c).onclick = async () => { enConflicto = false; cerrarModal(); const r = await api('/api/proyecto', { method: 'PUT', body: Object.assign({}, P, { forzar: true }) }); if (r.revision != null) P.revision = r.revision; ponChip('#guardado', 'bien', 'Guardado'); toast('Guardado (encima de lo otro)'); };
+    });
+  }
+  /* Avisos fijos arriba del todo (no se van solos): versión nueva, proyecto recuperado, solo lectura, modo seguro… */
+  function avisoFijo(clave, texto, botones) {
+    let cont = $('#avisosFijos'); if (!cont) { cont = document.createElement('div'); cont.id = 'avisosFijos'; document.body.appendChild(cont); }
+    let d = cont.querySelector(`[data-aviso="${clave}"]`);
+    if (!texto) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.className = 'aviso-fijo'; d.dataset.aviso = clave; d.setAttribute('role', 'alert'); cont.appendChild(d); }
+    d.innerHTML = `<span>${esc(texto)}</span>${(botones || []).map((b, k) => `<button class="peq ${b.clase || ''}" data-k="${k}">${esc(b.t)}</button>`).join('')}${botones && botones.cerrar === false ? '' : '<button class="peq" data-x="1" title="Ocultar este aviso">✕</button>'}`;
+    $$('[data-k]', d).forEach(x => x.onclick = () => botones[x.dataset.k].f());
+    const x = $('[data-x]', d); if (x) x.onclick = () => d.remove();
+  }
+
+  /* 3.17 (PL-040): aviso de texto largo en el contenido. La salida ya baja la letra si no cabe (hasta 32 px) y corta
+     con «…» lo que no quepa; esto avisa antes de emitir. Límites prácticos por tipo de campo, medidos con
+     tests/ux/salida-grafica.js (lo que cabe a 1920×1080 sin bajar la letra). */
+  const LARGO_MAX = { panel: 40, corto: 40, nombre: 24, largo: 140 };
+  function clasePorCampo(c, mod) {
+    if (['ahorcado', 'hueco', 'paneles', 'letras'].includes(mod) && /frase|palabra|texto|respuesta/i.test(c.k)) return 'panel';
+    if (/^(a|b|c|d|respuesta|correcta|opcion|valor|letra|grupo|categoria|pista|lugar|palabra|unidad)$/i.test(c.k) || /^nombre/i.test(c.k)) return /^nombre/i.test(c.k) ? 'nombre' : 'corto';
+    return 'largo';
+  }
+  function avisoLargo(x, c, mod) {
+    if (c.tipo !== 'texto' && c.tipo !== undefined) return; const max = LARGO_MAX[clasePorCampo(c, mod)], n = String(x.value || '').length;
+    x.classList.toggle('largo', n > max); x.title = n > max ? `${n} caracteres: puede que no quepa a tamaño normal (recomendado hasta ${max}). En pantalla se reducirá la letra y, si aun así no cabe, se cortará con «…».` : '';
+  }
 
   /* ---------------- selector de recurso ---------------- */
   function elegirRecurso(tipo, alElegir) {
@@ -447,7 +488,7 @@
           else if (c.tipo === 'select') { const s = document.createElement('select'); s.innerHTML = c.opciones.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join(''); s.value = it[c.k] || c.opciones[0][0]; s.onchange = () => { it[c.k] = s.value; cambio(); }; td.appendChild(s); }
           else if (c.tipo === 'color') { const x = document.createElement('input'); x.type = 'color'; x.value = it[c.k] || '#ff3d63'; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); const b = document.createElement('button'); b.className = 'peq'; b.textContent = 'auto'; b.title = 'Color automático'; b.onclick = () => { delete it[c.k]; cambio(); }; td.appendChild(b); }
           else if (c.tipo === 'area') { const x = document.createElement('textarea'); x.rows = 5; x.style.width = '100%'; x.style.minWidth = '260px'; x.value = it[c.k] || ''; x.oninput = () => { it[c.k] = x.value; cambio(); }; td.appendChild(x); }
-          else { const x = document.createElement('input'); x.type = c.tipo === 'numero' ? 'number' : 'text'; x.value = it[c.k] == null ? '' : it[c.k]; x.oninput = () => { it[c.k] = c.tipo === 'numero' ? Number(x.value) : x.value; cambio(); }; td.appendChild(x); }
+          else { const x = document.createElement('input'); x.type = c.tipo === 'numero' ? 'number' : 'text'; x.value = it[c.k] == null ? '' : it[c.k]; x.oninput = () => { it[c.k] = c.tipo === 'numero' ? Number(x.value) : x.value; cambio(); avisoLargo(x, c, d.id); }; td.appendChild(x); avisoLargo(x, c, d.id); }
           tr.appendChild(td);
         });
         const acc = document.createElement('td'); acc.style.whiteSpace = 'nowrap';
@@ -676,8 +717,28 @@
     });
   };
   // Elegir una opción en una ventana (lo usan Transiciones y su editor)
+  /* 3.17 (PL-043): confirmación con la ventana de la app (la del navegador congela el panel del Directo) */
+  function confirmar(texto, si = 'Sí') {
+    return new Promise(res => { let hecho = false; const fin = v => { if (hecho) return; hecho = true; cerrarModal(); res(v); };
+      modal('¿Seguro?', `<p>${esc(texto)}</p><div class="botonera" style="margin-top:12px"><button class="rosa" id="cfSi">${esc(si)}</button><button id="cfNo">Cancelar</button></div>`, c => { $('#cfSi', c).onclick = () => fin(true); $('#cfNo', c).onclick = () => fin(false); setTimeout(() => $('#cfSi', c).focus(), 0); });
+      const obs = new MutationObserver(() => { if ($('#modal').classList.contains('oculto')) { obs.disconnect(); fin(false); } }); obs.observe($('#modal'), { attributes: true, attributeFilter: ['class'] }); });
+  }
+  /** Editar un valor en el sitio: el elemento se cambia por un campo; Intro guarda, Escape o salir cancela. */
+  function editarEnLinea(el, valor, tipo, alGuardar) {
+    const x = document.createElement('input'); x.type = tipo; x.value = valor; x.className = 'en-linea'; x.style.width = Math.max(70, el.offsetWidth + 20) + 'px';
+    const prev = el.style.display; el.style.display = 'none'; el.after(x); x.focus(); x.select();
+    let hecho = false; const fin = ok => { if (hecho) return; hecho = true; const v = x.value; x.remove(); el.style.display = prev; if (ok) alGuardar(v); };
+    x.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true); } else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fin(false); } };
+    x.onblur = () => fin(false);
+  }
   function elegirOpcion(titulo, opciones, alElegir) {
-    modal(titulo, `<div class="lista">${opciones.map(([v, n]) => `<div class="it" data-op="${esc(v)}" tabindex="0"><b>${esc(n)}</b></div>`).join('')}</div>`, c => $$('[data-op]', c).forEach(b => b.onclick = () => { cerrarModal(); alElegir(b.dataset.op); }));
+    // 3.17 (PL-031): también con el teclado: el foco empieza en la primera, flechas para moverse, Intro o Espacio eligen
+    modal(titulo, `<div class="lista" role="listbox">${opciones.map(([v, n]) => `<div class="it" data-op="${esc(v)}" tabindex="0" role="option"><b>${esc(n)}</b></div>`).join('')}</div>`, c => {
+      const its = $$('[data-op]', c);
+      its.forEach((b, k) => { b.onclick = () => { cerrarModal(); alElegir(b.dataset.op); };
+        b.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.click(); } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); const o = its[(k + (ev.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length]; if (o) o.focus(); } }; });
+      if (its[0]) setTimeout(() => its[0].focus(), 0);
+    });
   }
 
   PAGINAS.tema = m => {
@@ -705,7 +766,9 @@
     pintaFondo();
     const ef = $('#fEf');
     ef.appendChild(formCampos([['bombillas', 'Bombillas del letrero'], ['focos', 'Focos de luz'], ['polvo', 'Polvo flotante'], ['chispas', 'Destellos al revelar'], ['temblor', 'Golpe de cámara'], ['confeti', 'Confeti']].map(([k, l]) => ({ k, label: l, tipo: 'bool', def: true })), t.efectos, cambio));
-    ef.appendChild(formCampos([{ k: 'rendimiento', label: 'Modo ligero (para ordenadores justos: quita brillos y desenfoques)', tipo: 'bool' }], t, cambio));
+    ef.appendChild(formCampos([{ k: 'rendimiento', label: 'Modo ligero (para ordenadores justos: quita brillos y desenfoques)', tipo: 'bool' },
+      { k: 'fondoQuieto', label: 'Fondo quieto (las ventanas de la ciudad y los focos no se mueven: menos trabajo para la tarjeta gráfica)', tipo: 'bool' },
+      { k: 'zonaSegura', label: 'Respetar la zona segura de la tele (todo un 5 % hacia dentro, para teles que recortan los bordes)', tipo: 'bool' }], t, cambio));
     const lv = document.createElement('label'); lv.className = 'c'; lv.innerHTML = `Volumen de los efectos <input type="range" min="0" max="1" step="0.05" value="${t.volumen != null ? t.volumen : .8}">`; lv.querySelector('input').oninput = e => { t.volumen = Number(e.target.value); cambio(); }; ef.appendChild(lv);
     if (!P.plantillas.length) { $('#prev').innerHTML = '<p class="ayuda">Crea una plantilla para ver el tema.</p>'; return; }
     $('#tPl').innerHTML = P.plantillas.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
@@ -1067,7 +1130,7 @@
     pintaConex();
   };
   function listaAtajos(base) {
-    const A = base + '/atajo/', conPin = u => INFO.pin ? u + (u.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(INFO.pin) : u, L = [['Comunes'], ['', 'Presentar (entrada)', A + 'presentar'], ['', 'Deshacer', A + 'deshacer'], ['', 'Escena: concurso', A + 'escena/juego'], ['', 'Escena: solo letrero', A + 'escena/portada'], ['', 'Escena: vacía', A + 'escena/vacia'],
+    const A = base + '/atajo/', conPin = u => INFO.pin ? u + (u.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(INFO.pin) : u, L = [['Comunes'], ['', 'MODO SEGURO (salida limpia al momento) / salir', A + 'seguro/alternar'], ['', 'Presentar (entrada)', A + 'presentar'], ['', 'Deshacer', A + 'deshacer'], ['', 'Rehacer', A + 'rehacer'], ['', 'Escena: concurso', A + 'escena/juego'], ['', 'Escena: solo letrero', A + 'escena/portada'], ['', 'Escena: vacía', A + 'escena/vacia'],
       ['', 'Pantalla completa / dividida', A + 'diseno/alternar'], ['', 'Marcador visible / oculto', A + 'marcador/alternar'], ['', 'Cronómetro iniciar / pausar', A + 'crono/alternar'], ['', 'Cronómetro reiniciar a 30 s', A + 'crono/reiniciar/30'],
       ['', 'Cronómetro visible / oculto', A + 'crono/visible/alternar'], ['', 'Rótulo invitado', A + 'rotulo/invitado/alternar'], ['', 'Rótulo presentadores', A + 'rotulo/presentador/alternar'], ['', 'Guías', A + 'guias/alternar'], ['', 'Ensayo', A + 'ensayo/alternar'], ['', 'Estado (JSON, para mostrar puntos)', A + 'estado'], ['Escaleta'], ['', 'Siguiente concurso', A + 'escaleta/siguiente'], ['', 'Concurso anterior', A + 'escaleta/anterior'], ['', 'Primer concurso', A + 'escaleta/primero']];
     (LIVE.ctx && LIVE.ctx.episodio ? LIVE.ctx.episodio.jugadores || [] : []).forEach((j, i) => L.push(['', `Turno: ${j.nombre}`, A + 'turno/' + i], ['', `+100 a ${j.nombre}`, A + `puntos/${i}/100`], ['', `−100 a ${j.nombre}`, A + `puntos/${i}/-100`]));
@@ -1267,7 +1330,7 @@
     const X = (window.PL_CTL || {})[mod]; if (X) html += X.html({ m, e, items, ctx, js: ctx.episodio.jugadores || [], compacto, esc });
     cont.innerHTML = html;
     if (X && X.bind) X.bind(cont, accion, { m, e, items, ctx, $, $$ });
-    $$('[data-acc]', cont).forEach(b => b.onclick = () => b.dataset.acc === 'reiniciar' ? (compacto || confirm('¿Reiniciar el concurso? Se tapa todo (se puede deshacer).')) && enviar({ m: 'reiniciar' }) : accion(b.dataset.acc));
+    $$('[data-acc]', cont).forEach(b => b.onclick = () => b.dataset.acc === 'reiniciar' ? (compacto ? enviar({ m: 'reiniciar' }) : confirmar('¿Reiniciar el concurso? Se tapa todo (se puede deshacer).', 'Reiniciar').then(ok => ok && enviar({ m: 'reiniciar' }))) : accion(b.dataset.acc));
     $$('[data-it]', cont).forEach(b => b.onclick = () => accion(b.dataset.it, { i: Number(b.dataset.i) }));
     $$('[data-elegir]', cont).forEach(b => b.onclick = () => accion('elegir', { k: b.dataset.elegir }));
     $$('[data-ir]', cont).forEach(b => b.onclick = () => accion('ir', { i: Number(b.dataset.ir) }));
@@ -1303,7 +1366,7 @@
     const D = PREFS.directo, vis = PANELES.filter(x => !D.ocultos.includes(x.k)), una = Number(D.columnas) === 1;
     const caja = x => `<section class="panel ${D.plegados.includes(x.k) ? 'plegado' : ''}" data-panel="${x.k}"><div class="pctl"><button class="pbtn pl" data-pl="${x.k}" title="Plegar / desplegar">${I('plegar')}</button><button class="pbtn" data-oc="${x.k}" title="Ocultar este panel (se recupera en «Vista»)">${I('ocultar')}</button></div>${x.html}</section>`;
     const col = c => vis.filter(x => una || (D.intercambiar ? 1 - x.col : x.col) === c).map(caja).join('');
-    m.innerHTML = `<div id="dAvisoRed"></div><div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid ${una ? 'una' : ''}"><div>${col(0)}</div>${una ? '' : `<div>${col(1)}</div>`}</div>`;
+    m.innerHTML = `<div id="dAvisoRed"></div><div class="vivo-cab" id="vCab"></div><div id="dEsc"></div><div class="dgrid ${una ? 'una' : ''} ${D.grande ? 'grande' : ''}"><div>${col(0)}</div>${una ? '' : `<div>${col(1)}</div>`}</div>`;
     $$('[data-pl]', m).forEach(b => b.onclick = () => { const k = b.dataset.pl, i = D.plegados.indexOf(k); if (i >= 0) D.plegados.splice(i, 1); else D.plegados.push(k); guardarPrefs(); b.closest('.panel').classList.toggle('plegado'); });
     $$('[data-oc]', m).forEach(b => b.onclick = () => { D.ocultos.push(b.dataset.oc); guardarPrefs(); ir('directo'); toast('Panel oculto: recupéralo en «Vista»'); });
     pintaDirecto(); pintaBarra(); avisoRed();
@@ -1322,12 +1385,14 @@
       <div class="vista-lista">${PANELES.map(x => `<label><input type="checkbox" data-vp="${x.k}" ${D.ocultos.includes(x.k) ? '' : 'checked'}> <span class="crece">${esc(x.t)}</span><span class="ayuda">${x.col ? 'derecha' : 'izquierda'}</span></label>`).join('')}</div>
       <div class="fila" style="margin-top:12px"><span>Columnas</span><div class="seg"><button data-co="2" class="${Number(D.columnas) !== 1 ? 'on' : ''}">Dos</button><button data-co="1" class="${Number(D.columnas) === 1 ? 'on' : ''}">Una</button></div>
       <label class="ch" style="margin:0 0 0 12px"><input type="checkbox" id="vInt" ${D.intercambiar ? 'checked' : ''}> Salida a la izquierda</label></div>
+      <label class="ch" style="margin-top:10px"><input type="checkbox" id="vGra" ${D.grande ? 'checked' : ''}> Botones grandes (64 px) en Concurso, Pulsadores y Marcador: para pantalla táctil o para acertar a la primera con prisa</label>
       <div class="fila" style="margin-top:12px"><span class="ayuda crece">Vistas rápidas:</span><button data-pre="todo">Todo</button><button data-pre="realiza">Realización</button><button data-pre="grafismo">Solo concurso</button><button data-pre="tablet">Tablet</button></div>`, c => {
       const aplica = () => { guardarPrefs(); ir('directo'); };
       $$('[data-vp]', c).forEach(x => x.onchange = () => { D.ocultos = $$('[data-vp]', c).filter(y => !y.checked).map(y => y.dataset.vp); aplica(); });
       $$('[data-co]', c).forEach(b => b.onclick = () => { D.columnas = Number(b.dataset.co); $$('[data-co]', c).forEach(y => y.classList.toggle('on', y === b)); aplica(); });
       $('#vInt', c).onchange = e => { D.intercambiar = e.target.checked; aplica(); };
-      const PRE = { todo: { ocultos: [], columnas: 2 }, realiza: { ocultos: ['esc', 'chk'], columnas: 2 }, grafismo: { ocultos: ['pul', 'vot', 'esc', 'chk'], columnas: 2 }, tablet: { ocultos: ['mon', 'esc', 'chk', 'vot'], columnas: 1 } };
+      $('#vGra', c).onchange = e => { D.grande = e.target.checked; aplica(); }; // 3.17 (PL-041)
+      const PRE = { todo: { ocultos: [], columnas: 2 }, realiza: { ocultos: ['esc', 'chk'], columnas: 2 }, grafismo: { ocultos: ['pul', 'vot', 'esc', 'chk'], columnas: 2 }, tablet: { ocultos: ['mon', 'esc', 'chk', 'vot'], columnas: 1, grande: true } };
       $$('[data-pre]', c).forEach(b => b.onclick = () => { Object.assign(D, PRE[b.dataset.pre], { plegados: [] }); cerrarModal(); aplica(); });
     });
   }
@@ -1340,10 +1405,11 @@
     if (cambia('cab', [!!e, e && e.ensayo, INFO.directo, (P ? P.episodios : []).map(x => x.id + x.nombre)])) {
     const opts = (P ? P.episodios : []).map(x => `<option value="${x.id}" ${INFO.directo === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
     $('#vCab').className = 'vivo-cab' + (e && e.ensayo ? ' ensayo' : '');
-    $('#vCab').innerHTML = `${e ? '<i class="luz"></i>' : ''}<h1 style="margin:0">${e ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'Directo'}</h1><span class="crece" style="flex:1"></span><select id="dEp"><option value="">— Elegir episodio —</option>${opts}</select><button class="rosa" id="dCar">Cargar</button><button id="dUndo" ${e ? '' : 'disabled'} title="Ctrl+Z">${I('deshacer')} Deshacer <span class="kb">Ctrl Z</span></button><button id="dVista" title="Elegir paneles y columnas">${I('vista')} Vista</button>`;
+    $('#vCab').innerHTML = `${e ? '<i class="luz"></i>' : ''}<h1 style="margin:0">${e ? (e.ensayo ? 'ENSAYO' : 'EN DIRECTO') : 'Directo'}</h1><span class="crece" style="flex:1"></span><select id="dEp"><option value="">— Elegir episodio —</option>${opts}</select><button class="rosa" id="dCar">Cargar</button><button id="dUndo" ${e ? '' : 'disabled'} title="Ctrl+Z">${I('deshacer')} Deshacer <span class="kb">Ctrl Z</span></button><button id="dRedo" ${e ? '' : 'disabled'} title="Ctrl+Y">↷ Rehacer <span class="kb">Ctrl Y</span></button><button id="dVista" title="Elegir paneles y columnas">${I('vista')} Vista</button>`;
     $('#dVista').onclick = vistaDirecto;
-    $('#dCar').onclick = async () => { const id = $('#dEp').value; if (!id) return; if (e && INFO.directo && INFO.directo !== id && !confirm('Hay otro episodio en directo. ¿Cambiar?')) return; await guardarYa(); await cargarDirecto(id); };
+    $('#dCar').onclick = async () => { const id = $('#dEp').value; if (!id) return; if (e && INFO.directo && INFO.directo !== id && !(await confirmar('Hay otro episodio en directo. ¿Cambiar?', 'Cambiar'))) return; await guardarYa(); await cargarDirecto(id); };
     $('#dUndo').onclick = () => enviarVivo({ m: 'deshacer' });
+    if ($('#dRedo')) $('#dRedo').onclick = () => enviarVivo({ m: 'rehacer' }); // 3.17 (PL-019)
     }
     if ($('#dObs') && cambia('obs', [OBS])) pintaObsDirecto();
     if (cambia('esc', [CTX_VER, INFO.directo, P && P.ajustes.escaleta, P && P.ajustes.programa, (P ? P.episodios : []).map(x => x.id + x.nombre)])) pintaEscaleta();
@@ -1365,7 +1431,7 @@
       <div class="botonera" style="margin-top:6px">${[['completo', 'Pantalla completa'], ['dividido', 'Pantalla dividida']].map(([k, l]) => `<button data-dis="${k}" class="${e.diseno === k ? 'on' : ''}">${l}</button>`).join('')}<button id="cGui" class="${e.guias ? 'on' : ''}">Guías</button><button id="cEns" class="${e.ensayo ? 'on' : ''}" title="En ensayo no se mandan órdenes a vMix">Ensayo</button></div>
       ${e.diseno === 'dividido' ? `<h2>Rótulos</h2>${['invitado', 'presentador'].map(k => `<div class="fila" style="margin-bottom:6px"><input class="crece" data-rn="${k}" value="${esc(r[k].nombre || '')}" placeholder="Nombre"><input class="crece" data-rd="${k}" value="${esc(r[k].detalle || '')}" placeholder="Detalle"><button class="peq ${r[k].visible !== false ? 'on' : ''}" data-rv="${k}">${r[k].visible !== false ? 'Visible' : 'Oculto'}</button></div>`).join('')}` : ''}
       ${js.length ? `<h2>Marcador <button class="peq ${e.marcador.visible ? 'on' : ''}" id="cMar">${e.marcador.visible ? 'Visible' : 'Oculto'}</button> <button class="peq ${e.desempate && e.desempate.activo ? 'on oro' : ''}" id="cDes" title="Solo pueden pulsar los empatados en cabeza">${e.desempate && e.desempate.activo ? '✕ Terminar desempate' : I('espadas') + ' Desempate'}</button></h2><div class="marc">${js.map((j, i) => { const ap = (e.marcador.apuestas || [])[i], usados = (e.marcador.comodines || [])[i] || [];
-        return `<div class="j ${e.marcador.turno === i ? 'turno' : ''}" style="flex-wrap:wrap"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm">${esc(j.nombre)}${e.desempate && e.desempate.activo && e.desempate.jugadores.includes(i) ? ' ' + I('espadas') : ''}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? I('estrella') + ' Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><span class="pt">${e.marcador.puntos[i] || 0}</span><button class="peq" data-ed="${i}">✎</button>
+        return `<div class="j ${e.marcador.turno === i ? 'turno' : ''}" style="flex-wrap:wrap"><i style="width:12px;height:12px;border-radius:50%;background:${esc(j.color)}"></i><span class="nm" data-nm="${i}" title="Doble clic para cambiar el nombre">${esc(j.nombre)}${e.desempate && e.desempate.activo && e.desempate.jugadores.includes(i) ? ' ' + I('espadas') : ''}</span><button class="peq" data-tu="${i}">${e.marcador.turno === i ? I('estrella') + ' Turno' : 'Turno'}</button><button class="peq" data-pu="${i}" data-d="-50">−50</button><button class="peq" data-pu="${i}" data-d="50">+50</button><button class="pt" data-ed="${i}" title="Cambiar los puntos de ${esc(j.nombre)} (clic, escribe y pulsa Intro)">${e.marcador.puntos[i] || 0}</button>
         <div class="fila" style="width:100%;gap:4px;margin:2px 0 4px 18px">${coms.map(c => `<button class="peq ${usados.includes(c) ? '' : 'oro'}" data-com="${i}" data-n="${esc(c)}" title="${usados.includes(c) ? 'Ya usado (clic para devolverlo)' : 'Usar comodín'}">${usados.includes(c) ? '<s>' + esc(c) + '</s>' : esc(c)}</button>`).join('')}
         ${ap !== null && ap !== undefined ? `<span class="tag" style="background:var(--oro);color:#2a1300">Apuesta ${ap}</span><button class="peq" data-apok="${i}">✓ Gana</button><button class="peq" data-apko="${i}">✗ Pierde</button><button class="peq" data-apx="${i}">quitar</button>` : `<input type="number" min="0" placeholder="Apuesta" data-apin="${i}" style="width:90px;padding:3px 6px"><button class="peq" data-apset="${i}">Apostar</button>`}</div></div>`; }).join('')}</div>` : ''}
       <h2>Cronómetro <button class="peq ${e.crono.visible ? 'on' : ''}" id="cCrV">${e.crono.visible ? 'Visible' : 'Oculto'}</button></h2>
@@ -1381,13 +1447,16 @@
     $$('[data-tu]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'turno', j: e.marcador.turno === Number(b.dataset.tu) ? -1 : Number(b.dataset.tu) }));
     $$('[data-pu]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'puntos', j: Number(b.dataset.pu), delta: Number(b.dataset.d) }));
     if ($('#cDes')) $('#cDes').onclick = () => { if (e.desempate && e.desempate.activo) enviarVivo({ m: 'desempate', a: 'terminar' }); else { const mx = Math.max(...e.marcador.puntos), n = e.marcador.puntos.filter(x => x === mx).length; if (n < 2) return toast('No hay empate en cabeza', true); enviarVivo({ m: 'desempate', a: 'iniciar' }); } };
-    $$('[data-com]', S).forEach(b => b.onclick = () => { const j = Number(b.dataset.com), n = b.dataset.n, usado = ((e.marcador.comodines || [])[j] || []).includes(n); if (usado) { if (confirm(`¿Devolver el comodín «${n}» a ${js[j].nombre}?`)) enviarVivo({ m: 'comodin', j, nombre: n, devolver: true }); } else enviarVivo({ m: 'comodin', j, nombre: n }); });
+    $$('[data-com]', S).forEach(b => b.onclick = () => { const j = Number(b.dataset.com), n = b.dataset.n, usado = ((e.marcador.comodines || [])[j] || []).includes(n); if (usado) { confirmar(`¿Devolver el comodín «${n}» a ${js[j].nombre}?`, 'Devolver').then(ok => ok && enviarVivo({ m: 'comodin', j, nombre: n, devolver: true })); } else enviarVivo({ m: 'comodin', j, nombre: n }); });
     $$('[data-apset]', S).forEach(b => b.onclick = () => { const j = b.dataset.apset, v = $(`[data-apin="${j}"]`, S).value; if (v === '') return toast('Escribe la apuesta', true); enviarVivo({ m: 'apuesta', j: Number(j), v: Number(v) }); });
     $$('[data-apin]', S).forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $(`[data-apset="${i.dataset.apin}"]`, S).click(); } });
     $$('[data-apok]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'resolverApuesta', j: Number(b.dataset.apok), ok: true }));
     $$('[data-apko]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'resolverApuesta', j: Number(b.dataset.apko), ok: false }));
     $$('[data-apx]', S).forEach(b => b.onclick = () => enviarVivo({ m: 'apuesta', j: Number(b.dataset.apx), v: null }));
-    $$('[data-ed]', S).forEach(b => b.onclick = () => { const v = prompt('Puntos de ' + js[b.dataset.ed].nombre, e.marcador.puntos[b.dataset.ed] || 0); if (v !== null && !isNaN(Number(v))) enviarVivo({ m: 'setPuntos', j: Number(b.dataset.ed), v: Number(v) }); });
+    // 3.17 (PL-043): los puntos se editan en el sitio (sin prompt, que congela el panel); Intro guarda, Escape cancela
+    $$('[data-ed]', S).forEach(b => b.onclick = () => editarEnLinea(b, String(e.marcador.puntos[b.dataset.ed] || 0), 'number', v => { if (v.trim() !== '' && Number.isFinite(Number(v))) enviarVivo({ m: 'setPuntos', j: Number(b.dataset.ed), v: Number(v) }); }));
+    // 3.17 (PL-039): doble clic en el nombre para cambiarlo en directo (se guarda en el concurso y sale al momento)
+    $$('[data-nm]', S).forEach(b => b.ondblclick = () => editarEnLinea(b, js[b.dataset.nm].nombre || '', 'text', v => { const ep = P && P.episodios.find(x => x.id === INFO.directo), k = Number(b.dataset.nm); if (!v.trim() || !ep || !ep.jugadores || !ep.jugadores[k]) return; ep.jugadores[k].nombre = v.trim().slice(0, 40); cambiado(true); }));
     $('#cCrV').onclick = () => enviarVivo({ m: 'crono', a: 'visible', v: !e.crono.visible });
     $('#cCrI').onclick = () => enviarVivo({ m: 'crono', a: 'iniciar' }); $('#cCrP').onclick = () => enviarVivo({ m: 'crono', a: 'pausar' });
     $('#cCrR').onclick = () => enviarVivo({ m: 'crono', a: 'reiniciar', segundos: Number($('#cCrS').value) || 30 });
@@ -1422,8 +1491,10 @@
   async function enlacesPulsador() {
     const base = (LIVE.ctx.enlaces || {}).base || location.origin, r = await api('/api/pulsadores/enlaces?base=' + encodeURIComponent(base));
     modal('Enlaces de pulsador para móviles', `<p class="ayuda">Cada concursante abre <b>su</b> enlace en el móvil (o escanea su QR). Es personal: solo sirve para pulsar y no pide PIN. Los móviles tienen que estar en la misma red que este ordenador, o usa el enlace por internet de «Salidas y mezclador».</p>
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${r.enlaces.map(x => `<div class="rec" style="padding:10px;text-align:center"><b>${esc(x.nombre)}</b><img src="/api/qr?texto=${encodeURIComponent(x.url)}" style="width:100%;background:#fff;border-radius:8px;margin:8px 0"><div class="fila"><span class="url" style="font-size:11px">${esc(x.url)}</span><button class="peq" data-cp="${esc(x.url)}">Copiar</button></div></div>`).join('')}</div>`,
-      c => $$('[data-cp]', c).forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.cp).then(() => toast('Copiado'))));
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${r.enlaces.map(x => `<div class="rec" style="padding:10px;text-align:center"><b>${esc(x.nombre)}</b><img src="/api/qr?texto=${encodeURIComponent(x.url)}" style="width:100%;background:#fff;border-radius:8px;margin:8px 0"><div class="fila"><span class="url" style="font-size:11px">${esc(x.url)}</span><button class="peq" data-cp="${esc(x.url)}">Copiar</button></div></div>`).join('')}</div>
+      <div class="fila" style="margin-top:12px"><button class="peq" id="puRen">Renovar enlaces</button><span class="ayuda crece">Si un QR se ha fotografiado o compartido de más: los enlaces de antes dejan de valer y hay que repartir los nuevos. Si alguien abre el mismo enlace en otro móvil, el anterior se desconecta y se avisa en el Directo.</span></div>`,
+      c => { $$('[data-cp]', c).forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.cp).then(() => toast('Copiado')));
+        $('#puRen', c).onclick = async () => { cerrarModal(); if (!(await confirmar('¿Renovar los enlaces de pulsador? Los móviles conectados ahora se desconectan y los QR repartidos dejan de valer.', 'Renovar'))) return enlacesPulsador(); const r = await api('/api/pulsadores/renovar', { method: 'POST', body: {} }); toast(`Enlaces renovados${r.desconectados ? ` (${r.desconectados} móvil(es) desconectado(s))` : ''}`); enlacesPulsador(); }; });
   }
   const nombreTecla = t => t.startsWith('gp:') ? `Mando ${Number(t.split(':')[1]) + 1} botón ${Number(t.split(':')[2]) + 1}` : t.replace(/^key:/, '').replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
   let aprendeTecla = null;
@@ -1514,13 +1585,24 @@
     if (!ed || escribiendoEn(ed)) return;
     const fuera = P.episodios.filter(e => !es.includes(e.id));
     ed.innerHTML = `<h2 style="margin-top:0">Escaleta del programa</h2><p class="ayuda">El orden de los concursos de la emisión. «Siguiente» carga el próximo (también desde el Stream Deck o el mando MIDI).</p>
-      ${es.map((id, i) => `<div class="fila" style="margin-bottom:4px"><b style="width:22px">${i + 1}</b><span class="crece">${esc(nom(id))}${i === pos ? ' <span class="tag vivo">EN DIRECTO</span>' : ''}</span><button class="peq" data-eu="${i}" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-ed="${i}" ${i < es.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-ex="${i}">✕</button></div>`).join('') || '<p class="ayuda">Vacía.</p>'}
+      ${es.length > 1 ? '<p class="ayuda">Arrastra las filas para ordenarlas, o haz clic en el número para llevar un concurso a otra posición.</p>' : ''}
+      ${es.map((id, i) => `<div class="fila esc-fila" draggable="true" data-pos="${i}" style="margin-bottom:4px"><button class="peq esc-num" data-mv="${i}" title="Mover a otra posición">${i + 1}</button><span class="crece">${esc(nom(id))}${i === pos ? ' <span class="tag vivo">EN DIRECTO</span>' : ''}</span><button class="peq" data-eu="${i}" ${i ? '' : 'disabled'}>▲</button><button class="peq" data-ed="${i}" ${i < es.length - 1 ? '' : 'disabled'}>▼</button><button class="peq" data-ex="${i}">✕</button></div>`).join('') || '<p class="ayuda">Vacía.</p>'}
       ${fuera.length ? `<div class="fila" style="margin-top:8px"><select id="eAdd" class="crece">${fuera.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select><button class="peq" id="eAddB">＋ Añadir</button></div>` : ''}`;
     const prS = (P.programas || []).find(x => x.id === P.ajustes.programaActivo); // lo que se cambie aquí, se guarda también en el programa cargado
     if (prS) prS.concursos = es;
     $$('[data-eu]', ed).forEach(b => b.onclick = () => { const i = +b.dataset.eu;[es[i - 1], es[i]] = [es[i], es[i - 1]]; cambiado(); pintaEscaleta(); });
     $$('[data-ed]', ed).forEach(b => b.onclick = () => { const i = +b.dataset.ed;[es[i + 1], es[i]] = [es[i], es[i + 1]]; cambiado(); pintaEscaleta(); });
     $$('[data-ex]', ed).forEach(b => b.onclick = () => { es.splice(+b.dataset.ex, 1); cambiado(); pintaEscaleta(); });
+    // 3.17 (PL-044): mover a una posición escrita, y arrastrar y soltar
+    const mover = (de, a) => { a = Math.max(0, Math.min(es.length - 1, a)); if (de === a) return; const [x] = es.splice(de, 1); es.splice(a, 0, x); cambiado(); pintaEscaleta(); };
+    $$('[data-mv]', ed).forEach(b => b.onclick = () => editarEnLinea(b, b.textContent, 'number', v => { if (Number.isFinite(Number(v)) && v.trim() !== '') mover(+b.dataset.mv, Math.round(Number(v)) - 1); }));
+    let arr = null;
+    $$('.esc-fila', ed).forEach(f => {
+      f.ondragstart = ev => { arr = +f.dataset.pos; f.classList.add('arrastrando'); ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(arr)); } catch (e) { /* algunos navegadores no dejan */ } };
+      f.ondragend = () => { f.classList.remove('arrastrando'); $$('.esc-fila', ed).forEach(x => x.classList.remove('soltar-aqui')); };
+      f.ondragover = ev => { if (arr === null) return; ev.preventDefault(); $$('.esc-fila', ed).forEach(x => x.classList.toggle('soltar-aqui', x === f)); };
+      f.ondrop = ev => { ev.preventDefault(); const de = arr; arr = null; if (de !== null) mover(de, +f.dataset.pos); };
+    });
     if ($('#eAddB')) $('#eAddB').onclick = () => { es.push($('#eAdd').value); cambiado(); pintaEscaleta(); };
     pintaPrograma(ed, es, nom);
   }
@@ -1556,7 +1638,7 @@
     $$('[data-gan]', div).forEach(b => b.onclick = async () => { const r = await api('/atajo/programa/ganador/' + b.dataset.gan); if (r.error) toast(r.error, true); else { LIVE.ctx.programa = r.programa; pintaEscaleta(); } });
     if ($('#prP', div)) { $('#prP', div).value = pr.puntos || 'arrastrar'; $('#prP', div).onchange = e => { pr.puntos = e.target.value; cambiado(); }; }
     $$('[data-pa]', div).forEach(x => x.oninput = () => { const n = parseInt(x.value); if (n > 0) pr.pasan[x.dataset.pa] = n; else delete pr.pasan[x.dataset.pa]; cambiado(); });
-    if ($('#prR', div)) $('#prR', div).onclick = async () => { if (!confirm('¿Empezar el programa de nuevo? Vuelven todos los jugadores con 0 puntos.')) return; await guardarYa(); await api('/atajo/programa/reiniciar'); toast('Programa reiniciado'); };
+    if ($('#prR', div)) $('#prR', div).onclick = async () => { if (!(await confirmar('¿Empezar el programa de nuevo? Vuelven todos los jugadores con 0 puntos.', 'Empezar de nuevo'))) return; await guardarYa(); await api('/atajo/programa/reiniciar'); toast('Programa reiniciado'); };
   }
   setInterval(() => { const l = $('#puLim'), P0 = LIVE.estado && LIVE.estado.pulsador; if (l && P0) l.textContent = Math.max(0, Math.ceil((P0.limite - LIVE_CON.ahora()) / 1000)) + ' s'; }, 200);
   setInterval(() => { const t = $('#cCrT'), c = LIVE.estado && LIVE.estado.crono; if (t && c) { const s = c.corriendo ? Math.max(0, (c.finEn - LIVE_CON.ahora()) / 1000) : c.restante; t.textContent = Math.ceil(s) + ' s'; } }, 200);
@@ -1564,13 +1646,17 @@
     const el = $('#dChk'); if (!el) return; const e = LIVE.estado;
     const items = [[CONEX.salidas.length > 0, CONEX.salidas.length ? `Salida conectada (${CONEX.salidas.map(s => s.salida).join(', ')})` : 'Ninguna salida conectada: añade la entrada Web Browser en vMix'],
       [!!e, e ? 'Episodio cargado' : 'Ningún episodio cargado'], [!(e && e.ensayo), e && e.ensayo ? 'Modo ensayo activado: no se mandan órdenes al mezclador' : 'Modo directo'], [!(e && e.guias), e && e.guias ? 'Las guías están visibles en la salida' : 'Guías ocultas']];
+    (LIVE.faltan || []).forEach(n => items.push([false, `Falta en el disco: ${n} (vuelve a subirlo en Recursos)`])); // 3.17 (PL-054)
+    if (MIDI.mapeos() && !MIDI.entradas().length) items.push([false, 'El mando MIDI está desconectado']); // 3.17 (PL-062)
     el.innerHTML = items.map(([ok, t]) => `<li><span class="${ok ? 'bien' : 'mal'}">${ok ? '✓' : '✗'}</span> ${esc(t)}</li>`).join('');
   }
   addEventListener('keydown', ev => {
     if (document.body.classList.contains('bloqueado')) return;
     if (PAGINA === 'directo' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && (ev.key === 'PageDown' || ev.key === 'PageUp')) { ev.preventDefault(); pasoEscaleta(ev.key === 'PageDown' ? (escaleta().indexOf(INFO.directo) < 0 ? 'primero' : 'siguiente') : 'anterior'); return; }
+    if (ev.key === 'F9' && LIVE.estado) { ev.preventDefault(); enviarVivo({ m: 'seguro' }); return; } // 3.17 (PL-056): en cualquier página
     if (PAGINA !== 'directo' || !LIVE.estado || !LIVE.ctx || !LIVE.ctx.plantilla) return;
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key.toLowerCase() === 'y' || (ev.shiftKey && ev.key.toLowerCase() === 'z'))) { ev.preventDefault(); enviarVivo({ m: 'rehacer' }); return; } // 3.17 (PL-019)
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); enviarVivo({ m: 'deshacer' }); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const mod = LIVE.ctx.plantilla.modulo, m = LIVE.estado.mod, k = ev.key.toUpperCase();
@@ -1606,14 +1692,24 @@
   });
 
   /* ---------------- mando MIDI ---------------- */
-  const MIDI = { acc: null, aprendiendo: null, cc: {}, repintar: null, entradas: () => MIDI.acc ? [...MIDI.acc.inputs.values()].map(i => i.name) : [] };
+  const MIDI = { acc: null, aprendiendo: null, cc: {}, repintar: null, entradas: () => MIDI.acc ? [...MIDI.acc.inputs.values()].filter(i => i.state !== 'disconnected').map(i => i.name) : [], mapeos: () => !!(P && ((P.ajustes || {}).midi || []).length) };
+  /* 3.17 (PL-062): si el mando se desconecta (cable, pilas), el operador lo ve: chapa en rojo arriba, aviso fijo y
+     una línea en Comprobaciones. Al volver a enchufarlo, todo vuelve solo. */
+  function estadoMidi(cambio) {
+    const b = $('#bMidi'); if (!b) return; const usa = MIDI.mapeos() && !!MIDI.acc, ent = MIDI.entradas();
+    b.style.display = usa ? '' : 'none'; if (!usa) return avisoFijo('midi', '');
+    ponChip('#bMidi', ent.length ? 'bien' : 'mal', ent.length ? 'MIDI ' + ent[0] : 'MIDI desconectado');
+    avisoFijo('midi', ent.length ? '' : 'El mando MIDI se ha desconectado: sus botones no hacen nada hasta que vuelva. Revisa el cable USB.');
+    if (cambio && cambio.port && cambio.port.type === 'input') toast(cambio.port.state === 'disconnected' ? `Mando MIDI desconectado: ${cambio.port.name}` : `Mando MIDI conectado: ${cambio.port.name}`, cambio.port.state === 'disconnected');
+    if (typeof pintaChecks === 'function') try { pintaChecks(); } catch (e) { /* el Directo aún no está pintado */ }
+  }
   async function iniciarMidi(avisar) {
     if (MIDI.acc) return true;
     if (!navigator.requestMIDIAccess) { if (avisar) toast('Este navegador no permite MIDI. Usa Chrome o Edge en este ordenador (localhost).', true); return false; }
     try { MIDI.acc = await navigator.requestMIDIAccess(); } catch (e) { if (avisar) toast('No se ha dado permiso para usar MIDI', true); return false; }
     const enganchar = () => MIDI.acc.inputs.forEach(i => i.onmidimessage = alMidi);
-    enganchar(); MIDI.acc.onstatechange = () => { enganchar(); if (MIDI.repintar && PAGINA === 'salidas') MIDI.repintar(); };
-    return true;
+    enganchar(); MIDI.acc.onstatechange = ev => { enganchar(); estadoMidi(ev); if (MIDI.repintar && PAGINA === 'salidas') MIDI.repintar(); };
+    estadoMidi(); return true;
   }
   function alMidi(e) {
     const [st, d1, d2] = e.data, tipo = st & 0xf0, ch = (st & 15) + 1; let clave = null;
@@ -1632,6 +1728,8 @@
   /* ---------------- conexión con el programa ---------------- */
   const LIVE_CON = EC.conectar({ rol: 'control' }, msg => {
     if (msg.t === 'completo' || msg.t === 'estado' || msg.t === 'conexiones') setTimeout(pintaBarra, 0);
+    if (msg.t === 'completo' && msg.ctx && msg.ctx.version && INFO.version && msg.ctx.version !== INFO.version) avisoFijo('version', `PlatóLive se ha actualizado (${INFO.version} → ${msg.ctx.version}). Recarga esta pestaña para usar la versión nueva.`, [{ t: 'Recargar ahora', clase: 'oro', f: async () => { try { await guardarYa(); } catch (e) { /* se recarga igual */ } location.reload(); } }]); // 3.17 (PL-063)
+    if (msg.t === 'completo') LIVE.faltan = msg.faltan || []; // 3.17 (PL-054)
     if (msg.t === 'completo') { CTX_VER++; LIVE.ctx = msg.ctx; LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; INFO.directo = msg.ctx && msg.ctx.episodio ? msg.ctx.episodio.id : null; pintaDirecto(); }
     else if (msg.t === 'estado') { LIVE.estado = msg.estado; LIVE.acciones = msg.acciones || []; pintaDirecto(); }
     else if (msg.t === 'mezcladores') { MEZ = msg.mezcladores; if (PAGINA === 'directo') pintaTransiciones(); }
@@ -1664,7 +1762,18 @@
     const ns = (CONEX.salidas || []).length; ponChip('#bSal', ns ? 'bien' : (hay ? 'mal' : ''), 'Salidas'); $('#bSal b').textContent = ns;
     const nm = (CONEX.pulsadores || []).length; $('#bMov').style.display = nm ? '' : 'none'; if (nm) { ponChip('#bMov', 'bien', 'Móviles'); $('#bMov b').textContent = nm; }
     const mon = $('.monitor'); if (mon) { mon.className = 'monitor' + (hay ? (e.ensayo ? ' ensayo' : ' aire') : ''); const r = $('.rot', mon); if (r) r.textContent = hay ? (e.ensayo ? 'ENSAYO' : 'PROGRAMA') : 'SALIDA'; }
+    // 3.17 (PL-047): el mezclador siempre a la vista, con texto además del color
+    const mz = Object.entries(MEZ || {}).filter(([, v]) => v && v.usado), bm = $('#bMez');
+    if (bm) { bm.style.display = mz.length ? '' : 'none'; if (mz.length) { const mal = mz.filter(([, v]) => v.conectado === false); ponChip('#bMez', mal.length ? 'mal' : 'bien', mz.map(([k, v]) => `${k === 'obs' ? 'OBS' : 'vMix'} ${v.conectado === false ? 'sin respuesta' : v.latenciaMs != null ? Math.round(v.latenciaMs) + ' ms' : 'conectado'}`).join(' · ')); } }
+    // 3.17 (PL-056): modo seguro
+    const seg = !!(e && e.seguro), bs = $('#bSeg'); if (bs) { bs.classList.toggle('on', seg); bs.textContent = seg ? 'SALIR DEL MODO SEGURO' : 'MODO SEGURO'; }
+    document.body.classList.toggle('modo-seguro', seg);
+    avisoFijo('seguro', seg ? 'MODO SEGURO: la salida está limpia (solo el fondo, sin sonido) y el juego está bloqueado.' : '', Object.assign([{ t: 'Salir del modo seguro', clase: 'oro', f: () => enviarVivo({ m: 'seguro', v: false }) }], { cerrar: false }));
+    // 3.17 (PL-063): pantallas abiertas con una versión anterior del programa
+    const viejas = (CONEX.salidas || []).filter(x => x.vieja); avisoFijo('pantallasViejas', viejas.length ? `${viejas.length === 1 ? 'Una pantalla sigue' : viejas.length + ' pantallas siguen'} con la versión anterior de PlatóLive (${viejas.map(x => x.salida + ' ' + (x.version || '')).join(', ')}): recárgala en vMix u OBS.` : '');
   }
+  $('#bSeg') && ($('#bSeg').onclick = () => { if (!LIVE.estado) return toast('No hay ningún concurso en directo', true); enviarVivo({ m: 'seguro' }); });
+  $('#bMez') && ($('#bMez').onclick = () => ir('salidas'));
   function bloquear(v) {
     document.body.classList.toggle('bloqueado', v); $('#bLock').innerHTML = I(v ? 'candado' : 'abierto') + `<span>${v ? 'Bloqueado' : 'Bloquear'}</span>`; $('#bLock').classList.toggle('pend', v);
     toast(v ? 'Controles del directo bloqueados' : 'Controles desbloqueados');
@@ -2075,6 +2184,7 @@
       api('/api/chat').then(r => { CHAT.info = r; CHAT.lista = (r.recientes || []).slice(); }).catch(() => { });
       if (INFO.proyecto) await recargarProyecto();
       if (P && (P.ajustes.midi || []).length) iniciarMidi(false);
+      if (INFO.avisoArranque) avisoFijo('arranque', INFO.avisoArranque); // 3.17 (PL-051)
     } catch (e) { toast('No se pudo conectar con el programa: ' + e.message, true); }
     ir(SOLO_DIRECTO ? 'directo' : (location.hash.slice(1) in PAGINAS ? location.hash.slice(1) : 'inicio'));
   })();

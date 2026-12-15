@@ -216,7 +216,7 @@ function mensajePublico(par, estado, eventos) {
 }
 function mensajeCompleto(publico) {
   const ctx = contexto(), e = partida ? partida.estado : null;
-  if (!publico) return JSON.stringify({ t: 'completo', ctx, estado: e, acciones: partida ? partida.acciones() : [], ahora: Date.now() });
+  if (!publico) return JSON.stringify({ t: 'completo', ctx, estado: e, acciones: partida ? partida.acciones() : [], ahora: Date.now(), faltan: [...faltan.values()] });
   const v = vistaDe(partida, e);
   return JSON.stringify({ t: 'completo', ctx: ctxPublico(ctx, v), estado: estadoPublico(e, v), acciones: [], ahora: Date.now() });
 }
@@ -458,6 +458,7 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'accion') { if (ws.rol === 'demo') { const d = demos.get(ws.sesion); if (d && d.sb) d.sb.ejecutar(m.a); } else if (partida) { avisarChoque(ws, m.a); partida.ejecutar(m.a); } }
     else if (m.t === 'demoReiniciar' && ws.rol === 'demo') crearDemo(ws, true, true);
     else if (m.t === 'info') { ws.info = m.info; difundirConexiones(); }
+    else if (m.t === 'falta' && ws.rol === 'salida') notarFalta(String(m.src || '')); // 3.17 (PL-054)
   });
 });
 setInterval(() => { for (const c of clientes) { if (!c.vivo) { c.terminate(); continue; } c.vivo = false; try { c.tPing = Date.now(); c.ping(); } catch (e) { /* conexión cerrándose: la limpia el siguiente ciclo */ } } }, 5000);
@@ -489,7 +490,7 @@ function avisarChoque(ws, a) {
   ultimaAccion = { ws, t, a };
 }
 function difundirConexiones() {
-  const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', ''), fps: (c.info || {}).fps, audio: (c.info || {}).audio })); // fps y audio: cada 5 s (3.15)
+  const salidas = [...clientes].filter(c => c.rol === 'salida').map(c => ({ salida: c.salida, ancho: (c.info || {}).ancho, alto: (c.info || {}).alto, ip: (c.ip || '').replace('::ffff:', ''), fps: (c.info || {}).fps, audio: (c.info || {}).audio, version: (c.info || {}).version, vieja: !!((c.info || {}).version && (c.info || {}).version !== VERSION) })); // 3.17 (PL-063): versión de cada pantalla // fps y audio: cada 5 s (3.15)
   const pulsadores = [...clientes].filter(c => c.rol === 'pulsador' && c.j >= 0).map(c => ({ j: c.j, ip: (c.ip || '').replace('::ffff:', '') }));
   difundir(JSON.stringify({ t: 'conexiones', salidas, pulsadores, votantes: [...clientes].filter(c => c.rol === 'votante').length, controles: [...clientes].filter(c => c.rol === 'control').length }), c => c.rol === 'control');
 }
@@ -694,7 +695,8 @@ function cargarPartida(epId, { paso, entrada = true } = {}) {
   refrescarTodo();
   if (entrada) partida.lanzarEntrada(); // transición de entrada del concurso (no al abrir el programa y recuperar el directo)
   setTimeout(() => { try { comunidad.repintar(); } catch (e) { /* el chat es opcional */ } }, 50);
-  setTimeout(() => { const f = recursosQueFaltan(ep, pl); if (f.length) avisarControl(`Faltan ${f.length === 1 ? 'un archivo' : f.length + ' archivos'} de este concurso en el disco: ${f.slice(0, 5).join(', ')}${f.length > 5 ? '…' : ''}. En la salida se verá un hueco neutro.`, 'error'); }, 300);
+  faltan.clear();
+  setTimeout(() => { const f = recursosQueFaltan(ep, pl); p.recursos.filter(r => f.includes(r.nombre)).forEach(r => faltan.set(r.archivo, r.nombre)); if (f.length) refrescarControl(); if (f.length) avisarControl(`Faltan ${f.length === 1 ? 'un archivo' : f.length + ' archivos'} de este concurso en el disco: ${f.slice(0, 5).join(', ')}${f.length > 5 ? '…' : ''}. En la salida se verá un hueco neutro.`, 'error'); }, 300);
   return partida;
 }
 
@@ -867,6 +869,7 @@ function atajo(partes, q, res) {
       acc = { m: 'transicion', a: 'lanzar', id: t.id, origen: 'atajo' }; break;
     }
     case 'animar': acc = { m: 'animar', v: alt(v1, !e.sinAnimar) }; break;
+    case 'seguro': acc = { m: 'seguro', v: v1 === undefined || v1 === 'alternar' ? !e.seguro : alt(v1) }; break; // 3.17 (PL-056)
     case 'resolverApuesta': acc = { m: 'resolverApuesta', j: Number(v1), ok: v2 === 'ok' || v2 === '1' || v2 === 'si' }; break;
     default: return json(res, 404, { error: 'Orden desconocida: ' + orden });
   }
@@ -1226,6 +1229,15 @@ async function rutas(req, res) {
   }
 }
 
+/** 3.17 (PL-054): archivos del concurso que faltan en el disco. Se miran al cargarlo y cuando una salida no puede
+ *  cargar una imagen; el Directo lo enseña (aviso y, en el `completo` del control, la lista). */
+const faltan = new Map(); // archivo → nombre
+function notarFalta(src) {
+  const p = almacen.proyecto, archivo = decodeURIComponent(src.replace(/^\/recursos\//, '').split(/[?#]/)[0]); if (!p || !archivo || faltan.has(archivo)) return;
+  const r = p.recursos.find(x => x.archivo === archivo); if (!r || fs.existsSync(almacen.rutaRecurso(r.archivo))) return;
+  faltan.set(archivo, r.nombre); avisarControl(`Falta en el disco «${r.nombre}»: en la salida se ve un hueco neutro. Vuelve a subirlo en Recursos.`, 'error'); refrescarControl();
+}
+const refrescarControl = () => difundir(mensajeCompleto(false), c => c.rol === 'control');
 /** 3.17 (PL-054): recursos que usa un concurso (contenido, plantilla) y ya no están en el disco. */
 function recursosQueFaltan(ep, pl) {
   const p = almacen.proyecto; if (!p) return [];

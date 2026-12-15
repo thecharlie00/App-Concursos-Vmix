@@ -166,7 +166,7 @@ test('imagen borrada del disco con el proyecto abierto: qué se ve en la salida 
     ctl.cerrar(); H.medio = Object.assign({ archivoBorrado: existia, avisoEnElPanel: avisoPanel }, vista); console.log('  ' + JSON.stringify(H.medio));
   } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
 });
-test('PL-054: un medio borrado del disco se ve como un marcador neutro en la salida y se avisa en el panel', { todo: 'PL-054 abierto' }, () => {
+test('PL-054: un medio borrado del disco se ve como un marcador neutro en la salida y se avisa en el panel', () => {
   const m = H.medio; assert.ok(m, 'sin medir'); assert.ok(m.rotas === 0 && !m.textoSinImagen, `en la salida: ${m.rotas} imágenes rotas, «Sin imagen»: ${m.textoSinImagen}`); assert.ok(m.avisoEnElPanel, 'el panel no avisa de que falta el archivo');
 });
 

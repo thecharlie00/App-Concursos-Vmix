@@ -63,7 +63,7 @@ test('editor de transiciones con ratón y teclado', { timeout: 240e3 }, async ()
       keyframes: [{ pistaId: 'p1', tiempoMs: 0, propiedad: 'opacidad', valor: 0 }, { pistaId: 'p1', tiempoMs: 3000, propiedad: 'opacidad', valor: 1 }, { pistaId: 'p1', tiempoMs: 0, propiedad: 'x', valor: 0 },
         { id: 'k_mover', pistaId: 'p1', tiempoMs: 1000, propiedad: 'x', valor: 100 }, { pistaId: 'p1', tiempoMs: 3000, propiedad: 'x', valor: 0 }, { pistaId: 'p1', tiempoMs: 1500, propiedad: 'y', valor: 50 }] });
     await S.post('/api/proyecto', P, 'PUT');
-    pg = await abrirEditor(S, nav); E = entrada(pg);
+    await pg.cerrar(); pg = await abrirEditor(S, nav); E = entrada(pg);
     await E.clicEn(`[data-tr="${id}"]`); await pg.esperarA(`document.querySelectorAll('.te-cuerpo .te-kf').length === 6`); await espera(300);
     assert.deepEqual(await pg.evaluar(MARCAS), [2000]);
     const px8 = (await xDe(pg, 1000)) - (await xDe(pg, 0)); informe.pxPorMs = +(px8 / 1000).toFixed(3);
@@ -103,7 +103,7 @@ test('editor de transiciones con ratón y teclado', { timeout: 240e3 }, async ()
     for (let i = 1; i < fotos.length; i++) { await E.tecla('z', { ctrl: true, shift: true }); assert.equal(await foto(), fotos[i], `rehacer el paso ${i}`); }
 
     // ---------- 4) Solo con el teclado ----------
-    pg = await abrirEditor(S, nav); E = entrada(pg);
+    await pg.cerrar(); pg = await abrirEditor(S, nav); E = entrada(pg);
     let tabs = 0; while (tabs < 120 && (await pg.evaluar('document.activeElement && document.activeElement.id')) !== 'trNueva') { await E.tecla('Tab'); tabs++; }
     informe.tabsHastaNueva = tabs; assert.ok(tabs < 120, 'se llega a «Nueva» con el tabulador');
     const antes = (await S.get('/api/proyecto')).transiciones.length;
@@ -132,18 +132,18 @@ test('editor de transiciones con ratón y teclado', { timeout: 240e3 }, async ()
   } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
 });
 
-test('PL-031: las ventanas de opciones («¿Qué quieres animar?», plantillas…) se manejan con el teclado', { todo: 'PL-031 abierto' }, () => {
+test('PL-031: las ventanas de opciones («¿Qué quieres animar?», plantillas…) se manejan con el teclado', () => {
   const t = global.__teclado; assert.ok(t, 'la prueba anterior no llegó a medirlo');
   assert.ok(t.enterElige || t.espacioElige, 'Intro o Espacio sobre una opción enfocada deberían elegirla: ' + JSON.stringify(t));
   assert.ok(t.escapeCierra, 'Escape debería cerrar la ventana');
 });
 
-test('PL-032: un clic en la línea de tiempo no la mueve bajo el ratón', { todo: 'PL-032 abierto' }, () => {
+test('PL-032: un clic en la línea de tiempo no la mueve bajo el ratón', () => {
   assert.ok(global.__desplazamiento != null, 'la prueba anterior no llegó a medirlo');
   assert.ok(Math.abs(global.__desplazamiento) <= 2, `la fila se movió ${global.__desplazamiento} px tras un clic: el doble clic cae en otra fila`);
 });
 
-test('PL-033: un arrastre lento deja el fotograma donde se suelta (el cabezal que lo sigue no lo atrae)', { todo: 'PL-033 abierto' }, () => {
+test('PL-033: un arrastre lento deja el fotograma donde se suelta (el cabezal que lo sigue no lo atrae)', () => {
   assert.ok(global.__lento != null, 'la prueba anterior no llegó a medirlo');
   assert.equal(global.__lento, 1600, `soltado en 1600 ms, queda en ${global.__lento} ms`);
 });

@@ -55,8 +55,9 @@
     el.classList.add('on'); clearTimeout(tPulsa); tPulsa = setTimeout(() => el.classList.remove('on'), 2600);
   }
 
+  let VERSION_PAGINA = null;
   const CON = EC.conectar({ rol: 'salida', salida: 'recinto' }, m => {
-    if (m.t === 'completo') { CTX = m.ctx; ST = m.estado; modo = ''; pintar(); }
+    if (m.t === 'completo') { const v = m.ctx && m.ctx.version; if (v && VERSION_PAGINA && v !== VERSION_PAGINA) return location.reload(); if (v) VERSION_PAGINA = v; CTX = m.ctx; ST = m.estado; modo = ''; pintar(); } // 3.17 (PL-063): tras actualizar, se recarga sola
     else if (m.t === 'estado') { ST = m.estado; pintar(); (m.eventos || []).forEach(e => { if (e.tipo === 'pulsado') pulsa(e.j); }); }
     else if (m.t === 'chat') { if (CTX && CTX.chat && CTX.chat.pantalla === false) return; chat.push(m.m); if (chat.length > 20) chat.shift(); pintarChat(); }
   }, ok => { const c = stage.querySelector('#con'); if (c) c.style.display = ok ? 'none' : 'block'; });

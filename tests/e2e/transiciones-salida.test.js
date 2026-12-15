@@ -82,7 +82,7 @@ test('transiciones en la salida: entrar a mitad, alAbortar al cortar y al lanzar
   } finally { await nav.cerrar(); if (S2) await S2.parar(); else await S.parar(); S.borrar(); }
 });
 
-test('PL-030: lanzar otra transición encima aplica el alAbortar de la primera', { todo: 'PL-030 abierto' }, () => {
+test('PL-030: lanzar otra transición encima aplica el alAbortar de la primera', () => {
   const e = global.__encima; assert.ok(e, 'la prueba anterior no llegó a medirlo');
   assert.equal(e.saltarAlFinal.opacidad, 1, `saltarAlFinal + mantener: debería quedarse tapando; queda ${JSON.stringify(e.saltarAlFinal)}`);
   assert.ok(e.congelar.capas === 1 && e.congelar.opacidad > 0.28 && e.congelar.opacidad < 0.42, `congelar: debería quedarse en su fotograma; queda ${JSON.stringify(e.congelar)}`);

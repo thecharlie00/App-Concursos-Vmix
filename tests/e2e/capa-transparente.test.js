@@ -28,7 +28,7 @@ test('la salida /salida/capa con un concurso en pantalla: fracción de píxeles 
     assert.equal(medido.principal, 0, 'la salida con fondo es opaca, como debe');
   } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
 });
-test('PL-038: /salida/capa deja ver lo de debajo (fondo transparente de verdad)', { todo: 'PL-038 abierto' }, () => {
+test('PL-038: /salida/capa deja ver lo de debajo (fondo transparente de verdad)', () => {
   assert.ok(medido, 'la prueba anterior no llegó a medirlo');
   assert.ok(medido.capa > 0.5, `solo el ${(medido.capa * 100).toFixed(1)} % de los píxeles es transparente: el html tiene fondo negro`);
 });

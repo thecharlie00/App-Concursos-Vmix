@@ -1,0 +1,530 @@
+{
+ "fecha": "2026-12-14T22:33:28.856Z",
+ "concursos": [
+  {
+   "concurso": "preguntas",
+   "normal": {
+    "textos": 11,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".num «Pregunta 1 de 2» 22px",
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 18,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".hex «Texto muy largo Te»",
+     "b «C»",
+     ".aj-corte «Texto muy largo Te»",
+     "b «D»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".aj-corte «Texto muy largo Te»"
+    ],
+    "recortados": [
+     ".aj-corte «Texto muy largo Te»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "rosco",
+   "normal": {
+    "textos": 43,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".disco «T»",
+     ".disco «U»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     "small «aciertos» 22px",
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 43,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".disco «T»",
+     ".disco «U»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [
+     "b «F»"
+    ],
+    "menos24": [
+     "small «aciertos» 22px",
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "respuestas",
+   "normal": {
+    "textos": 34,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 28,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     "span «3»",
+     "em «•»",
+     "span «6»",
+     ".aj-corte «✗»",
+     ".aj-corte «Total»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".aj-corte «✗»",
+     ".aj-corte «Total»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "recortados": [
+     ".aj-corte «✗»",
+     ".aj-corte «Total»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "masomenos",
+   "normal": {
+    "textos": 24,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 24,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [
+     ".u «Texto muy largo Te»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "pistas",
+   "normal": {
+    "textos": 24,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 23,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".pi-cat «Texto muy largo Te»",
+     "i «4»",
+     "span «•»",
+     ".aj-corte «5»",
+     ".aj-corte «•»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".pi-cat «Texto muy largo Te»",
+     ".aj-corte «5»",
+     ".aj-corte «•»"
+    ],
+    "recortados": [
+     ".pi-cat «Texto muy largo Te»",
+     ".aj-corte «5»",
+     ".aj-corte «•»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 22px",
+     ".n «Bartolomeu Fonseca» 20px"
+    ],
+    "menos20": [
+     ".n «Bartolomeu Fonseca» 20px"
+    ]
+   }
+  },
+  {
+   "concurso": "cifra",
+   "normal": {
+    "textos": 19,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»",
+     ".bw-s «200»",
+     ".bw-f «200»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 19,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".aj-corte «Texto muy largo Te»",
+     ".bw-s «1992»",
+     ".bw-f «1992»",
+     ".bw-s «0»",
+     ".bw-f «0»",
+     ".bw-s «100»",
+     ".bw-f «100»"
+    ],
+    "fueraDePantalla": [
+     ".bw-s «1992»",
+     ".bw-f «1992»"
+    ],
+    "recortados": [
+     ".bw-s «1992»",
+     ".bw-f «1992»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "escalera",
+   "normal": {
+    "textos": 48,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".hex «¿Cuántas patas tie»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".num «Por 100 €» 22px",
+     ".n «Ana» 23px",
+     ".n «Bea» 22px",
+     "span «localhost:42447/vo» 20px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 44,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".hex «Texto muy largo Te»",
+     "b «C»",
+     ".aj-corte «Texto muy largo Te»",
+     "b «D»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".aj-corte «Texto muy largo Te»"
+    ],
+    "recortados": [
+     ".aj-corte «Texto muy largo Te»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "ahorcado",
+   "normal": {
+    "textos": 13,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".ah-cat «Objetos»",
+     ".ah-pi «Imprescindible en »",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 71,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".aj-corte «M»",
+     ".aj-corte «U»",
+     ".aj-corte «S»",
+     ".aj-corte «N»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".aj-corte «M»",
+     ".aj-corte «U»",
+     ".aj-corte «S»",
+     ".aj-corte «N»"
+    ],
+    "recortados": [
+     ".aj-corte «M»",
+     ".aj-corte «U»",
+     ".aj-corte «S»",
+     ".aj-corte «N»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 23px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "hueco",
+   "normal": {
+    "textos": 12,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 16,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".hu-cat «Texto muy largo Te»",
+     "span «Texto muy largo Te»",
+     ".aj-corte «L»",
+     ".aj-corte «A»",
+     ".aj-corte «R»",
+     ".aj-corte «G»",
+     ".aj-corte «O»",
+     ".bw-s «40»",
+     ".bw-f «40»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [
+     ".aj-corte «L»",
+     ".aj-corte «A»",
+     ".aj-corte «R»",
+     ".aj-corte «G»",
+     ".aj-corte «O»"
+    ],
+    "recortados": [
+     ".aj-corte «L»",
+     ".aj-corte «A»",
+     ".aj-corte «R»",
+     ".aj-corte «G»",
+     ".aj-corte «O»"
+    ],
+    "menos24": [
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  },
+  {
+   "concurso": "publico",
+   "normal": {
+    "textos": 27,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".bw-s «0»",
+     ".bw-f «0»"
+    ],
+    "fueraDePantalla": [],
+    "recortados": [],
+    "menos24": [
+     ".n «Ana» 23px",
+     ".n «Bea» 22px"
+    ],
+    "menos20": []
+   },
+   "largo": {
+    "textos": 16,
+    "fueraZonaSegura": [
+     "text «HOTEL»",
+     "text «BAR»",
+     ".aj-corte «Maximiliana Grimal»",
+     ".bw-s «0»",
+     ".bw-f «0»",
+     ".aj-corte «VS»",
+     ".aj-corte «Público»"
+    ],
+    "fueraDePantalla": [
+     ".aj-corte «Maximiliana Grimal»",
+     ".bw-s «0»",
+     ".bw-f «0»",
+     ".aj-corte «VS»",
+     ".aj-corte «Público»"
+    ],
+    "recortados": [
+     ".aj-corte «Maximiliana Grimal»",
+     ".bw-s «0»",
+     ".bw-f «0»",
+     ".aj-corte «VS»",
+     ".aj-corte «Público»"
+    ],
+    "menos24": [
+     ".n «Maximiliana Grimal» 22px",
+     ".n «Bartolomeu Fonseca» 22px"
+    ],
+    "menos20": []
+   }
+  }
+ ],
+ "carga": {
+  "principal": {
+   "capturas": 80,
+   "maxBlanco": 0,
+   "maxOpaco": 1,
+   "serie": "0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1 0/1"
+  },
+  "capa": {
+   "capturas": 80,
+   "maxBlanco": 1,
+   "maxOpaco": 1,
+   "serie": "1/1 0/1 0/1 0/0.139 0/0.139 0/0.135 0/0.115 0/0.105 0/0.099 0/0.089 0/0.086 0/0.086 0/0.086 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084 0/0.084"
+  }
+ },
+ "coloresFijos": {
+  "web/salida.js": {
+   "lineas": 8,
+   "colores": 17,
+   "ejemplos": [
+    "20: #16121c #5d5568",
+    "53: #ff00ff",
+    "87: #fff1c4 #ff9a2e #ffd3dd",
+    "96: #0d0912 #1d1220",
+    "97: #d9cfc6",
+    "102: #060205",
+    "270: #7b3fa0 #2f9e8f #ff8a3d",
+    "280: #1b0710"
+   ]
+  },
+  "web/salida34.js": {
+   "lineas": 1,
+   "colores": 4,
+   "ejemplos": [
+    "83: #f5c542 #4fc36b #4f8ff7"
+   ]
+  },
+  "web/salida.css": {
+   "lineas": 70,
+   "colores": 108,
+   "ejemplos": [
+    "24: #ffe7c0",
+    "29: #4a050c #4a050c #3a0409",
+    "30: #fffbd0 #ff5a1c",
+    "45: #fffbe8 #8a4a10",
+    "48: #fff7d6",
+    "65: #fffbe6 #6a3000",
+    "67: #6e0812",
+    "74: #ffefc4"
+   ]
+  }
+ }
+}

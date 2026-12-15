@@ -7,13 +7,18 @@
   const Q = new URLSearchParams(location.search);
   const NOMBRE_SALIDA = (location.pathname.split('/')[2] || 'principal');
   const CAPA = NOMBRE_SALIDA === 'capa';                     // sin fondo, para overlay
+  const DIAGNOSTICO = Q.get('diagnostico') === '1';
   const PREVIEW = Q.get('preview') === '1', DEMO = Q.get('demo') || '', EDITAR = Q.get('editar') === '1';
   const W = 1920, H = 1080;
   const snd = EC.Sonidos(), SILENCIO = Q.get('mute') === '1'; if (SILENCIO) snd.mudo(true);
   // Volumen general y música de fondo, mandados desde el control
-  function aplicarAudio(st) { const A = st.audio || {}; if (SILENCIO) return; snd.mudo(!!A.mudo); snd.volumen((CTX.tema.volumen != null ? CTX.tema.volumen : .8) * (A.general != null ? A.general : 1)); if (!PREVIEW && !EDITAR) snd.musica(A.musica || '', A.volMusica != null ? A.volMusica : .5, recursoUrl); }
+  function aplicarAudio(st) { const A = st.audio || {}; if (SILENCIO) return; snd.mudo(!!A.mudo || !!st.seguro); snd.volumen((CTX.tema.volumen != null ? CTX.tema.volumen : .8) * (A.general != null ? A.general : 1)); if (!PREVIEW && !EDITAR) snd.musica(A.musica || '', A.volMusica != null ? A.volMusica : .5, recursoUrl); }
 
   const stage = document.getElementById('stage');
+  // 3.17 (PL-054): una imagen que no carga (borrada del disco, ruta mala) no sale rota en emisión: se cambia por un
+  // marcador neutro del mismo tamaño. El aviso al operador lo da el servidor al cargar el concurso.
+  const IMG_NEUTRA = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#16121c"/><text x="80" y="58" font-family="sans-serif" font-size="40" font-weight="700" text-anchor="middle" fill="#5d5568">?</text></svg>');
+  stage.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.src !== IMG_NEUTRA) { console.warn('No carga la imagen ' + t.getAttribute('src') + ': se pone un marcador neutro'); const src = t.getAttribute('src'); t.src = IMG_NEUTRA; try { if (/^\/recursos\//.test(src)) CON.enviar({ t: 'falta', src }); } catch (x) { /* aún sin conexión */ } } }, true);
   const world = document.createElement('div'); world.className = 'world'; stage.appendChild(world);
   const conDiv = document.createElement('div'); conDiv.className = 'estado-con'; conDiv.textContent = TX('Sin conexión con el programa'); stage.appendChild(conDiv);
   // Siempre entera y centrada en cualquier pantalla (vMix, OBS, ordenador, tablet o móvil), sin el zoom del navegador del móvil
@@ -30,6 +35,13 @@
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
   const fx = (fn, ms) => setTimeout(fn, ms);
   const reflow = el => void el.offsetWidth;
+  // 3.17 (PL-046): un color del decorado sale de su variable CSS (el tema la puede cambiar); si no hay, el de siempre
+  const varDecorado = (v, def) => { try { return getComputedStyle(stage).getPropertyValue(v).trim() || def; } catch (e) { return def; } };
+  window.__varDecorado = varDecorado;
+  // 3.17 (PL-037): escribir en el DOM solo lo que cambia (menos repintados por cada +1 punto)
+  const ponHTML = (el, h, clave = h) => { if (el && el.dataset.h !== clave) { el.innerHTML = h; el.dataset.h = clave; return true; } return false; };
+  const ponTexto = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+  const ponClase = (el, n) => { if (el && el.className !== n) el.className = n; };
   const recursoUrl = id => (CTX && CTX.recursos[id] ? CTX.recursos[id].url : '');
   const bigText = (txt, sup) => { const i = esc(txt) + (sup ? `<sup>${esc(sup)}</sup>` : ''); return `<span class="bw"><span class="bw-s">${i}</span><span class="bw-f">${i}</span></span>`; };
   function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -97,7 +109,7 @@
     const t = CTX.tema, f = t.fondo || {};
     const bg = document.createElement('div'); bg.className = 'bg';
     const tipo = CAPA ? 'transparente' : f.tipo;
-    document.body.classList.toggle('transp', tipo === 'transparente');
+    document.body.classList.toggle('transp', tipo === 'transparente'); document.documentElement.classList.toggle('transp', tipo === 'transparente'); // 3.17 (PL-038)
     if (tipo === 'transparente') { bg.style.background = 'transparent'; world.appendChild(bg); return bg; }
     let html = '';
     if (tipo === 'ciudad') html += fondoCiudad();
@@ -258,7 +270,7 @@
       const g = ctx.episodio.contenido.items || [], n = g.length; this.n = n; this.raf = null;
       if (!n) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin gajos</span></div>'; return; }
       const res = 96, size = Math.min(reg.w, reg.h - res), r = (size - 120) / 2, cx = reg.x + reg.w / 2, cy = reg.y + (reg.h - res) / 2;
-      const c = ctx.tema.colores, pal = [c.neon, c.oro, '#7b3fa0', '#2f9e8f', '#ff8a3d', '#3d6bff', '#d62f6b', '#9fc43a'];
+      const c = ctx.tema.colores, pal = [c.neon, c.oro, ...['#7b3fa0', '#2f9e8f', '#ff8a3d', '#3d6bff', '#d62f6b', '#9fc43a'].map((d, k) => varDecorado('--ruleta-' + (k + 1), d))]; // 3.17 (PL-046)
       const seg = 360 / n; let s = '';
       const pt = (a, rr) => [rr * Math.sin(a * Math.PI / 180), -rr * Math.cos(a * Math.PI / 180)];
       g.forEach((it, i) => {
@@ -484,7 +496,8 @@
     },
     cifra(t, v) {
       const it = CTX.episodio.contenido.items[t.dataset.i] || {}, c = t.querySelector('.cif'), dec = Number(CTX.reglas.decimales) || 0;
-      c.innerHTML = v === null ? bigText('?') : bigText(fmtNum(v, dec)) + (it.unidad ? `<span class="u">${esc(it.unidad)}</span>` : '');
+      const h = v === null ? bigText('?') : bigText(fmtNum(v, dec)) + (it.unidad ? `<span class="u">${esc(it.unidad)}</span>` : '');
+      if (!ponHTML(c, h, h + '|' + curL)) return; // 3.17 (PL-037): sin cambios, ni se reescribe ni se mide
       const bw = c.querySelector('.bw'), u = c.querySelector('.u'), anch = () => bw.offsetWidth + (u ? u.offsetWidth + 12 : 0); let fs = curL === 'dividido' ? 64 : 88; bw.style.fontSize = fs + 'px'; while (bw.offsetWidth && anch() > this.L.cw - 50 && fs > 30) { fs -= 4; bw.style.fontSize = fs + 'px'; }
     },
     contar(t, hasta, alAcabar) {
@@ -541,7 +554,7 @@
     pintar(i) {
       const it = CTX.episodio.contenido.items[i] || {}, url = recursoUrl(it.imagen), r = CTX.reglas, modo = r.modo || 'casillas', F = this.F;
       this.modo = modo; this.idx = i; this.pasoPintado = -1;
-      let h = url ? `<img src="${esc(url)}" ${modo === 'pixelado' ? 'style="opacity:0"' : ''}>` : '<div class="sin">Sin imagen</div>';
+      let h = url ? `<img src="${esc(url)}" ${modo === 'pixelado' ? 'style="opacity:0"' : ''}>` : '<div class="sin">?</div>'; // 3.17 (PL-025): marcador neutro, sin texto técnico en emisión
       if (modo === 'pixelado') h += '<canvas></canvas>';
       if (modo === 'casillas') {
         const fi = Math.max(1, Number(r.filas) || 4), co = Math.max(1, Number(r.columnas) || 5), tw = F.w / co, th = F.h / fi;
@@ -552,7 +565,7 @@
       this.marco.innerHTML = h;
       this.img = this.marco.querySelector('img'); this.cv = this.marco.querySelector('canvas');
       if (this.cv) { this.cv.width = F.w; this.cv.height = F.h; if (this.img) this.img.onload = () => { this.pasoPintado = -1; this.dibujar(this.ultimo || 0, false); }; }
-      const pz = this.rv.querySelector('.pista'); pz.textContent = r.mostrarPista !== false ? (it.pista || '') : ''; pz.className = 'pista script';
+      const pz = this.rv.querySelector('.pista'); ponTexto(pz, r.mostrarPista !== false ? (it.pista || '') : ''); ponClase(pz, 'pista script');
       const rs = this.rv.querySelector('.resp'); rs.textContent = it.respuesta || (CTX.publico ? '\u00a0' : ''); rs.classList.remove('on');
     },
     dibujar(paso, resuelto) {
@@ -616,13 +629,13 @@
       const m = st.mod, items = CTX.episodio.contenido.items, r = CTX.reglas;
       this.discos.forEach((dd, i) => { dd.classList.toggle('ok', m.e[i] === 1); dd.classList.toggle('mal', m.e[i] === 2); dd.classList.toggle('act', !m.terminado && m.actual === i); });
       const ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length, pend = m.e.filter(x => x === 0).length;
-      const cn = this.ro.querySelector('.cuenta .n'); cn.innerHTML = bigText(String(ok)); cn.querySelector('.bw').style.fontSize = curL === 'dividido' ? '50px' : '90px';
-      this.ro.querySelector('.cuenta .mini').textContent = `${mal} ${mal === 1 ? 'fallo' : 'fallos'} · ${pend} por jugar`; this.ro.querySelector('.cuenta small').textContent = ok === 1 ? 'acierto' : 'aciertos';
+      const cn = this.ro.querySelector('.cuenta .n'); if (ponHTML(cn, bigText(String(ok)), ok + '|' + curL)) cn.querySelector('.bw').style.fontSize = curL === 'dividido' ? '50px' : '90px';
+      ponTexto(this.ro.querySelector('.cuenta .mini'), `${mal} ${mal === 1 ? 'fallo' : 'fallos'} · ${pend} por jugar`); ponTexto(this.ro.querySelector('.cuenta small'), ok === 1 ? 'acierto' : 'aciertos');
       this.m = m; clearTimeout(this.t1); clearTimeout(this.t2);
       const pinta = (idx) => {
         const m = this.m, it = items[idx == null ? m.actual : idx] || {};
-        if (m.terminado && idx == null) { this.def.querySelector('.tit').innerHTML = ''; this.def.querySelector('.txt').innerHTML = `<span class="script" style="font-size:1.6em;color:var(--oro)">${esc(r.textoFin || '¡Rosco completado!')}</span>`; }
-        else { this.def.querySelector('.tit').innerHTML = `${TX(it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por')}<b>${esc((it.letra || '').toUpperCase())}</b>`; this.def.querySelector('.txt').textContent = it.definicion || ''; }
+        if (m.terminado && idx == null) { ponHTML(this.def.querySelector('.tit'), ''); ponHTML(this.def.querySelector('.txt'), `<span class="script" style="font-size:1.6em;color:var(--oro)">${esc(r.textoFin || '¡Rosco completado!')}</span>`); }
+        else { ponHTML(this.def.querySelector('.tit'), `${TX(it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por')}<b>${esc((it.letra || '').toUpperCase())}</b>`); ponHTML(this.def.querySelector('.txt'), esc(it.definicion || '')); }
         this.def.querySelector('.resp').classList.remove('on'); this.def.classList.remove('cambia');
       };
       const cambio = anim && ev.some(e => e.tipo === 'cambio' || e.tipo === 'fin');
@@ -702,7 +715,7 @@
   }
   function construirCrono(L) {
     cronoEl = document.createElement('div'); cronoEl.className = 'crono ent';
-    const s = L === 'dividido' ? 130 : 170; Object.assign(cronoEl.style, L === 'dividido' ? { left: '1500px', top: '30px', width: s + 'px', height: s + 'px' } : { left: '1690px', top: '34px', width: s + 'px', height: s + 'px' });
+    const s = L === 'dividido' ? 130 : 170; cronoEl.dataset.ancho = s; /* 3.17 (PL-036): el ancho se sabe aquí; no se mide en cada segundo */ Object.assign(cronoEl.style, L === 'dividido' ? { left: '1500px', top: '30px', width: s + 'px', height: s + 'px' } : { left: '1690px', top: '34px', width: s + 'px', height: s + 'px' });
     const c = CTX.tema.colores;
     cronoEl.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${c.placa}" stroke="${c.neon}" stroke-width="2" style="filter:drop-shadow(0 0 6px ${c.neon})"/><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/><circle class="arc" cx="50" cy="50" r="40" fill="none" stroke="${c.oro}" stroke-width="7" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="251.3" stroke-dashoffset="0"/></svg><div class="dig"></div>`;
     world.appendChild(cronoEl);
@@ -713,7 +726,7 @@
     const pintar = () => {
       const rest = c.corriendo ? Math.max(0, (c.finEn - CON.ahora()) / 1000) : c.restante, tot = c.total || 1;
       const sec = Math.ceil(rest), txt = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec);
-      const dig = cronoEl.querySelector('.dig'); if (dig.dataset.t !== txt) { dig.innerHTML = bigText(txt); dig.dataset.t = txt; dig.querySelector('.bw').style.fontSize = (txt.length > 3 ? 40 : 54) * (cronoEl.offsetWidth / 170) + 'px'; }
+      const dig = cronoEl.querySelector('.dig'); if (dig.dataset.t !== txt) { dig.innerHTML = bigText(txt); dig.dataset.t = txt; dig.querySelector('.bw').style.fontSize = (txt.length > 3 ? 40 : 54) * ((Number(cronoEl.dataset.ancho) || 170) / 170) + 'px'; }
       cronoEl.querySelector('.arc').setAttribute('stroke-dashoffset', (251.3 * (1 - rest / tot)).toFixed(1));
       cronoEl.querySelector('.arc').setAttribute('stroke', rest <= 10 ? CTX.tema.colores.fallo : CTX.tema.colores.oro);
       cronoEl.classList.toggle('alerta', c.corriendo && rest <= 10 && rest > 0);
@@ -800,7 +813,7 @@
   function actualizarVotacion(st) {
     const V = st.votacion; if (!votEl || !V) return;
     const ver = V.visible && V.opciones && V.opciones.length >= 2;
-    votEl.classList.toggle('on', !!ver); if (!ver) return;
+    votEl.classList.toggle('on', !!ver); votEl.classList.toggle('lateral', !!(CTX.plantilla && CTX.plantilla.modulo === 'escalera')); if (!ver) return; // 3.17 (PL-024): en la Escalera, sobre la columna de premios
     const sig = V.id + '|' + V.opciones.join('|') + '|' + V.abierta + '|' + curL;
     if (sig !== votSig) {
       votSig = sig; const url = (CTX.enlaces || {}).votar || '';
@@ -906,7 +919,7 @@
         if (U) { const b = el.querySelector(`.vf-b[data-v="${U.resp}"]`); b.classList.add('elegida', U.ok ? 'ok' : 'mal'); }
         el.querySelector('.vf-ex').textContent = U && it.explicacion ? it.explicacion : '';
       };
-      $$('.vf-dots i', el).forEach(d => { const i = +d.dataset.i; d.className = ['', 'ok', 'mal', ''][m.res[i] || 0] + (i === m.idx && !m.fin ? ' act' : ''); });
+      $$('.vf-dots i', el).forEach(d => { const i = +d.dataset.i; ponClase(d, ['', 'ok', 'mal', ''][m.res[i] || 0] + (i === m.idx && !m.fin ? ' act' : '')); });
       const ok = m.res.filter(x => x === 1).length; el.querySelector('.vf-ok').innerHTML = bigText(String(ok)) + `<small>${TX(ok === 1 ? 'acierto' : 'aciertos')}</small>`;
       const resp = anim && ev.find(e => e.tipo === 'acierto' || e.tipo === 'fallo');
       clearTimeout(this.t);
@@ -1241,8 +1254,10 @@
       else { const L = PR ? PR.jugadores.map(j => ({ nombre: j.nombre, color: j.color, puntos: j.puntos })) : (CTX.episodio.jugadores || []).map((j, i) => ({ nombre: j.nombre, color: j.color, puntos: st.marcador.puntos[i] || 0 })); if (PR) { const vivos = CTX.episodio.jugadores || []; L.forEach(f => { const k = vivos.findIndex(v => v.nombre === f.nombre); if (k >= 0) f.puntos = Math.max(f.puntos, st.marcador.puntos[k] || 0); }); } tres = L.sort((a, b) => b.puntos - a.puntos).slice(0, 3); }
       const sig = JSON.stringify(tres);
       if (sig !== podioSig) {
-        podioSig = sig; const orden = [1, 0, 2], alt = [300, 420, 220];
-        podioEl.innerHTML = `<div class="po">${orden.map(k => { const j = tres[k]; return j ? `<div class="po-c" style="--c:${esc(j.color || CTX.tema.colores.neon)};--d:${(2 - k) * 0.7}s"><div class="po-n">${esc(j.nombre || '')}${j.puntos !== undefined ? `<small>${esc(String(j.puntos))}</small>` : ''}</div><div class="po-b" style="height:${alt[k]}px">${bigText(String(k + 1))}</div></div>` : '<div class="po-c vacio"></div>'; }).join('')}</div>`;
+        podioSig = sig; const orden = [1, 0, 2], altPos = { 1: 420, 2: 300, 3: 220 };
+        // 3.17 (PL-023): con puntos, el puesto es 1 + cuántos tienen más; un empate comparte puesto y altura
+        const porPuntos = !(PR && PR.tipo === 'eliminatorias'), pos = k => !porPuntos || !tres[k] || tres[k].puntos === undefined ? k + 1 : 1 + tres.filter(x => x && x.puntos > tres[k].puntos).length;
+        podioEl.innerHTML = `<div class="po">${orden.map(k => { const j = tres[k], ps = pos(k); return j ? `<div class="po-c${ps !== k + 1 ? ' empate' : ''}" style="--c:${esc(j.color || CTX.tema.colores.neon)};--d:${(2 - k) * 0.7}s"><div class="po-n">${esc(j.nombre || '')}${j.puntos !== undefined ? `<small>${esc(String(j.puntos))}</small>` : ''}</div><div class="po-b" style="height:${altPos[ps] || 220}px">${bigText(String(ps))}</div></div>` : '<div class="po-c vacio"></div>'; }).join('')}</div>`;
         if (anim) { fx(() => tocar('presentar'), 100); fx(() => { snd.tocar('synth:fanfarria'); confetti(); }, 2300); }
       }
     } else podioSig = '';
@@ -1465,30 +1480,35 @@
     if (TRANS_ED) return; // en el editor manda el editor, no el estado
     const T = st && st.transicion, k = T ? `${T.n}:${T.inicio}:${T.estado}` : '';
     if (k === trClave) return;
-    const misma = T && trClave.startsWith(`${T.n}:${T.inicio}:`); trClave = k;
+    const misma = T && trClave.startsWith(`${T.n}:${T.inicio}:`), previa = Number(trClave.split(':')[0]) || 0; trClave = k;
     try {
       if (!T) return TR.limpiar();
       if (T.estado === 'cancelada' && misma) return TR.abortar(T); // la estaba reproduciendo: su política alAbortar, ya
       if (misma && T.estado === 'terminada') return; // la de esta pantalla ya acabó (o está acabando) sola con su reloj
       const def = ((CTX && CTX.transiciones) || []).find(x => x.id === T.id);
       if (!def) { console.warn('Transición desconocida: ' + T.id); return TR.cancelar(); }
-      TR.reproducir(def, T, { animar: !st.sinAnimar });
+      // 3.17 (PL-030): encima de la que esta pantalla tenía puesta → primero su alAbortar, y se conserva lo que deje
+      const encadenada = T.anterior && T.anterior.n === previa;
+      if (encadenada && T.anterior.estado === 'cancelada' && TR.activa) TR.abortar(T.anterior);
+      TR.reproducir(def, T, { animar: !st.sinAnimar, conservar: encadenada });
     } catch (e) { console.warn('Transición descartada', e); try { TR.cancelar(); } catch (e2) { } }
   }
   function construir() {
-    TR.limpiar(); trClave = '';
+    TR.limpiar(); trClave = ''; ajusteSig = '';
     timers.forEach(clearTimeout); timers = []; suspense(false);
     world.className = 'world'; world.innerHTML = '';
-    document.body.classList.remove('huecos');
+    document.body.classList.remove('huecos'); document.documentElement.classList.remove('huecos');
     if (!CTX || !CTX.tema) return;
     world.classList.toggle('sin-bombillas', !efecto('bombillas'));
     world.classList.toggle('perf', !!CTX.tema.rendimiento || PREVIEW);
+    world.classList.toggle('zona-segura', !!CTX.tema.zonaSegura); // 3.17 (PL-045)
+    world.classList.toggle('fondo-quieto', !!CTX.tema.fondoQuieto); // 3.17 (PL-011)
     world.classList.toggle('previa', PREVIEW); // la copia pequeña del panel de control: sin adornos que se mueven solos
     if (!CTX.plantilla || !ST) { construirFondo([]); marcaAgua(); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'PlatóLive')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
     const L = curL;
     const rects = L === 'dividido' ? ventanas() : [];
     const holes = rects.filter(r => !(r.foto && recursoUrl(r.foto)));
-    if (holes.length && !CAPA) document.body.classList.add('huecos');
+    if (holes.length && !CAPA) { document.body.classList.add('huecos'); document.documentElement.classList.add('huecos'); }
     construirFondo(holes);
     const mq = construirLetrero(L);
     if (rects.length) construirVentanas(rects); else winEls = {};
@@ -1540,6 +1560,8 @@
     }
     const anim = !primero; primero = false; ST = st;
     world.classList.toggle('esc-portada', st.escena === 'portada'); world.classList.toggle('esc-vacia', st.escena === 'vacia');
+    // 3.17 (PL-056): modo seguro, al instante (sin fundido): solo el fondo; nada suena
+    if (!!st.seguro !== stage.classList.contains('seguro')) { stage.classList.toggle('seguro', !!st.seguro); try { aplicarAudio(st); } catch (e) { /* sin audio */ } }
     if (anim && ev.some(e => e.tipo === 'escena')) tocar('escena');
     if (R) R.apply(st, ev || [], anim);
     actualizarMarcador(st, anim); actualizarCrono(st); actualizarRotulos(st); actualizarVotacion(st); actualizarClasificacion(st, anim); actualizarTorneo(st, anim); actualizarChatJuego(st, ev || [], anim); actualizarRespuesta(st); actualizarPiezas(st); aplicarAudio(st);
@@ -1562,12 +1584,57 @@
     });
     if (lastP === null) lastP = st.p; else if (st.p > lastP) { lastP = st.p; presentar(); }
     sincronizarTransicion(st);
+    programarAjuste();
+  }
+
+  /* 3.17 (PL-040) · Ajuste automático de textos. Un texto que se sale de la pantalla (o de la caja que lo recorta)
+     baja de letra poco a poco hasta un mínimo legible en tele (32 px); si aun así no cabe, se corta con «…».
+     Solo se mira cuando cambia el texto en pantalla, y con medidas de maquetación (offset*), que no engañan durante
+     las animaciones de entrada. Nunca agranda nada: lo que ya cabía no se toca. */
+  const MIN_TEXTO = 32;
+  let ajusteSig = '', tAjuste = 0;
+  function programarAjuste() { if (!tAjuste) tAjuste = requestAnimationFrame(() => { tAjuste = 0; try { ajustarTextos(); } catch (e) { console.warn('Ajuste de textos', e); } }); }
+  function cajaEnStage(e) { let x = 0, y = 0, n = e; while (n && n !== stage) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return n === stage ? { x, y, w: e.offsetWidth, h: e.offsetHeight } : null; }
+  function limiteDe(e) { // la caja que lo recorta (overflow oculto) o la pantalla
+    for (let p = e.parentElement, k = 0; p && p !== stage && k < 8; p = p.parentElement, k++) { const s = getComputedStyle(p); if (/hidden|clip/.test(s.overflow + s.overflowX + s.overflowY)) { const b = cajaEnStage(p); if (b) return b; } }
+    return { x: 0, y: 0, w: W, h: H };
+  }
+  function seSale(e) {
+    const b = cajaEnStage(e); if (!b || !b.w || !b.h) return false; const L = limiteDe(e);
+    return b.x < L.x - 1 || b.y < L.y - 1 || b.x + b.w > L.x + L.w + 1 || b.y + b.h > L.y + L.h + 1 || (e.scrollWidth > e.clientWidth + 2 && /hidden|clip/.test(getComputedStyle(e).overflowX));
+  }
+  function ajustarTextos() {
+    const sig = world.textContent; if (sig === ajusteSig) return; ajusteSig = sig;
+    const hojas = [...world.querySelectorAll('*')].filter(e => !e.closest('.tr-capa, .conf, .bulb, svg, .bg') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+    for (const e of hojas) {
+      if (e.dataset.ajTexto !== undefined && e.dataset.ajTexto !== e.textContent) { e.style.fontSize = e.dataset.ajFs || ''; e.classList.remove('aj-corte'); delete e.dataset.ajTexto; } // cambió el texto: se vuelve a mirar desde su tamaño
+      if (e.offsetParent === null || !seSale(e)) continue;
+      { const b = cajaEnStage(e), L = limiteDe(e); if (!b || b.x < L.x - 1 || b.y < L.y - 1 || b.y >= L.y + L.h) continue; } // fuera por su sitio, no por su tamaño: lo arregla la maquetación, no la letra
+      if (e.dataset.ajTexto === undefined) { e.dataset.ajFs = e.style.fontSize || ''; e.dataset.ajTexto = e.textContent; }
+      let fs = parseFloat(getComputedStyle(e).fontSize) || MIN_TEXTO;
+      for (let k = 0; k < 14 && fs > MIN_TEXTO && seSale(e); k++) { fs = Math.max(MIN_TEXTO, Math.floor(fs * 0.9)); e.style.fontSize = fs + 'px'; }
+      if (seSale(e)) { const b = cajaEnStage(e), L = limiteDe(e), lh = parseFloat(getComputedStyle(e).lineHeight) || fs * 1.2; e.style.setProperty('--lineas', Math.max(1, Math.floor((L.y + L.h - b.y) / lh))); e.classList.add('aj-corte'); }
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ajusteSig = ''; programarAjuste(); });
+
+  /* 3.17 (PL-063) · Si el programa se ha actualizado con esta pantalla abierta (vMix no recarga sus entradas), al
+     volver a conectar llega otra versión: la pantalla se recarga sola para no seguir con el código viejo. Nunca a
+     mitad de una transición: espera a que acabe. */
+  let VERSION_PAGINA = null;
+  function versionNueva(ctx) {
+    const v = ctx && ctx.version; if (!v) return false;
+    if (VERSION_PAGINA === null) { VERSION_PAGINA = v; return false; }
+    if (v === VERSION_PAGINA || DEMO || EDITAR) return false;
+    console.warn(`PlatóLive se ha actualizado (${VERSION_PAGINA} → ${v}): recargo esta pantalla`);
+    const recargar = () => { if (TR.activa) return setTimeout(recargar, 300); location.reload(); }; recargar(); return true;
   }
 
   /* ---------------- conexión ---------------- */
   const params = DEMO ? { rol: 'demo', demo: DEMO, episodio: Q.get('episodio') || '', sesion: Q.get('sesion') || '' } : { rol: PREVIEW ? 'preview' : 'salida', salida: NOMBRE_SALIDA };
   const CON = EC.conectar(params, async m => {
     if (m.t === 'completo') {
+      if (versionNueva(m.ctx)) return;
       CTX = m.ctx; if (!CTX) return;
       await aplicarTema(CTX.tema || {});
       snd.volumen(CTX.tema.volumen != null ? CTX.tema.volumen : .8);
@@ -1576,25 +1643,27 @@
       Object.values(s).forEach(v => { if (v && v.startsWith('rec:')) { const u = recursoUrl(v.slice(4)); if (u) snd.precargar(u); } });
       cancelarCambio(); curL = m.estado && m.estado.diseno === 'dividido' ? 'dividido' : 'completo'; ST = m.estado; lastP = null;
       try { construir(); if (m.estado) aplicar(m.estado, []); } catch (e) { console.error('Error al construir la salida', e); }
-      CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA } });
+      CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA, version: VERSION_PAGINA } });
     } else if (m.t === 'chat') {
       if (CTX && CTX.chat && CTX.chat.pantalla === false) return;
       chatLista.push(m.m); if (chatLista.length > 30) chatLista.shift(); pintarChat();
     } else if (m.t === 'estado') {
       // 3.16: con el filtro de respuestas, las filas que se acaban de revelar llegan con el estado
       if (m.items && CTX && CTX.episodio) CTX.episodio.contenido = Object.assign({}, CTX.episodio.contenido, { items: m.items });
-      if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer')) { cancelarCambio(); ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
+      if (m.eventos && m.eventos.some(e => e.tipo === '_deshacer' || e.tipo === '_rehacer')) { cancelarCambio(); ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; lastP = null; construir(); aplicar(ST, []); return; }
       try { aplicar(m.estado, m.eventos || []); }
       catch (e) { console.error('Error al dibujar, se reconstruye la salida', e); try { cancelarCambio(); ST = m.estado; curL = ST.diseno === 'dividido' ? 'dividido' : 'completo'; construir(); primero = true; aplicar(ST, []); } catch (e2) { console.error(e2); } }
     }
-  }, ok => { conDiv.style.display = ok || PREVIEW || DEMO ? 'none' : 'block'; });
+  }, ok => { conDiv.style.display = ok || PREVIEW || DEMO || !DIAGNOSTICO ? 'none' : 'block'; if (!ok) console.warn('Sin conexión con el programa: la salida mantiene su última imagen'); });
+  // 3.17 (PL-055): en emisión no se pinta el aviso de conexión (sale en vMix); el operador lo ve en el Directo
+  // («Salidas 0»). Quien monta el plató puede verlo abriendo la salida con ?diagnostico=1.
   window.__salida = { aplicar: (s, e) => aplicar(s, e) };
   // 3.15: cada 5 s la salida dice al programa a cuántos fotogramas por segundo va y si el navegador le deja sonar
   // (el operador lo ve en el Directo). Va dentro del mensaje «info» que ya existía.
   if (!PREVIEW && !DEMO) {
     let nfr = 0, t0 = performance.now(); const contar = () => { nfr++; requestAnimationFrame(contar); }; requestAnimationFrame(contar);
     setInterval(() => { const t = performance.now(), fps = Math.round(nfr * 1000 / Math.max(1, t - t0)); nfr = 0; t0 = t;
-      CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA, fps, audio: snd.estadoAudio ? snd.estadoAudio() : '' } }); }, 5000);
+      CON.enviar({ t: 'info', info: { ancho: innerWidth, alto: innerHeight, salida: NOMBRE_SALIDA, fps, audio: snd.estadoAudio ? snd.estadoAudio() : '', version: VERSION_PAGINA } }); }, 5000);
   }
   // Editor de transiciones: la página de la app manda {tipo:'def'|'seek'|'play'|'pausa'} y esta salida contesta {tipo:'frameActual'|'fin'}
   if (TRANS_ED) {
@@ -1604,6 +1673,7 @@
       const m = ev.data;
       try {
         if (m.tipo === 'def' || m.tipo === 'preview') { TDEF = m.def; trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
+        else if (m.tipo === 'pausaFondo') { try { document.getAnimations().filter(x => (typeof CSSAnimation !== 'undefined' && x instanceof CSSAnimation) || (typeof CSSTransition !== 'undefined' && x instanceof CSSTransition)).forEach(x => m.v ? x.pause() : x.play()); } catch (e) { /* sin getAnimations */ } } // 3.17 (PL-034)
         else if (m.tipo === 'seek' && TDEF) { trMs = Number(m.tiempoMs) || 0; TR.verEn(TDEF, trMs); }
         else if (m.tipo === 'play' && TDEF) { snd.desbloquear(); TR.probar(TDEF, Number(m.desde) || 0, t => { trMs = t; decir({ tipo: 'frameActual', tiempoMs: t }); }, () => { trMs = TDEF.duracionTotal; decir({ tipo: 'fin', tiempoMs: trMs }); if (TDEF.alAcabar !== 'mantener') TR.verEn(TDEF, trMs); }); }
         else if (m.tipo === 'pausa') { trMs = TR.pausar(); decir({ tipo: 'frameActual', tiempoMs: trMs }); }

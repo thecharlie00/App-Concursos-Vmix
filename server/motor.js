@@ -8,7 +8,8 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const enRango = (v, min, max) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, n)) : null; };
 const { crearPlanificador } = require('./planificador');
 // Acciones del operador que interrumpen una transición en curso
-const INTERRUMPEN = ['mod', 'escena', 'diseno', 'reiniciar', 'presentar'];
+const INTERRUMPEN = ['mod', 'escena', 'diseno', 'reiniciar', 'presentar', 'seguro'];
+const SEGURO_BLOQUEA = ['mod', 'puntos', 'setPuntos', 'turno', 'pulsador', 'presentar', 'crono', 'votacion', 'desempate', 'apuesta', 'resolverApuesta', 'comodin', 'escena', 'transicion', 'reiniciar', 'sfx', 'alerta', 'chatGana'];
 // Guardado en disco agrupado: varias acciones seguidas se guardan en una sola escritura (como mucho 150 ms después).
 // Si se abre otra partida del mismo episodio o se cierra el programa, lo pendiente se escribe antes.
 const PENDIENTES = new Map();
@@ -145,7 +146,10 @@ class Partida {
     // saltan al estado final al momento (nunca se quedan a medias). Las acciones internas (temporizadores) no cuentan.
     if (!interna && S.transicion && S.transicion.estado === 'reproduciendo' && S.transicion.interrumpible !== false && INTERRUMPEN.includes(acc.m) && !(acc.m === 'transicion'))
       this.cancelarTransicion(eventos);
+    // 3.17 (PL-056): en modo seguro la salida está limpia y no se juega: solo se puede salir (o deshacer/rehacer)
+    if (S.seguro && !interna && SEGURO_BLOQUEA.includes(acc.m)) { const txt = 'Modo seguro activado: sal del modo seguro para seguir jugando'; this.alAviso(txt); return { rechazada: txt }; }
     switch (acc.m) {
+      case 'seguro': { const v = acc.v === undefined ? !S.seguro : !!acc.v; if (v !== !!S.seguro) { S.seguro = v; eventos.push({ tipo: v ? 'seguroEntra' : 'seguroSale' }); } break; }
       case 'transicion': this.transicion(acc, eventos); break;
       case 'animar': S.sinAnimar = !acc.v; break;
       case 'mod': {
@@ -293,11 +297,14 @@ class Partida {
       const def = this.defTransicion(String(acc.id || '')); if (!def) return;
       if (T && T.estado === 'reproduciendo') this.cancelarTransicion(eventos);
       this.plan.cancelar('transicion');
+      // 3.17 (PL-030): la que se corta (o la que acabó y se quedó puesta) viaja con la nueva, para que las salidas
+      // apliquen su alAbortar antes de montar la nueva en vez de borrarlo todo de golpe
+      const anterior = T && (T.estado === 'cancelada' || T.estado === 'terminada') ? { n: T.n, id: T.id, estado: T.estado, alAbortar: T.alAbortar, cancelada: T.cancelada || null } : null;
       // «Sin animaciones»: dura 0 (las salidas saltan al final) y los cortes del mezclador van todos ya
       const rapido = !!S.sinAnimar, n = ((T && T.n) || 0) + 1, D = rapido ? 0 : Math.max(0, Number(def.duracionTotal) || 0);
       const pre = rapido ? 0 : Math.max(0, Math.min(2000, Number(this.preroll()) || 0)), inicio = this.ahora() + pre;
       S.transicion = { id: def.id, nombre: def.nombre, n, inicio, duracion: D, finEn: inicio + D, estado: 'reproduciendo', origen: String(acc.origen || 'manual'),
-        interrumpible: def.interrumpible !== false, alAbortar: def.alAbortar || 'saltarAlFinal', puntoDeCorteMs: def.puntoDeCorteMs == null ? null : (rapido ? 0 : def.puntoDeCorteMs) };
+        interrumpible: def.interrumpible !== false, alAbortar: def.alAbortar || 'saltarAlFinal', puntoDeCorteMs: def.puntoDeCorteMs == null ? null : (rapido ? 0 : def.puntoDeCorteMs), anterior };
       eventos.push({ tipo: 'transicionInicio', id: def.id, origen: S.transicion.origen });
       this.programarTransicion(def, S.transicion, rapido);
     } else if (acc.a === 'mezclador') {

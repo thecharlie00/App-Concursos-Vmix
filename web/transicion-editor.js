@@ -185,9 +185,10 @@
     function pintaCabezal() { const c = $('#teCab'); if (c) c.style.transform = `translateX(${X(S.ms)}px)`; $('#teT').textContent = `${(S.ms / 1000).toFixed(2)} s / ${(def.duracionTotal / 1000).toFixed(2)} s · fot. ${Math.round(S.ms / frame())}`; }
 
     /** Imán: fotograma siempre; sin Mayús, también marcadores, corte, cabezal y otros fotogramas a menos de 8 px. */
-    function iman(t, ev, excluir) {
+    // 3.17 (PL-033): al arrastrar algo, el cabezal (que lo sigue) no cuenta como imán: si no, lo atrae a donde estaba
+    function iman(t, ev, excluir, sinCabezal) {
       const r = Q(t); if (ev && ev.shiftKey) return r;
-      const cand = [S.ms, ...def.marcadores.map(m => m.tiempoMs), ...(def.puntoDeCorteMs != null ? [def.puntoDeCorteMs] : []), ...def.keyframes.filter(k => !excluir.has('k:' + k.id)).map(k => k.tiempoMs)];
+      const cand = [...(sinCabezal ? [] : [S.ms]), ...def.marcadores.map(m => m.tiempoMs), ...(def.puntoDeCorteMs != null ? [def.puntoDeCorteMs] : []), ...def.keyframes.filter(k => !excluir.has('k:' + k.id)).map(k => k.tiempoMs)];
       let mejor = null, dist = MS(8); for (const c of cand) { const d = Math.abs(c - t); if (d < dist) { dist = d; mejor = c; } }
       return mejor != null ? mejor : r;
     }
@@ -208,6 +209,9 @@
     }
 
     /* ---------- ratón y dedo: un solo manejador para toda la rejilla ---------- */
+    // 3.17 (PL-034): mientras se arrastra o se mueve el cabezal, el fondo animado de la vista previa (ventanas, focos,
+    // bombillas) se para: la vista previa va en el mismo proceso que el editor y le quitaba fotogramas
+    $('#teRej').addEventListener('pointerdown', () => { decir({ tipo: 'pausaFondo', v: true }); addEventListener('pointerup', () => decir({ tipo: 'pausaFondo', v: false }), { once: true }); }, true);
     $('#teRej').addEventListener('pointerdown', ev => {
       const sc = $('#teSc'); if (!sc) return;
       const xEn = e => e.clientX - sc.getBoundingClientRect().left + sc.scrollLeft;
@@ -262,7 +266,7 @@
       const k = b.dataset.k;
       if (k === 'c:corte') { // el punto de corte se arrastra solo
         const t0 = def.puntoDeCorteMs, x0 = xEn(ev); let mov = false; S.foco = 'c:corte'; S.sel = new Set([k]); pintaProp();
-        const mv = e => { const t = Math.max(0, Math.min(def.duracionTotal, iman(t0 + MS(xEn(e) - x0), e, new Set()))); if (t === def.puntoDeCorteMs) return; if (!mov) guardarDeshacer(); mov = true; def.puntoDeCorteMs = t; cont.querySelectorAll('.te-corte, .te-corteb').forEach(x => { x.style.transform = `translateX(${X(t)}px)`; }); };
+        const mv = e => { const t = Math.max(0, Math.min(def.duracionTotal, iman(t0 + MS(xEn(e) - x0), e, new Set(), true))); if (t === def.puntoDeCorteMs) return; if (!mov) guardarDeshacer(); mov = true; def.puntoDeCorteMs = t; cont.querySelectorAll('.te-corte, .te-corteb').forEach(x => { x.style.transform = `translateX(${X(t)}px)`; }); };
         const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (mov) cambio(); };
         addEventListener('pointermove', mv); addEventListener('pointerup', up); return;
       }
@@ -284,7 +288,7 @@
           const ref = t0s.get(k) === minT ? maxT : t0s.get(k), f = Math.max(0, (ref - minT + MS(dx)) / (ref - minT));
           movibles.forEach(m => { m.it.tiempoMs = Math.max(0, Math.min(D, Q(minT + (t0s.get(m.k) - minT) * f))); });
         } else {
-          let dt = iman(t0s.get(k) + MS(dx), e, S.sel) - t0s.get(k);
+          let dt = iman(t0s.get(k) + MS(dx), e, S.sel, true) - t0s.get(k);
           dt = Math.max(-minT, Math.min(D - maxT, dt)); // todo el bloque dentro de la transición
           movibles.forEach(m => { m.it.tiempoMs = Q(t0s.get(m.k) + dt); });
         }
@@ -349,7 +353,12 @@
       if (o.toast) o.toast(`${S.porta.length} copiado${S.porta.length === 1 ? '' : 's'}`);
     }
     function pegar() {
-      if (!S.porta || !S.porta.length) return; guardarDeshacer(); const nueva = new Set(), D = def.duracionTotal;
+      if (!S.porta || !S.porta.length) return;
+      // 3.17 (PL-028): pegar no pasa de los límites (lo que sobrara se perdería al guardar sin decir nada)
+      const L = E().LIMITES, cuenta = { k: [def.keyframes, L.keyframes], a: [def.eventosAudio, L.eventos], m: [def.eventosMezclador, L.eventos], mk: [def.marcadores, L.marcadores] };
+      const pasa = Object.entries(cuenta).find(([t, [arr, max]]) => arr.length + S.porta.filter(x => x.t === t).length > max);
+      if (pasa) { if (o.toast) o.toast(`No caben: el máximo son ${pasa[1][1]} ${{ k: 'fotogramas clave', a: 'sonidos', m: 'cortes de mezclador', mk: 'marcadores' }[pasa[0]]} por transición`, true); return; }
+      guardarDeshacer(); const nueva = new Set(), D = def.duracionTotal;
       for (const { t, d } of S.porta) {
         const x = Object.assign({}, d, { id: nid(t === 'mk' ? 'm' : t === 'm' ? 'e' : t), tiempoMs: Math.min(D, Q(S.ms + d.tiempoMs)) });
         if (t === 'k') { const p = pistaDe(x.pistaId); if (!p || p.bloqueada) continue; def.keyframes.push(x); } else if (t === 'a') def.eventosAudio.push(x); else if (t === 'm') def.eventosMezclador.push(x); else if (t === 'mk') def.marcadores.push(x); else continue;

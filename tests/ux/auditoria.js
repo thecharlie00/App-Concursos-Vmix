@@ -63,10 +63,12 @@ async function teclado(pg, E, n = 60) {
     await E.tecla('Tab');
     const r = await pg.evaluar(`(() => { const a = document.activeElement; if (!a || a === document.body) return null; const s = getComputedStyle(a), r = a.getBoundingClientRect();
       const visible = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== 'none') || a.matches(':focus-visible') && s.outlineStyle !== 'none';
-      return { quien: (a.getAttribute('aria-label') || a.textContent || a.value || a.tagName).trim().replace(/\\s+/g, ' ').slice(0, 30), x: Math.round(r.left), y: Math.round(r.top + scrollY), visible, outline: s.outlineStyle + ' ' + s.outlineWidth, sombra: s.boxShadow !== 'none' }; })()`);
+      return { quien: (a.getAttribute('aria-label') || a.textContent || a.value || a.tagName).trim().replace(/\\s+/g, ' ').slice(0, 30), x: Math.round(r.left), y: Math.round(r.top + scrollY + (() => { let t = 0; for (let n = a.parentElement; n; n = n.parentElement) t += n.scrollTop || 0; return t; })()), zona: a.closest('nav, aside, #barra, header, #menu, .lateral') || a === document.body || a.id === 'bMini' ? 'nav' : 'main', visible, outline: s.outlineStyle + ' ' + s.outlineWidth, sombra: s.boxShadow !== 'none' }; })()`);
     if (!r) continue; pasos.push(r);
   }
-  const sinFoco = pasos.filter(p => !p.visible), atras = pasos.filter((p, i) => i > 0 && p.y < pasos[i - 1].y - 40 && !(pasos[i - 1].x > p.x + 200)).length;
+  const sinFoco = pasos.filter(p => !p.visible), // 3.17: posiciones dentro de su contenedor con scroll; no cuentan el paso de la barra/menú al contenido ni la
+  // vuelta al principio (el Tab da la vuelta), que son lo esperado
+  atras = pasos.filter((p, i) => i > 0 && p.zona === 'main' && pasos[i - 1].zona === 'main' && p.y < pasos[i - 1].y - 40 && Math.abs(pasos[i - 1].x - p.x) < 200).length; // un cambio de columna (a izquierda o derecha) es leer en orden
   return { recorridos: pasos.length, sinFocoVisible: sinFoco.length, ejemplosSinFoco: [...new Set(sinFoco.map(p => p.quien))].slice(0, 6), saltosAtras: atras };
 }
 

@@ -35,6 +35,9 @@
    */
   function crear(op) {
     let act = null;
+    // 3.17 (PL-030): lo que dejó puesto una transición anterior encadenada (capas y estilos fijados). Sigue ahí mientras
+    // la nueva no lo toque; un elemento que la nueva anima pasa a ser suyo (al acabar vuelve a su estilo original).
+    const retenidas = [], retenidosEstilo = new Map();
     const tocados = new Map(); // elemento → estilo original (para devolverlo tal cual en limpiar)
     const reloj = () => (act && act.local ? performance.now() : op.ahora());
 
@@ -54,7 +57,7 @@
         let el = null;
         try { el = p.objetivo === 'capa' ? capa(p) : op.buscar(p.objetivo, p.selectorDOM); } catch (e) { el = null; }
         if (!el) { console.warn(`Transición «${def.nombre}»: no encuentro «${p.objetivo === 'selector' ? p.selectorDOM : p.objetivo}» en la salida; me salto esa pista`); continue; }
-        if (p.objetivo === 'capa') capas.push(el); else if (!tocados.has(el)) tocados.set(el, el.getAttribute('style'));
+        if (p.objetivo === 'capa') capas.push(el); else if (retenidosEstilo.has(el)) { tocados.set(el, retenidosEstilo.get(el)); retenidosEstilo.delete(el); } else if (!tocados.has(el)) tocados.set(el, el.getAttribute('style'));
         for (const a of lista) {
           try { const an = el.animate(a.frames, { duration: dur, fill: 'both', easing: 'linear' }); an.pause(); anims.push(an); }
           catch (e) { console.warn(`Transición «${def.nombre}»: animación de ${a.prop} descartada`, e && e.message); }
@@ -65,14 +68,21 @@
     const colocar = (e, forzar) => { const tol = 1000 / (act.fps || 50); for (const a of act.anims) { try { if (forzar || Math.abs((a.currentTime || 0) - e) > tol) a.currentTime = e; } catch (er) { } } };
     function pararSonidos() { if (!act) return; (act.sonidos || []).forEach(s => { try { s.parar(0.04); } catch (e) { } }); act.sonidos = []; }
     function restaurar() { for (const [el, st] of tocados) { try { if (st == null) el.removeAttribute('style'); else el.setAttribute('style', st); } catch (e) { } } tocados.clear(); }
-    function limpiarTodo() {
+    /** Quita la transición actual (sus animaciones, sus capas y los estilos de lo que tocó). */
+    function limpiarActual() {
       if (act) { cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); (act.anims || []).forEach(a => { try { a.cancel(); } catch (e) { } }); (act.capas || []).forEach(c => c.remove()); }
       act = null; restaurar();
+    }
+    /** Todo fuera, también lo que dejaron puesto las anteriores encadenadas. */
+    function limpiarTodo() {
+      limpiarActual();
+      retenidas.splice(0).forEach(c => { try { c.remove(); } catch (e) { /* ya no estaba */ } });
+      for (const [el, st] of retenidosEstilo) { try { if (st == null) el.removeAttribute('style'); else el.setAttribute('style', st); } catch (e) { /* elemento ya fuera de la página */ } } retenidosEstilo.clear();
     }
     /** Termina la activa. mantener = commitStyles (el estilo final queda escrito) y fuera animaciones; si no, limpieza total. */
     function soltar(mantener) {
       if (!act) return;
-      if (!mantener) return limpiarTodo();
+      if (!mantener) return limpiarActual();
       cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos();
       act.anims.forEach(a => { try { a.pause(); a.commitStyles(); } catch (e) { } try { a.cancel(); } catch (e) { } });
       act = { parado: true, anims: [], capas: act.capas, sonidos: [] }; // las capas y los estilos se quedan hasta limpiar()
@@ -115,7 +125,10 @@
        * @param {{animar?:boolean, sonido?:boolean}} [o]
        */
       reproducir(def, T, o = {}) {
-        limpiarTodo();
+        // 3.17 (PL-030): encadenada sobre otra (o.conservar), lo que la anterior dejó puesto por su alAbortar o su
+        // alAcabar («se queda como acaba», «congelar») sigue ahí; la nueva se monta encima. Si no, todo limpio.
+        if (o.conservar) { if (act) { if (!act.parado) soltar(true); retenidas.push(...((act && act.capas) || [])); act = null; } for (const [el, st] of tocados) if (!retenidosEstilo.has(el)) retenidosEstilo.set(el, st); tocados.clear(); }
+        else limpiarTodo();
         if (!def || !T) return;
         const d = T.duracion != null && T.duracion < def.duracionTotal ? Object.assign({}, def, { duracionTotal: T.duracion }) : def;
         if (o.animar === false) return; // «sin animaciones»: ni imagen ni sonido
@@ -147,7 +160,12 @@
       cancelar() { limpiarTodo(); },
       get activa() { return !!(act && !act.parado); },
       /* ---------- vista previa del editor (reloj local, sin servidor) ---------- */
-      verEn(def, ms) { limpiarTodo(); fijarEn(def, ms, true); },
+      // 3.17 (PL-034): mover el cabezal sobre la misma transición solo cambia el tiempo de las animaciones ya montadas
+      // (antes se desmontaban y montaban ~100 animaciones en cada paso). Si la definición cambia, se monta de nuevo.
+      verEn(def, ms) {
+        if (act && act.local && act.def === def && act.anims && act.anims.length) { try { colocar(Math.max(0, Math.min(act.D, ms)), true); return; } catch (e) { /* se monta de nuevo */ } }
+        limpiarTodo(); fijarEn(def, ms, true);
+      },
       probar(def, desde, alFrame, alFin) {
         limpiarTodo(); precargar(def); const m = montar(def);
         act = Object.assign(m, { def, inicio: performance.now() - (desde || 0), sonados: new Set(), mezclados: new Set(), sonidos: [], sonido: true, local: true, alFrame, alFin });

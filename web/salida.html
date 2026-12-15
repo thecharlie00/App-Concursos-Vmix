@@ -5,7 +5,8 @@
 <title>PlatóLive · Salida</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/web/comun.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}body.transp,body.huecos{background:transparent}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}html.transp,body.transp,html.huecos,body.huecos{background:transparent}</style>
+<script>/* 3.17 (PL-038): la capa es transparente desde el primer fotograma (el html también, no solo el body) */ if (/^\/salida\/capa\b/.test(location.pathname)) document.documentElement.classList.add('transp');</script>
 </head>
 <body>
 <div id="stage"></div>

@@ -30,7 +30,7 @@ test('5000 fotogramas clave: se valida en < 50 ms y normalizar deja el máximo (
   assert.ok(c.pistas[0].anims.length >= 2); assert.ok(msC < 300, `compilar tardó ${msC.toFixed(1)} ms`);
 });
 
-test('PL-028: pasar de los límites (2000 fotogramas, 50 pistas, 120 eventos) no da ni error ni aviso', { todo: 'PL-028 abierto' }, () => {
+test('PL-028: pasar de los límites (2000 fotogramas, 50 pistas, 120 eventos) no da ni error ni aviso', () => {
   const kfs = Array.from({ length: 2500 }, (_, i) => kf((i % 1500) * 20, i < 1500 ? 'opacidad' : 'x', 1));
   const r = E.validarTransicion(base({ duracionTotal: 30000, keyframes: kfs }));
   assert.ok(r.errores.length || r.avisos.some(a => /2000|límite|máximo/i.test(a)), 'debería avisar de que se perderán 500 fotogramas al guardar');
@@ -68,7 +68,7 @@ test('propiedades fuera de la lista blanca: error', () => {
   assert.equal(E.validarTransicion(base({ pistas: [{ id: 'p1', objetivo: 'selector', selectorDOM: '<img onerror=x>' }] })).ok, false);
 });
 
-test('PL-027: los nombres heredados de Object (__proto__, constructor, toString…) no pasan como propiedad', { todo: 'PL-027 abierto' }, () => {
+test('PL-027: los nombres heredados de Object (__proto__, constructor, toString…) no pasan como propiedad', () => {
   for (const p of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf']) {
     const d = base({ keyframes: [kf(0, p), kf(500)] });
     assert.equal(E.validarTransicion(d).ok, false, `${p} se acepta`);
@@ -148,7 +148,7 @@ test('los puntos de corte de las plantillas de stinger caen con la pantalla tapa
   }
 });
 
-test('PL-029: un stinger cuyo punto de corte no está tapado no da ni aviso', { todo: 'PL-029 abierto' }, () => {
+test('PL-029: un stinger cuyo punto de corte no está tapado no da ni aviso', () => {
   const d = E.normalizar({ tipo: 'directo', duracionTotal: 1000, puntoDeCorteMs: 100, pistas: [{ id: 'p1', objetivo: 'capa', capa: { color: '#000000' } }],
     keyframes: [kf(0, 'recorte', 0), kf(500, 'recorte', 100), kf(1000, 'recorte', 0)], eventosMezclador: [{ tiempoMs: 100, plataforma: 'vmix', funcion: 'Cut' }] });
   const r = E.validarTransicion(d);
