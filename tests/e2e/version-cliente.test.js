@@ -42,10 +42,10 @@ test('cliente con la versión anterior abierto mientras se actualiza el programa
     const ctl = await S.cliente({ rol: 'control' }); const cx = await ctl.esperar(m => m.t === 'conexiones', 5000).catch(() => null); ctl.cerrar();
     H.despues.conexionesTrasActualizar = cx ? Object.fromEntries(Object.entries(cx).filter(([k, v]) => typeof v === 'number' || Array.isArray(v)).map(([k, v]) => [k, Array.isArray(v) ? v.length : v])) : null;
     console.log('  ' + JSON.stringify(H));
-    assert.ok(H.despues.salida.marca && H.despues.app.marca, 'medido sin recargar a mano');
+    assert.ok(H.despues.app.marca, 'la app no se recarga sola (podría tener cambios a medias): avisa');
   } finally { if (nav) await nav.cerrar(); await S.parar(); S.borrar(); fs.rmSync(vieja, { recursive: true, force: true }); }
 });
-test('PL-063: tras actualizar el programa, las pantallas y la app abiertas se recargan solas o el Directo avisa', { todo: 'PL-063 abierto' }, () => {
+test('PL-063: tras actualizar el programa, las pantallas y la app abiertas se recargan solas o el Directo avisa', () => {
   assert.ok(H.despues, 'sin medir');
   const s = H.despues.salida, a = H.despues.app;
   assert.ok((!s.marca || !s.viejo) && (!a.marca || a.avisoVersion), 'siguen con el código viejo y nadie avisa: ' + JSON.stringify(H.despues));

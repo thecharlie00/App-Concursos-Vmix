@@ -1,0 +1,21 @@
+{
+ "modulo": "ahorcado",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.idx: 1 → 0; estado.mod.fallos: 1 → 0; estado.escena: \"portada\" → \"juego\"; estado.p: 3 → 0; estado.marcador.puntos.0: 88 → 0; estado.marcador.puntos.1: 414 → 0; estado.marcador.puntos.2: 474 → 0; estado.marcador.turno: 2 → 0; estado.marcador.apuestas: [261,null,155] → [null,null,null]; estado.pulsador: {\"armado\":true,\"excluidos\":[1,0],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}; estado.crono: {\"visible\":true,\"total\":30,\"restante\":0,\"corriendo\":false,\"finEn\":1700000032560} → {\"visible\":false,\"total\":30,\"restante\":30,\"corriendo\":false,\"finEn\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "mod",
+    "a": "fallaResolver",
+    "args": {}
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

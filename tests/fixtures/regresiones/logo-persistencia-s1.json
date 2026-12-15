@@ -1,0 +1,21 @@
+{
+ "modulo": "logo",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.paso: 1 → 0; estado.mod.resuelto: true → false; estado.escena: \"vacia\" → \"juego\"; estado.p: 3 → 0; estado.diseno: \"dividido\" → \"completo\"; estado.guias: true → false; estado.marcador: {\"visible\":false,\"puntos\":[694,467,18],\"turno\":1,\"apuestas\":[null,null,216],\"comodines\":[[],[],[]]} → {\"visible\":false,\"puntos\":[0,0,0],\"turno\":0,\"apuestas\":[null,null,null],\"comodine; estado.votacion: {\"id\":1,\"abierta\":true,\"visible\":true,\"pregunta\":\"\",\"opciones\":[\"A\",\"B\"],\"votos\":[0,0],\"total\":0} → {\"id\":0,\"abierta\":false,\"visible\":false,\"pregunta\":\"\",\"opciones\":[],\"votos\":[],\"tot; estado.crono: {\"visible\":true,\"total\":21,\"restante\":21,\"corriendo\":false,\"finEn\":0} → {\"visible\":false,\"total\":30,\"restante\":30,\"corriendo\":false,\"finEn\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "mod",
+    "a": "resolver",
+    "args": {}
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

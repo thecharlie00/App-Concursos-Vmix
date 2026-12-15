@@ -3,6 +3,75 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las notas para usuarios (en lenguaje llano) están en `NOVEDADES.md`.
 
+## [3.17.0] - 2026-12-15
+
+Arreglos de todos los hallazgos del testeo total (fases 1–8). Detalle, hallazgo por hallazgo y con sus pruebas, en `docs/calidad/ARREGLOS.md`.
+
+### Seguridad
+- Solo el control manda acciones (PL-001).
+- Mensajes WebSocket de 1 MiB como máximo (PL-002).
+- Hora de pulsación acotada por la ida y vuelta medida en el servidor (PL-005).
+- Un pulsador por jugador, que desplaza al anterior (PL-061), y «Renovar enlaces» (PL-012).
+- Ruta con byte nulo → 404, y errores internos sin detalle (PL-006).
+- El ejemplo del concurso no va a las pantallas públicas (PL-022).
+
+### Añadido
+- **Modo seguro** (F9, barra superior, `/atajo/seguro`): salida limpia en el mismo fotograma y juego bloqueado (PL-056).
+- **Rehacer** (Ctrl+Y, `/atajo/rehacer`) (PL-019).
+- **Fuente de datos** `/api/datos.json|xml` para vMix (PL-060).
+- **Bloqueo optimista** al guardar el proyecto, con `revision` y 409 (PL-010).
+- Opciones del tema «Respetar la zona segura» (PL-045) y «Fondo quieto» (PL-011).
+- Regla «Semilla del azar» en la ruleta (PL-020).
+- Ajuste automático de textos largos en la salida y aviso de texto largo en el editor de contenido (PL-040).
+- «Botones grandes (64 px)» en la vista del Directo (PL-041).
+- La escaleta se ordena arrastrando y con «mover a» (PL-044).
+- Chapas de mezclador y de MIDI en la barra superior (PL-047, PL-062).
+- Avisos fijos: versión nueva, proyecto recuperado, solo lectura, modo seguro, MIDI desconectado.
+- Las salidas se recargan solas tras actualizar el programa (PL-063).
+
+### Cambiado
+- «Cuanto más rara»: lo escrito se sugiere y el operador lo confirma (PL-018).
+- Subidas por trozos a disco (PL-004).
+- Guardado inmediato de las acciones del operador (PL-050).
+- Los proyectos dañados se recuperan de su copia, con aviso (PL-051).
+- Los proyectos de una versión futura se abren en solo lectura (PL-052).
+- Podio con empates (PL-023).
+- Votación de la Escalera en la columna de premios (PL-024).
+- Marcador neutro para las imágenes que faltan (PL-025, PL-054).
+- Leyenda de la flota (PL-026).
+- Edición en línea de puntos y nombres en el Directo, sin `prompt` ni `confirm` (PL-039, PL-043).
+- Contraste AA en el botón principal y en «EN DIRECTO» (PL-042).
+- Movimiento reducido (PL-049).
+- Animaciones de la salida en GPU, y menos escrituras y medidas en el DOM (PL-035, PL-036, PL-037).
+- Colores del decorado en variables (PL-046).
+
+### Corregido
+- Motor: turno, puntos, apuestas y crono validados (PL-008, PL-021).
+- Acciones apagadas por atajo (PL-017).
+- Errores avisados al operador (PL-009, PL-057).
+- Avisos del mezclador en claro (PL-058).
+- Transiciones:
+  - nombres heredados de `Object` (PL-027);
+  - límites avisados (PL-028);
+  - stinger sin tapar avisado (PL-029);
+  - `alAbortar` al encadenar (PL-030).
+- Editor de transiciones:
+  - teclado en las ventanas de opciones (PL-031);
+  - la línea de tiempo no se mueve (PL-032);
+  - el imán no atrae al arrastrar (PL-033);
+  - scrubbing más ligero (PL-034, parcial).
+- «Solo grafismo» transparente de verdad (PL-038).
+- Renombrar concursantes en directo (PL-039).
+- Nada de «Sin conexión» en emisión (PL-055).
+- Choque de operadores avisado (PL-053).
+- Errores de `/api/` en JSON (PL-059).
+- ETag de la versión comprimida (PL-064).
+
+### Código
+- `clone` y `esc` sin duplicar (PL-013).
+- Los 96 `catch` vacíos, comentados (PL-014).
+- Contrato de los dibujos en `docs/dibujos.md` (PL-015).
+
 ## [3.16.1] - 2026-12-14
 
 ### Corregido

@@ -4,7 +4,7 @@
 (function () {
   const params = new URLSearchParams(location.search);
   let idioma = params.get('idioma') || params.get('lang') || '';
-  if (!idioma) { try { const x = new XMLHttpRequest(); x.open('GET', '/api/idioma', false); x.send(); if (x.status === 200) idioma = JSON.parse(x.responseText).idioma || ''; } catch (e) { } }
+  if (!idioma) { try { const x = new XMLHttpRequest(); x.open('GET', '/api/idioma', false); x.send(); if (x.status === 200) idioma = JSON.parse(x.responseText).idioma || ''; } catch (e) { /* contenido no válido: se ignora */ } }
   idioma = idioma || 'es';
   window.IDIOMA = idioma;
   document.documentElement.lang = idioma;

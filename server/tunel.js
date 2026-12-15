@@ -6,11 +6,11 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 function crearTunel({ base, puerto, alCambiar }) {
   const T = { url: '', proceso: null, estado: 'apagado', error: '', log: [] };
   const exe = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
-  const cambia = () => { try { alCambiar && alCambiar(); } catch (e) { } };
+  const cambia = () => { try { alCambiar && alCambiar(); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } };
   function buscar() {
     if (process.env.ESTUDIO_CLOUDFLARED) return process.env.ESTUDIO_CLOUDFLARED;
     const junto = path.join(base, exe); if (fs.existsSync(junto)) return junto;
-    for (const d of String(process.env.PATH || '').split(path.delimiter)) { const f = path.join(d, exe); try { if (d && fs.existsSync(f)) return f; } catch (e) { } }
+    for (const d of String(process.env.PATH || '').split(path.delimiter)) { const f = path.join(d, exe); try { if (d && fs.existsSync(f)) return f; } catch (e) { /* archivo que no está o no se puede leer: se sigue sin él */ } }
     return '';
   }
   async function descargar() {
@@ -42,7 +42,7 @@ function crearTunel({ base, puerto, alCambiar }) {
     setTimeout(() => { if (T.proceso === p && !T.url) { T.error = 'Cloudflare tarda en responder. ¿Hay internet?'; cambia(); } }, 25000);
     return T;
   }
-  function apagar() { T.estado = 'apagado'; T.url = ''; T.error = ''; if (T.proceso) { const p = T.proceso; T.proceso = null; try { p.kill(); } catch (e) { } } cambia(); }
+  function apagar() { T.estado = 'apagado'; T.url = ''; T.error = ''; if (T.proceso) { const p = T.proceso; T.proceso = null; try { p.kill(); } catch (e) { /* el proceso ya había terminado */ } } cambia(); }
   const info = () => ({ estado: T.estado, url: T.url, error: T.error, instalado: !!buscar() });
   return { T, encender, apagar, info };
 }

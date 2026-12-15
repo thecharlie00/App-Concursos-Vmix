@@ -63,9 +63,10 @@ const post = (u, body) => j(u, { body });
   const P = await j('/api/proyecto'), ep = P.episodios.find(x => x.nombre === 'Ejemplo · Preguntas con opciones');
   P.ajustes.mezclador = 'obs'; await fetch(B + '/api/proyecto', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(P) }); // las órdenes de OBS solo van si el proyecto usa OBS
   await j('/atajo/cargar/' + encodeURIComponent(ep.id)); await espera(250);
+  await j('/atajo/reiniciar'); await espera(150); // 3.17 (PL-017): desde el principio (otra prueba puede haberla dejado resuelta)
   await post('/api/obs', { automatizaciones: [{ evento: 'correcta', hacer: 'obs/escena/Pausa' }, { evento: 'correcta', hacer: 'obs/escena/Juego', retardo: 300 }, { evento: '', hacer: 'x' }] });
   assert.strictEqual((await j('/api/obs')).automatizaciones.length, 2, 'se descartan las incompletas');
-  await j('/atajo/obs/escena/' + encodeURIComponent('Cámara')); await j('/atajo/mod/mostrarOpciones'); await j('/atajo/mod/revelar'); await espera(150);
+  await j('/atajo/obs/escena/' + encodeURIComponent('Cámara')); await j('/atajo/mod/mostrarPregunta'); await j('/atajo/mod/mostrarOpciones'); /* 3.17 (PL-017): en orden, como en el panel */ await j('/atajo/mod/revelar'); await espera(150);
   assert.strictEqual(actual, 'Pausa'); await espera(350); assert.strictEqual(actual, 'Juego', 'segunda orden con retardo');
 
   o = await post('/api/obs', { accion: 'desconectar' }); assert.ok(!o.conectado && !o.auto);

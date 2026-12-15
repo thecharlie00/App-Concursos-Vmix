@@ -84,8 +84,9 @@ test('PL-052: un proyecto de una versión futura no se abre (o se abre en solo l
 const root = process.getuid && process.getuid() === 0;
 test('disco lleno al guardar: error claro, la memoria y el último proyecto válido se conservan', { skip: root ? false : 'hace falta root para montar un tmpfs', timeout: 120e3 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lleno-')); execSync(`mount -t tmpfs -o size=4m tmpfs ${dir}`);
+  let S;
   try {
-    const S = await arrancar({ datos: dir }); await S.sembrar(); const p = await S.get('/api/proyecto'), ruta = path.join(dir, p.id, 'proyecto.json');
+    S = await arrancar({ datos: dir }); await S.sembrar(); const p = await S.get('/api/proyecto'), ruta = path.join(dir, p.id, 'proyecto.json');
     const antes = fs.readFileSync(ruta, 'utf8');
     try { execSync(`dd if=/dev/zero of=${dir}/relleno bs=64k 2>/dev/null`); } catch (e) { } // llena el disco
     p.nombre = 'Cambio con el disco lleno'; p.episodios[0].nombre = 'Episodio cambiado';
@@ -99,8 +100,8 @@ test('disco lleno al guardar: error claro, la memoria y el último proyecto vál
     console.log('  ' + JSON.stringify(H.lleno));
     assert.ok(H.lleno.discoIntacto, 'el proyecto.json anterior sigue entero'); assert.equal(H.lleno.trasLiberar, 200, 'al liberar espacio se guarda');
     assert.notEqual(H.lleno.http, 200, 'no dice «guardado» si no se ha guardado');
-    await S.parar();
-  } finally { try { execSync(`umount ${dir}`); } catch (e) { } fs.rmSync(dir, { recursive: true, force: true }); }
+    assert.notEqual(H.lleno.memoria, 'Cambio con el disco lleno', 'en memoria sigue lo que está guardado'); assert.equal(H.lleno.tmpSuelto, false, 'sin .tmp a medias');
+  } finally { await S.parar().catch(() => { /* ya parado */ }); try { execSync(`umount ${dir}`); } catch (e) { } fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('WebSocket: malformados, de 30 MB y 1000 por segundo, sin afectar a los demás', { timeout: 120e3 }, async () => {

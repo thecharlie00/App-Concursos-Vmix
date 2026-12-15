@@ -41,7 +41,7 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | cajas | `noTrato` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | cajas | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | cajas | `trato` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
-| categorias | `anterior` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.vivos.0: undefined → true; estado.mod.vivos.1: undefined → true; estado.mod.vivos.2: undefined → true |
+| categorias | `anterior` | ✓  | ✓  | ✓  | ✓  | ⏱  |  |
 | categorias | `fuera` | ✓  | ✓  | —  | ✓  | ⏱  |  |
 | categorias | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | categorias | `revivir` | ✓  | ✓  | —  | ✓  | ✓  |  |
@@ -115,14 +115,14 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | hueco | `reabrir` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | hueco | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | hueco | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| intro | `anterior` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.parado: undefined → false |
+| intro | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | intro | `escuchar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | intro | `fallo` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | intro | `mas` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | intro | `parar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | intro | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | intro | `resolver` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| intro | `siguiente` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.parado: undefined → false |
+| intro | `siguiente` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | intruso | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | intruso | `elegir` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | intruso | `mostrar` | ✓  | ✓  | —  | ✓  | ✓  |  |
@@ -150,7 +150,7 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | mapa | `borrar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | mapa | `marcar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | mapa | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| mapa | `revelar` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.fase: "marcando" → "revelado" |
+| mapa | `revelar` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | mapa | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | masomenos | `anterior` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | masomenos | `mas` | ✓  | ✓  | —  | ✓  | ✓  |  |
@@ -200,14 +200,14 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | pistas | `revelar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | pistas | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | preguntas | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
-| preguntas | `cincuenta` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.quitadas.0: undefined → "c"; estado.mod.quitadas.1: undefined → "d"; estado.mod.usados50: false → true |
+| preguntas | `cincuenta` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | preguntas | `elegir` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | preguntas | `ir` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| preguntas | `mostrarOpciones` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.fase: "oculta" → "opciones" |
+| preguntas | `mostrarOpciones` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | preguntas | `mostrarPregunta` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | preguntas | `ocultar` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | preguntas | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| preguntas | `revelar` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.fase: "oculta" → "resuelta" |
+| preguntas | `revelar` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | preguntas | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | publico | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | publico | `elegir` | ✓  | ✓  | —  | ✓  | ✓  |  |
@@ -216,6 +216,8 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | publico | `revelar` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | publico | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | rara | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
+| rara | `confirmar` | ·  | —  | —  | —  | —  | hueco: el explorador no encuentra un estado donde haga algo |
+| rara | `descartar` | ·  | —  | —  | —  | —  | hueco: el explorador no encuentra un estado donde haga algo |
 | rara | `empezar` | ✓  | ✓  | —  | ✓  | ⏱  |  |
 | rara | `quitar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | rara | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
@@ -252,21 +254,21 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | ruleta | `girar` | ✓  | ✓  | —  | ✓  | ⏱  |  |
 | ruleta | `girarA` | ✓  | ✓  | —  | ✓  | ⏱  |  |
 | ruleta | `parar` | ✓  | ✓  | —  | ≈  | ✓  | deshacer: deshacer tras parar la ruleta no vuelve a dejarla girando: limpiarTransitorios termina los giros a medias (motor.js), a propósito |
-| ruleta | `reiniciar` | ✓  | ✓  | ✓  | —  | ✓  | solo eventos (reinicio), sin cambio de estado |
+| ruleta | `reiniciar` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | silueta | `aclarar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | silueta | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | silueta | `fallo` | ✓  | ✓  | —  | —  | ✓  | solo eventos (fallo), sin cambio de estado |
 | silueta | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | silueta | `resolver` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | silueta | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| sonido | `anterior` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.parado: undefined → false |
+| sonido | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | sonido | `escuchar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | sonido | `fallo` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | sonido | `mas` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | sonido | `parar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | sonido | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | sonido | `resolver` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| sonido | `siguiente` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.parado: undefined → false |
+| sonido | `siguiente` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | tablero | `abrir` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | tablero | `acierto` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | tablero | `cerrar` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
@@ -288,14 +290,14 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | vf | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | vf | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | vf | `verdadero` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| voz | `anterior` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.parado: undefined → false |
+| voz | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | voz | `escuchar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | voz | `fallo` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | voz | `mas` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | voz | `parar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | voz | `reiniciar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | voz | `resolver` | ✓  | ✓  | —  | ✓  | ✓  |  |
-| voz | `siguiente` | ✓  | ✓  | ✗  | ✓  | ✓  | fase: cambia el estado sin estar ofrecida: estado.mod.parado: undefined → false |
+| voz | `siguiente` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | zoom | `aclarar` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | zoom | `anterior` | ✓  | ✓  | ✓  | ✓  | ✓  |  |
 | zoom | `fallo` | ✓  | ✓  | —  | —  | ✓  | solo eventos (fallo), sin cambio de estado |
@@ -303,4 +305,4 @@ El permiso por papel no es por acción sino por canal: `tests/integracion/seguri
 | zoom | `resolver` | ✓  | ✓  | —  | ✓  | ✓  |  |
 | zoom | `siguiente` | ✓  | ✓  | —  | ✓  | ✓  |  |
 
-Total: 296 acciones · feliz 282 · inválida 282 · fase 75 · deshacer 273 · retomar 266
+Total: 298 acciones · feliz 282 · inválida 282 · fase 86 · deshacer 274 · retomar 265

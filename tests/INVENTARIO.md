@@ -1,4 +1,4 @@
-# Inventario de funciones de PlatóLive 3.16.1
+# Inventario de funciones de PlatóLive 3.17.0
 
 Generado por `node tests/utilidades/inventario.js`; no se edita a mano. Es la matriz de cobertura de las pruebas.
 
@@ -8,12 +8,12 @@ Generado por `node tests/utilidades/inventario.js`; no se edita a mano. Es la ma
 |---|---|---|
 | WS { t: "accion" } | cualquier papel con ws.autorizado (local siempre; en red local sin PIN, todos; con PIN, quien lo tenga). El papel no se comprueba. | server/index.js:455 |
 | WS { t: "accion" } desde papel demo | cualquier cliente demo, sin PIN; solo actúa sobre su prueba aislada (sandbox) | server/index.js:458 |
-| HTTP POST /api/directo/accion | autorizado(req) | server/index.js:1046 |
-| HTTP GET /atajo/… | autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix | server/index.js:951 |
+| HTTP POST /api/directo/accion | autorizado(req) | server/index.js:1049 |
+| HTTP GET /atajo/… | autorizado(req) (PIN en ?pin= o cookie); lo usan Stream Deck, Companion y atajos de vMix | server/index.js:954 |
 | WS { t: "pulsar" } | papel pulsador con jugador asignado (ws.j ≥ 0); no pide PIN | server/index.js:450 |
 | WS { t: "elegir" } | papel pulsador autorizado (elige qué jugador es) | server/index.js:451 |
 | WS { t: "votar" } | papel votante; no pide PIN | server/index.js:452 |
-| interno | temporizadores del servidor (alAcabarTiempo, transiciones, crono) | server/motor.js:374 |
+| interno | temporizadores del servidor (alAcabarTiempo, transiciones, crono) | server/motor.js:380 |
 
 Todas las acciones de la tabla siguiente entran por los cuatro primeros canales: el servidor **no distingue papeles** para `accion`; solo mira si la conexión está autorizada.
 
@@ -23,39 +23,40 @@ Vista: salida (todas las pantallas públicas) y control; las marcadas con * lleg
 
 | m | sub-acciones | cambia en el estado | motor.js |
 |---|---|---|---|
-| `transicion` | lanzar, mezclador, fin, cancelar | — (con estos argumentos, nada) | 149 |
-| `animar` | — | sinAnimar | 150 |
-| `presentar` | — | p | 161 |
-| `escena` | — | escena | 162 |
-| `diseno` | — | diseno | 163 |
-| `guias` | — | guias | 164 |
-| `ensayo` | — | ensayo | 165 |
-| `marcador` * | — | — (con estos argumentos, nada) | 166 |
-| `turno` * | — | marcador | 167 |
-| `puntos` * | — | marcador | 168 |
-| `setPuntos` * | — | marcador | 169 |
-| `crono` | iniciar, pausar, reiniciar, visible, restar | crono | 170 |
-| `pulsador` * | armar, desarmar, reiniciar, rearmarSin, decidir, pulsar | pulsador | 171 |
-| `apuesta` | — | marcador | 172 |
-| `resolverApuesta` | — | marcador | 173 |
-| `comodin` | — | — (con estos argumentos, nada) | 174 |
-| `votacion` * | abrir, desdePregunta, cerrar, mostrar, borrar | votacion | 185 |
-| `chatGana` | — | chat | 187 |
-| `chatRanking` | — | — (con estos argumentos, nada) | 193 |
-| `alerta` | — | chat | 199 |
-| `comunidad` | — | — (con estos argumentos, nada) | 204 |
-| `votosExternos` | — | — (con estos argumentos, nada) | 209 |
-| `cuadro` | — | torneo | 214 |
-| `podio` | — | torneo | 214 |
-| `audio` | — | — (con estos argumentos, nada) | 219 |
-| `sfx` | — | — (con estos argumentos, nada) | 228 |
-| `clasificacion` | — | clasificacion | 230 |
-| `pieza` | — | piezas | 236 |
-| `desempate` * | — | — (con estos argumentos, nada) | 237 |
-| `rotulo` | — | — (con estos argumentos, nada) | 246 |
-| `reiniciar` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 253 |
-| `deshacer` | — | chat, clasificacion, ensayo, escena, guias, marcador, pulsador, votacion | 259 |
-| `rehacer` | — | — (con estos argumentos, nada) | 265 |
+| `seguro` | — | seguro | 151 |
+| `transicion` | lanzar, mezclador, fin, cancelar | — (con estos argumentos, nada) | 152 |
+| `animar` | — | sinAnimar | 153 |
+| `presentar` | — | — (con estos argumentos, nada) | 164 |
+| `escena` | — | — (con estos argumentos, nada) | 165 |
+| `diseno` | — | diseno | 166 |
+| `guias` | — | guias | 167 |
+| `ensayo` | — | ensayo | 168 |
+| `marcador` * | — | — (con estos argumentos, nada) | 169 |
+| `turno` * | — | — (con estos argumentos, nada) | 170 |
+| `puntos` * | — | — (con estos argumentos, nada) | 171 |
+| `setPuntos` * | — | — (con estos argumentos, nada) | 172 |
+| `crono` | iniciar, pausar, reiniciar, visible, restar | — (con estos argumentos, nada) | 173 |
+| `pulsador` * | armar, desarmar, reiniciar, rearmarSin, decidir, pulsar | — (con estos argumentos, nada) | 174 |
+| `apuesta` | — | — (con estos argumentos, nada) | 175 |
+| `resolverApuesta` | — | — (con estos argumentos, nada) | 176 |
+| `comodin` | — | — (con estos argumentos, nada) | 177 |
+| `votacion` * | abrir, desdePregunta, cerrar, mostrar, borrar | — (con estos argumentos, nada) | 188 |
+| `chatGana` | — | — (con estos argumentos, nada) | 190 |
+| `chatRanking` | — | — (con estos argumentos, nada) | 196 |
+| `alerta` | — | — (con estos argumentos, nada) | 202 |
+| `comunidad` | — | — (con estos argumentos, nada) | 207 |
+| `votosExternos` | — | — (con estos argumentos, nada) | 212 |
+| `cuadro` | — | torneo | 217 |
+| `podio` | — | torneo | 217 |
+| `audio` | — | — (con estos argumentos, nada) | 222 |
+| `sfx` | — | — (con estos argumentos, nada) | 231 |
+| `clasificacion` | — | clasificacion | 233 |
+| `pieza` | — | piezas | 239 |
+| `desempate` * | — | — (con estos argumentos, nada) | 240 |
+| `rotulo` | — | — (con estos argumentos, nada) | 249 |
+| `reiniciar` | — | — (con estos argumentos, nada) | 256 |
+| `deshacer` | — | piezas | 262 |
+| `rehacer` | — | — (con estos argumentos, nada) | 268 |
 
 ## Acciones de cada concurso (`{ m: "mod", a }`)
 
@@ -81,8 +82,8 @@ Contrato: init, acciones, aplicar · ejemplo con 8 filas · dibujo en la salida:
 
 | acción | B | C | D | cambia |
 |---|---|---|---|---|
-| `girar` | ✓ | ✓ |  | giro, resultado |
-| `girarA` |  | ✓ |  | giro, resultado |
+| `girar` | ✓ | ✓ |  | giro, resultado, tiradas |
+| `girarA` |  | ✓ |  | giro, resultado, tiradas |
 | `parar` |  | ✓ |  | angulo, giro, resultado |
 | `reiniciar` | ✓ | ✓ |  | resultado |
 

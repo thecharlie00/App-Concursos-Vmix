@@ -16,13 +16,13 @@
         if (m.t === 'pong' && m.c) { const t1 = Date.now(), rtt = t1 - m.c; if (rtt <= mejorRtt * 1.5 || rtt < 40) { mejorRtt = Math.min(mejorRtt, rtt); offset = m.ahora - (m.c + rtt / 2); } return; }
         if (m.ahora && mejorRtt === Infinity) offset = m.ahora - Date.now(); alMensaje(m); };
       ws.onclose = () => { clearInterval(tPing); alEstado && alEstado(false); if (!cerrado) setTimeout(abrir, espera); espera = Math.min(espera * 1.6, 4000); };
-      ws.onerror = () => { try { ws.close(); } catch (e) {} };
+      ws.onerror = () => { try { ws.close(); } catch (e) { /* ya estaba cerrada */ } };
     }
     abrir();
     return {
       enviar(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; },
       ahora() { return Date.now() + offset; },
-      cerrar() { cerrado = true; clearInterval(tPing); try { ws.close(); } catch (e) {} },
+      cerrar() { cerrado = true; clearInterval(tPing); try { ws.close(); } catch (e) { /* ya estaba cerrada */ } },
       rtt() { return mejorRtt; },
       abierto() { return ws && ws.readyState === 1; }
     };
@@ -79,7 +79,7 @@
       out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.05, t + .15); out.gain.exponentialRampToValueAtTime(.2, t + 4.5);
       s.connect(bq).connect(am).connect(out).connect(MASTER); s.start(t); lfo.start(t);
       const r = { s, lfo, out }; roll = r;
-      return (f = .08) => { if (roll !== r) return; roll = null; const t2 = now(); try { out.gain.cancelScheduledValues(t2); out.gain.setValueAtTime(out.gain.value, t2); out.gain.exponentialRampToValueAtTime(.0001, t2 + f + .01); s.stop(t2 + f + .05); lfo.stop(t2 + f + .05); } catch (e) {} };
+      return (f = .08) => { if (roll !== r) return; roll = null; const t2 = now(); try { out.gain.cancelScheduledValues(t2); out.gain.setValueAtTime(out.gain.value, t2); out.gain.exponentialRampToValueAtTime(.0001, t2 + f + .01); s.stop(t2 + f + .05); lfo.stop(t2 + f + .05); } catch (e) { /* el sonido ya había parado */ } };
     }
     /* ---------- Música: secuenciador sencillo con patrones originales ---------- */
     const nota = n => 440 * Math.pow(2, (n - 69) / 12);  // número MIDI -> Hz
@@ -124,7 +124,7 @@
       if (!nombre || mudo || !ac()) return;
       const bus = AC.createGain(); bus.gain.setValueAtTime(.0001, now()); bus.gain.exponentialRampToValueAtTime(Math.max(.0002, volumen), now() + .8); bus.connect(MASTER);
       const M = { bus, vol: volumen, nombre, t: null, stop: null };
-      if (nombre.startsWith('rec:')) { const url = resolverUrl && resolverUrl(nombre.slice(4)); if (url) cargar(url).then(b => { if (musica !== M || !b) return; const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(); M.stop = () => { try { s.stop(now() + 1.2); } catch (e) {} }; }); }
+      if (nombre.startsWith('rec:')) { const url = resolverUrl && resolverUrl(nombre.slice(4)); if (url) cargar(url).then(b => { if (musica !== M || !b) return; const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(); M.stop = () => { try { s.stop(now() + 1.2); } catch (e) { /* el sonido ya había parado */ } }; }); }
       else {
         const P = PISTAS[nombre.replace(/^synth:/, '')]; if (!P) return;
         const d = 60 / P.bpm / 4; let paso = 0, prox = now() + .1;
@@ -132,7 +132,7 @@
       }
       musica = M;
     }
-    function pararMusica(f = 1) { const M = musica; if (!M) return; musica = null; clearInterval(M.t); try { const t = now(); M.bus.gain.cancelScheduledValues(t); M.bus.gain.setValueAtTime(Math.max(.0002, M.bus.gain.value), t); M.bus.gain.exponentialRampToValueAtTime(.0001, t + f); setTimeout(() => { try { M.bus.disconnect(); } catch (e) {} }, f * 1000 + 300); } catch (e) {} if (M.stop) M.stop(); }
+    function pararMusica(f = 1) { const M = musica; if (!M) return; musica = null; clearInterval(M.t); try { const t = now(); M.bus.gain.cancelScheduledValues(t); M.bus.gain.setValueAtTime(Math.max(.0002, M.bus.gain.value), t); M.bus.gain.exponentialRampToValueAtTime(.0001, t + f); setTimeout(() => { try { M.bus.disconnect(); } catch (e) { /* el sonido ya había parado */ } }, f * 1000 + 300); } catch (e) { /* el sonido ya había parado */ } if (M.stop) M.stop(); }
     async function cargar(url) {
       if (buffers[url]) return buffers[url]; if (cargando[url]) return cargando[url];
       if (!ac()) return null;
@@ -142,14 +142,14 @@
     function reproducirBuffer(buf, loop, volumen) {
       if (!buf || !ac()) return () => {};
       const s = AC.createBufferSource(), gn = AC.createGain(); s.buffer = buf; s.loop = !!loop; gn.gain.value = volumen == null ? 1 : volumen; s.connect(gn).connect(MASTER); s.start();
-      return (f = .15) => { try { const t = now(); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.exponentialRampToValueAtTime(.0001, t + f); s.stop(t + f + .02); } catch (e) {} };
+      return (f = .15) => { try { const t = now(); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.exponentialRampToValueAtTime(.0001, t + f); s.stop(t + f + .02); } catch (e) { /* el sonido ya había parado */ } };
     }
     return {
       LISTA_SYNTH,
       volumen(v) { vol = Math.max(0, Math.min(1, Number(v))); if (MASTER) MASTER.gain.value = vol * 1.1; },
       mudo(v) { mudo = !!v; if (mudo) pararMusica(.2); },
       // Música de fondo: una sola a la vez, con fundido. nombre: 'synth:<pista>' | 'rec:<id>' | '' (parar)
-      musica(nombre, volumen, resolverUrl) { const v = Math.max(.0002, Math.min(1, volumen == null ? .5 : Number(volumen))); if (musica && musica.nombre === nombre) { try { musica.bus.gain.setTargetAtTime(v, now(), .2); musica.vol = v; } catch (e) {} return; } if (!nombre) pararMusica(1.2); else empezarMusica(nombre, v, resolverUrl); },
+      musica(nombre, volumen, resolverUrl) { const v = Math.max(.0002, Math.min(1, volumen == null ? .5 : Number(volumen))); if (musica && musica.nombre === nombre) { try { musica.bus.gain.setTargetAtTime(v, now(), .2); musica.vol = v; } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } return; } if (!nombre) pararMusica(1.2); else empezarMusica(nombre, v, resolverUrl); },
       sonandoMusica() { return musica ? musica.nombre : ''; },
       desbloquear() { ac(); },
       /** 3.15: estado del audio del navegador ('running', 'suspended' = bloqueado hasta que alguien haga clic…) */
@@ -179,7 +179,7 @@
           fuente = AC.createBufferSource(); fuente.buffer = buf; fuente.connect(bus); fuente.start(t);
           if (fo > 0) { const fin = t + buf.duration; bus.gain.setValueAtTime(v, Math.max(t + fi, fin - fo)); bus.gain.linearRampToValueAtTime(0.0001, fin); }
         } else { const antes = DEST; DEST = bus; try { synth[nombre.slice(6)](t, {}); } finally { DEST = antes; } }
-        return { parar(f = 0.05) { try { const n = now(); bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), n); bus.gain.linearRampToValueAtTime(0.0001, n + f); if (fuente) fuente.stop(n + f + 0.02); setTimeout(() => { try { bus.disconnect(); } catch (e) { } }, (f + 4) * 1000); } catch (e) { } } };
+        return { parar(f = 0.05) { try { const n = now(); bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), n); bus.gain.linearRampToValueAtTime(0.0001, n + f); if (fuente) fuente.stop(n + f + 0.02); setTimeout(() => { try { bus.disconnect(); } catch (e) { /* el sonido ya había parado */ } }, (f + 4) * 1000); } catch (e) { /* el sonido ya había parado */ } } };
       },
       precargar(url) { cargar(url); },
       // nombre: 'synth:x' | 'rec:<url>' | 'ninguno'

@@ -77,7 +77,7 @@
   }
   (async () => {
     // Pantalla siempre encendida en tablets que lo permitan
-    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
     const info = await fetch('/api/info').then(r => r.json()).catch(() => ({}));
     if (info.pinRequerido && !info.autorizado) {
       $('#pin').style.display = 'block';

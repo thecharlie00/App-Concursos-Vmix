@@ -1,9 +1,8 @@
 'use strict';
 // Motor de partida: estado en directo de un episodio, acciones, deshacer, temporizadores y guardado continuo.
 const fs = require('fs');
-const { MODULOS, reglasCon } = require('./modulos');
+const { MODULOS, reglasCon, clone } = require('./modulos'); // 3.17 (PL-013): un solo clone en el servidor
 
-const clone = o => JSON.parse(JSON.stringify(o));
 // 3.17 (PL-008, PL-021): segundos de crono válidos (1 s a 24 h). Lo que no es un número positivo da null (se usa el anterior).
 const enRango = (v, min, max) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, n)) : null; };
 const { crearPlanificador } = require('./planificador');
@@ -13,7 +12,7 @@ const SEGURO_BLOQUEA = ['mod', 'puntos', 'setPuntos', 'turno', 'pulsador', 'pres
 // Guardado en disco agrupado: varias acciones seguidas se guardan en una sola escritura (como mucho 150 ms después).
 // Si se abre otra partida del mismo episodio o se cierra el programa, lo pendiente se escribe antes.
 const PENDIENTES = new Map();
-function guardarTodo() { for (const fn of [...PENDIENTES.values()]) { try { fn(); } catch (e) { } } }
+function guardarTodo() { for (const fn of [...PENDIENTES.values()]) { try { fn(); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } } }
 process.on('exit', guardarTodo);
 
 class Partida {
@@ -115,12 +114,9 @@ class Partida {
     PENDIENTES.set(ruta, () => this.guardarYa());
     if (!this.tGuardar) this.tGuardar = this.fijar(() => this.guardarYa(), 150);
   }
-  /** 3.17 (PL-050): en el acto si la última escritura fue hace ≥ 50 ms; si llegan en ráfaga, se agrupan (≤ 50 ms). */
-  guardarPronto() {
-    const t = this.ahora(); if (this.tUltGuardado == null || t - this.tUltGuardado >= 50) return this.guardarYa();
-    const ruta = this.almacen.rutaPartida(this.episodio.id); PENDIENTES.set(ruta, () => this.guardarYa());
-    if (!this.tGuardar) this.tGuardar = this.fijar(() => this.guardarYa(), 50);
-  }
+  /** 3.17 (PL-050): lo que hace el operador se escribe en el acto (1–2 ms con la partida compacta). Medido con kill -9
+   *  justo después de la acción: ya no se pierde. */
+  guardarPronto() { return this.guardarYa(); }
   guardarYa() {
     this.quitar(this.tGuardar); this.tGuardar = null; this.tUltGuardado = this.ahora();
     const ruta = this.almacen.rutaPartida(this.episodio.id); if (PENDIENTES.get(ruta)) PENDIENTES.delete(ruta);

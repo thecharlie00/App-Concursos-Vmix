@@ -42,9 +42,11 @@ class Almacen {
    */
   escribirJSON(f, obj, compacto) {
     const tmp = f + '.tmp', datos = compacto ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
-    if (compacto) fs.writeFileSync(tmp, datos);
-    else { const fd = fs.openSync(tmp, 'w'); try { fs.writeSync(fd, datos); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } }
-    fs.renameSync(tmp, f);
+    try {
+      if (compacto) fs.writeFileSync(tmp, datos);
+      else { const fd = fs.openSync(tmp, 'w'); try { fs.writeSync(fd, datos); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } }
+      fs.renameSync(tmp, f);
+    } catch (e) { try { fs.unlinkSync(tmp); } catch (x) { /* el temporal no llegó a crearse */ } throw e; } // 3.17: sin .tmp a medias si el disco está lleno
   }
   guardarAjustes() { this.escribirJSON(path.join(this.raiz, 'ajustes.json'), this.ajustes); }
   carpeta(id = this.actual) { return path.join(this.raiz, id); }
@@ -107,8 +109,10 @@ class Almacen {
   guardar(p) {
     if (!this.actual) throw new Error('No hay proyecto abierto');
     if (this.proyecto && this.proyecto.soloLectura) { if (p !== this.proyecto) p.soloLectura = this.proyecto.soloLectura; this.proyecto = p; return; } // 3.17 (PL-052): en memoria sí; en disco no
-    p.cambiado = Date.now(); this.proyecto = p;
-    this.escribirJSON(path.join(this.carpeta(), 'proyecto.json'), p);
+    // 3.17 (PL-057): en memoria solo lo que se ha guardado de verdad; si el disco falla, sigue lo anterior (y su revisión)
+    const cambiadoAntes = p.cambiado; p.cambiado = Date.now();
+    try { this.escribirJSON(path.join(this.carpeta(), 'proyecto.json'), p); } catch (e) { p.cambiado = cambiadoAntes; throw e; }
+    this.proyecto = p;
   }
   copiaDiaria() {
     const hoy = new Date().toISOString().slice(0, 10);
@@ -118,11 +122,11 @@ class Almacen {
   crearCopia(motivo = 'manual') {
     const t = new Date(), f = `proyecto-${t.toISOString().slice(0, 10)}_${String(t.getHours()).padStart(2, '0')}-${String(t.getMinutes()).padStart(2, '0')}-${String(t.getSeconds()).padStart(2, '0')}_${String(motivo).replace(/[^\w-]/g, '')}.json`;
     try { fs.copyFileSync(path.join(this.carpeta(), 'proyecto.json'), path.join(this.carpeta(), 'copias', f)); } catch (e) { return null; }
-    this.copias().slice(40).forEach(c => { try { fs.unlinkSync(path.join(this.carpeta(), 'copias', c.archivo)); } catch (e) {} });
+    this.copias().slice(40).forEach(c => { try { fs.unlinkSync(path.join(this.carpeta(), 'copias', c.archivo)); } catch (e) { /* si no se puede borrar, da igual */ } });
     return f;
   }
   copias() {
-    const dir = path.join(this.carpeta(), 'copias'); let l = []; try { l = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch (e) {}
+    const dir = path.join(this.carpeta(), 'copias'); let l = []; try { l = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch (e) { /* archivo que no está o no se puede leer: se sigue sin él */ }
     return l.map(f => { const st = fs.statSync(path.join(dir, f)); const m = /_([a-z-]+)\.json$/i.exec(f); return { archivo: f, fecha: st.mtimeMs, tam: st.size, motivo: m ? m[1] : 'diaria' }; }).sort((a, b) => b.fecha - a.fecha);
   }
   restaurarCopia(archivo) {
@@ -136,7 +140,7 @@ class Almacen {
   exportarProyecto(escribir) {
     const p = this.proyecto;
     escribir('{"formato":"estudio-proyecto","version":1,"exportado":' + JSON.stringify(new Date().toISOString()) + ',"proyecto":' + JSON.stringify(p) + ',"archivos":{');
-    p.recursos.forEach((r, i) => { let b = ''; try { b = fs.readFileSync(this.rutaRecurso(r.archivo)).toString('base64'); } catch (e) {} escribir((i ? ',' : '') + JSON.stringify(r.archivo) + ':"' + b + '"'); });
+    p.recursos.forEach((r, i) => { let b = ''; try { b = fs.readFileSync(this.rutaRecurso(r.archivo)).toString('base64'); } catch (e) { /* archivo que no está o no se puede leer: se sigue sin él */ } escribir((i ? ',' : '') + JSON.stringify(r.archivo) + ':"' + b + '"'); });
     escribir('}}');
   }
   importarProyecto(texto) {
@@ -178,7 +182,7 @@ class Almacen {
   borrarRecurso(id) {
     const r = this.proyecto.recursos.find(x => x.id === id); if (!r) return false;
     this.proyecto.recursos = this.proyecto.recursos.filter(x => x.id !== id);
-    try { fs.unlinkSync(this.rutaRecurso(r.archivo)); } catch (e) {}
+    try { fs.unlinkSync(this.rutaRecurso(r.archivo)); } catch (e) { /* si no se puede borrar, da igual */ }
     this.guardar(this.proyecto); return true;
   }
   // Dónde se usa un archivo: lista de nombres legibles (vacía si no se usa)

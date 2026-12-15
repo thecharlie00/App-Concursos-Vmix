@@ -52,7 +52,7 @@ function crearMezcladores(op) {
       if (!op.usa(p)) continue;
       try { const ms = await adaptadores[p].medirLatencia(); if (ms != null) anotar(p, ms); } catch (e) { fallo(p, e); }
     }
-    if (op.alCambio) try { op.alCambio(estados()); } catch (e) { }
+    if (op.alCambio) try { op.alCambio(estados()); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
   }
   const estados = () => Object.fromEntries(Object.entries(adaptadores).map(([k, a]) => [k, Object.assign({ usado: op.usa(k) }, a.estado())]));
 

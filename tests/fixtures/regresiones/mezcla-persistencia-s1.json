@@ -1,0 +1,21 @@
+{
+ "modulo": "mezcla",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.ok.0: true → false; estado.mod.ok.1: true → false; estado.mod.ok.2: true → false; estado.mod.separada: true → false; estado.escena: \"portada\" → \"juego\"; estado.p: 1 → 0; estado.marcador: {\"visible\":false,\"puntos\":[453,293,0],\"turno\":0,\"apuestas\":[null,null,null],\"comodines\":[[],[],[]]} → {\"visible\":false,\"puntos\":[0,0,0],\"turno\":0,\"apuestas\":[null,null,null],\"comodine; estado.pulsador: {\"armado\":false,\"excluidos\":[],\"orden\":[{\"j\":2,\"ms\":0}],\"ganador\":2,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "mod",
+    "a": "separar",
+    "args": {}
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

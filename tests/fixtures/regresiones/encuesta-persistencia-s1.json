@@ -1,0 +1,19 @@
+{
+ "modulo": "encuesta",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.idx: 1 → 0; estado.mod.votos: [0,0,0,0] → undefined; estado.mod.total: 0 → undefined; estado.escena: \"portada\" → \"juego\"; estado.p: 2 → 0; estado.diseno: \"dividido\" → \"completo\"; estado.marcador: {\"visible\":false,\"puntos\":[88,361,224],\"turno\":2,\"apuestas\":[59,null,277],\"comodines\":[[],[],[]]} → {\"visible\":false,\"puntos\":[0,0,0],\"turno\":0,\"apuestas\":[null,null,null],\"comodines\"; estado.pulsador: {\"armado\":false,\"excluidos\":[1,2,0],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}; estado.votacion: {\"id\":21,\"abierta\":true,\"visible\":false,\"pregunta\":\"¿Cuál es tu comida del domingo?\",\"opciones\":[\"Paella\",\"Canelones\",\"Asado\",\"Pizza\"],\"votos\":[0,0,0,0],\"total\":0} → {\"id\":0,\"abierta\"; estado.crono: {\"visible\":true,\"total\":1,\"restante\":1,\"corriendo\":false,\"finEn\":0} → {\"visible\":false,\"total\":30,\"restante\":30,\"corriendo\":false,\"finEn\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "presentar"
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

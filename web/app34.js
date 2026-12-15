@@ -1,7 +1,7 @@
 /* PlatóLive 3.4: paneles de control y atajos de los 25 concursos nuevos. app.js los usa si existen. */
 (function () {
   'use strict';
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = window.EC.esc; // 3.17 (PL-013): la misma de comun.js
   const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : d; };
   const lineas = t => String(t || '').split(/\r?\n|;/).map(x => x.trim()).filter(Boolean);
   const tarj = (cab, cuerpo, resp) => `<div class="tarj" style="padding:10px;margin-bottom:8px;border-color:var(--oro)"><div class="ayuda">${cab}</div>${cuerpo ? `<b>${cuerpo}</b>` : ''}${resp ? `<div style="color:var(--ok);margin-top:4px">${resp}</div>` : ''}</div>`;

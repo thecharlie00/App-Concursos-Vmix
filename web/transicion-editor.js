@@ -109,7 +109,7 @@
     $('#teProbar').onchange = e => { S.probarMez = e.target.checked; if (S.probarMez && o.toast) o.toast('Al reproducir, los cortes irán de verdad al mezclador'); };
     ifr.src = fondoUrl();
     const limpia = () => E().normalizar(def);
-    const decir = m => { try { ifr.contentWindow.postMessage(m, location.origin); } catch (e) { } };
+    const decir = m => { try { ifr.contentWindow.postMessage(m, location.origin); } catch (e) { /* la vista previa aún no está lista */ } };
     const enviarDef = () => decir({ tipo: 'preview', def: limpia(), tiempoMs: S.ms });
     function oir(ev) {
       if (!cont.isConnected) { removeEventListener('message', oir); return; } // se salió de la página

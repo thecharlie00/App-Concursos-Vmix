@@ -34,7 +34,7 @@ const estado = async () => (await j('/api/directo/estado')).estado;
   assert.strictEqual(vmix.length, 1); assert.strictEqual(vmix[0].Function, 'Fade'); assert.strictEqual(vmix[0].Input, 'Plató'); const dt = vmix[0].t + t0.v - e0.transicion.inicio; assert.ok(dt >= 180 && dt < 450, 'corte a su tiempo (desde el inicio de la transición): ' + dt);
 
   // Una regla «PlatóLive» lanza la transición cuando el concurso da una respuesta correcta
-  await j('/atajo/mod/mostrarOpciones'); const q = (await j('/api/proyecto')).episodios.find(x => x.id === ep1.id).contenido.items[0];
+  await j('/atajo/mod/mostrarPregunta'); await j('/atajo/mod/mostrarOpciones'); /* 3.17 (PL-017): en orden, como en el panel */ const q = (await j('/api/proyecto')).episodios.find(x => x.id === ep1.id).contenido.items[0];
   await j('/atajo/mod/elegir?k=' + q.correcta); await j('/atajo/mod/revelar'); await espera(120);
   e = await estado(); assert.strictEqual(e.transicion.origen, 'regla');
 

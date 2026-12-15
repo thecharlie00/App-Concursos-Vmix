@@ -6,8 +6,8 @@
   "teclas": 0,
   "pantallas": 3,
   "respuestaMs": {
-   "p50": 25,
-   "max": 76
+   "p50": 30,
+   "max": 65
   },
   "klmSegundos": 22.1,
   "dialogos": [],
@@ -22,7 +22,7 @@
    "clic «＋ A un programa»",
    "clic «Programa 11 concursos»"
   ],
-  "segundosPrueba": 7.6,
+  "segundosPrueba": 7.5,
   "erroresConsola": 0,
   "ok": true
  },
@@ -32,8 +32,8 @@
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 44,
-   "max": 48
+   "p50": 49,
+   "max": 51
   },
   "klmSegundos": 7.4,
   "dialogos": [],
@@ -47,12 +47,13 @@
   "ok": true
  },
  "3. Cambiar el nombre de un concursante": {
+  "resultado": "Jugador 1 → Anabel (desde Concursos)",
   "clics": 3,
   "teclas": 8,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 35,
-   "max": 35
+   "p50": 29,
+   "max": 29
   },
   "klmSegundos": 9.6,
   "dialogos": [],
@@ -64,27 +65,26 @@
    "escribe «Anabel»",
    "tecla Tab"
   ],
-  "segundosPrueba": 9.3,
+  "segundosPrueba": 4.5,
   "erroresConsola": 0,
-  "ok": false,
-  "fallo": "el nombre nuevo llega a la salida (en el proyecto: [\"Ejemplo · Preguntas con opciones\"]; en directo: \"\")"
+  "ok": true
  },
  "4. Recuperar la salida cerrada": {
-  "resultado": "de vuelta en 153 ms (incluye abrir la pestaña)",
-  "msHastaVerla": 153,
+  "resultado": "de vuelta en 95 ms (incluye abrir la pestaña)",
+  "msHastaVerla": 95,
   "clics": 1,
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 29,
-   "max": 29
+   "p50": 22,
+   "max": 22
   },
   "klmSegundos": 2.5,
   "dialogos": [],
   "pasos": [
    "clic «Copiar»"
   ],
-  "segundosPrueba": 3,
+  "segundosPrueba": 2.9,
   "erroresConsola": 0,
   "ok": true
  },
@@ -94,8 +94,8 @@
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 33,
-   "max": 50
+   "p50": 44,
+   "max": 45
   },
   "klmSegundos": 9.8,
   "dialogos": [],
@@ -131,8 +131,8 @@
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 63,
-   "max": 63
+   "p50": 84,
+   "max": 84
   },
   "klmSegundos": 4.9,
   "dialogos": [],
@@ -150,8 +150,8 @@
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 39,
-   "max": 39
+   "p50": 40,
+   "max": 40
   },
   "klmSegundos": 7.4,
   "dialogos": [],
@@ -160,7 +160,7 @@
    "clic «Abrir votación»",
    "clic «Cerrar votación»"
   ],
-  "segundosPrueba": 3.6,
+  "segundosPrueba": 3.5,
   "erroresConsola": 0,
   "ok": true
  },
@@ -171,8 +171,8 @@
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 15,
-   "max": 138
+   "p50": 19,
+   "max": 145
   },
   "klmSegundos": 7.4,
   "dialogos": [],
@@ -187,23 +187,21 @@
  },
  "10. Primera pregunta en pantalla": {
   "resultado": "{}",
-  "clics": 4,
+  "clics": 3,
   "teclas": 0,
   "pantallas": 1,
   "respuestaMs": {
-   "p50": 32,
-   "max": 42
+   "p50": 14,
+   "max": 14
   },
-  "klmSegundos": 9.8,
-  "dialogos": [
-   "confirm: ¿Reiniciar el concurso? Se tapa todo (se puede deshacer)."
-  ],
+  "klmSegundos": 7.4,
+  "dialogos": [],
   "pasos": [
    "clic «↺ Reiniciar»",
    "clic «Mostrar pregunta»",
    "clic «Mostrar opciones»"
   ],
-  "segundosPrueba": 4.1,
+  "segundosPrueba": 4,
   "erroresConsola": 0,
   "ok": true
  }

@@ -1,0 +1,21 @@
+{
+ "modulo": "mapa",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.idx: 1 → 0; estado.escena: \"vacia\" → \"juego\"; estado.p: 3 → 0; estado.diseno: \"dividido\" → \"completo\"; estado.guias: true → false; estado.marcador.puntos.0: 244 → 0; estado.marcador.puntos.1: 297 → 0; estado.marcador.puntos.2: 18 → 0; estado.marcador.turno: 1 → 0; estado.marcador.apuestas: [null,null,216] → [null,null,null]; estado.votacion: {\"id\":1,\"abierta\":true,\"visible\":true,\"pregunta\":\"\",\"opciones\":[\"A\",\"B\"],\"votos\":[0,0],\"total\":0} → {\"id\":0,\"abierta\":false,\"visible\":false,\"pregunta\":\"\",\"opciones\":[],\"votos\":[],\"tot; estado.crono: {\"visible\":true,\"total\":21,\"restante\":21,\"corriendo\":false,\"finEn\":0} → {\"visible\":false,\"total\":30,\"restante\":30,\"corriendo\":false,\"finEn\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "mod",
+    "a": "siguiente",
+    "args": {}
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

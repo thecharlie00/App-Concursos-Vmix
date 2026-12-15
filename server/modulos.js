@@ -1046,7 +1046,7 @@ function definiciones() {
 /* 3.17 (PL-021): las reglas de segundos tienen mínimo y máximo (el editor los respeta con <input min max> y aquí se
    recortan, por si llegan de un proyecto escrito a mano). Una penalización puede ser 0; un tiempo de juego, no. */
 for (const m of Object.values(MODULOS)) for (const d of (m.reglas || [])) {
-  if (d.tipo === 'numero' && /segund/i.test(d.label || '') && d.min == null) { d.min = /rest|penaliz|quita|extra|añad|cuesta|0 = /i.test(d.label) ? 0 : 1; d.max = 86400; }
+  if (d.tipo === 'numero' && /segund/i.test(d.label || '') && d.min == null) { d.min = /rest|penaliz|quita|extra|añad|cuesta|0 = /i.test(d.label) ? 0 : 0.1; d.max = 86400; } // 0,1 s: nunca negativo ni cero, pero sí fracciones
 }
 function reglasCon(mod, reglas) {
   const r = {}; (MODULOS[mod].reglas || []).forEach(d => {
@@ -1056,4 +1056,4 @@ function reglasCon(mod, reglas) {
   }); return r;
 }
 
-module.exports = { MODULOS, EJEMPLOS, definiciones, reglasCon, normLetra, barajar, EVENTOS_COMUNES, SONIDOS_COMUNES };
+module.exports = { MODULOS, EJEMPLOS, definiciones, reglasCon, normLetra, barajar, clone, EVENTOS_COMUNES, SONIDOS_COMUNES }; // 3.17 (PL-013): clone sale de aquí

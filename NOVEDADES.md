@@ -1,5 +1,29 @@
 # Novedades
 
+## 3.17.0 (diciembre 2026) — Más seguro en directo
+- **Modo seguro.** Con el botón rojo de arriba (o la tecla F9), la salida se queda limpia al momento, sin sonido y solo con el fondo, y no se puede jugar hasta que salgas. Al salir, todo vuelve a estar como estaba.
+- **Rehacer.** Si deshaces de más, Ctrl+Y (o el botón «Rehacer») lo devuelve tal cual, incluido lo que salió al azar.
+- **Puntos y nombres, en el sitio.** En el Directo, haz clic en los puntos de un concursante para cambiarlos, o doble clic en su nombre. Se ve en pantalla al momento.
+- **«Cuanto más rara, mejor».** Lo que escribes ya no puntúa solo: aparece «✓ Vale» o «✗ No vale» y decides tú.
+- **Si otra persona guarda a la vez**, no se pierde el trabajo de nadie: te preguntamos si recargar o guardar lo tuyo encima.
+- **Pulsadores.**
+  - Un enlace solo funciona en un móvil a la vez: si se abre en otro, el primero se desconecta y te avisamos.
+  - En la ventana de enlaces hay un botón «Renovar enlaces» para que los QR de antes dejen de valer.
+- **Avisos que se ven.**
+  - Arriba ves si vMix u OBS responden y si el mando MIDI está conectado.
+  - Si falta una imagen en el disco, te lo decimos y en pantalla sale un hueco neutro en vez de una imagen rota.
+- **En emisión ya no sale «Sin conexión»** si se corta la red: la salida mantiene la imagen y se reconecta sola.
+- **«Solo grafismo» es transparente de verdad.**
+- **Textos largos.** Si un texto no cabe, la letra se reduce sola. En el editor, el campo se pone en ámbar cuando el texto es demasiado largo.
+- **Proyecto dañado.** Si el proyecto no se puede leer, se recupera solo de su última copia de seguridad y te decimos de qué hora es.
+- **Tras actualizar PlatóLive**, las pantallas de vMix se recargan solas (desde esta versión). Las que tengas abiertas con la 3.16 recárgalas una vez a mano.
+- **Nuevo en el tema:**
+  - «Respetar la zona segura», para teles que recortan los bordes;
+  - «Fondo quieto», para ordenadores justos.
+- **En «Vista» del Directo:** «Botones grandes», pensado para pantallas táctiles.
+- **La escaleta** se ordena arrastrando.
+- **Para vMix:** los títulos pueden leer nombres y puntos de `/api/datos.xml` (Data Source).
+
 ## 3.16.1 (diciembre 2026) — Arreglos de seguridad y de la salida
 - **Arreglado:** si cargabas otro concurso justo después de enseñar u ocultar el marcador, la salida podía quedarse con el texto «Ningún episodio en directo» hasta recargarla.
 - **El PIN ya no se puede adivinar probando.** Tras cinco intentos fallidos seguidos, ese equipo tiene que esperar antes de volver a probar. El PIN tampoco se guarda tal cual en los navegadores.

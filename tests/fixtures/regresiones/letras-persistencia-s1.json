@@ -1,0 +1,21 @@
+{
+ "modulo": "letras",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.idx: 1 → 0; estado.escena: \"portada\" → \"juego\"; estado.p: 3 → 0; estado.marcador.puntos.0: 453 → 0; estado.marcador.puntos.1: 293 → 0; estado.marcador.puntos.2: -15 → 0; estado.marcador.apuestas: [6,null,null] → [null,null,null]; estado.pulsador: {\"armado\":false,\"excluidos\":[],\"orden\":[{\"j\":2,\"ms\":0}],\"ganador\":2,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "mod",
+    "a": "siguiente",
+    "args": {}
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

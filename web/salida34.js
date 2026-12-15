@@ -175,9 +175,9 @@
   /* 14–16. Audio: voz, intro musical y sonido misterioso. Suena en esta salida (la de vMix u OBS). */
   const SILENCIO = /[?&](mute=1|preview=1|editar=1)/.test(location.search);
   let AC = null, sonando = null; const bufs = {};
-  const ac = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
+  const ac = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
   async function buffer(url) { if (bufs[url]) return bufs[url]; const a = ac(); if (!a) return null; bufs[url] = fetch(url).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => a.decodeAudioData(b, ok, ko))).catch(() => null); return bufs[url]; }
-  function pararAudio(f = .25) { const s = sonando; sonando = null; if (!s) return; try { const t = AC.currentTime; s.g.gain.cancelScheduledValues(t); s.g.gain.setValueAtTime(s.g.gain.value, t); s.g.gain.linearRampToValueAtTime(0, t + f); s.src.stop(t + f + .05); } catch (e) { } }
+  function pararAudio(f = .25) { const s = sonando; sonando = null; if (!s) return; try { const t = AC.currentTime; s.g.gain.cancelScheduledValues(t); s.g.gain.setValueAtTime(s.g.gain.value, t); s.g.gain.linearRampToValueAtTime(0, t + f); s.src.stop(t + f + .05); } catch (e) { /* el sonido ya había parado */ } }
   async function tocarAudio(url, { desde = 0, dur = 0, velocidad = 1, filtro = null } = {}) {
     if (SILENCIO || !url) return; pararAudio(.08); const b = await buffer(url), a = ac(); if (!b || !a) return;
     const src = a.createBufferSource(), g = a.createGain(); src.buffer = b; src.playbackRate.value = velocidad; let nodo = src;

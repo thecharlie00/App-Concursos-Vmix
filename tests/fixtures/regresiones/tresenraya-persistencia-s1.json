@@ -1,0 +1,21 @@
+{
+ "modulo": "tresenraya",
+ "invariante": "persistencia",
+ "detalle": "estado.p: 5 → 0; estado.guias: true → false; estado.marcador.visible: true → false; estado.marcador.puntos.1: 315 → 0; estado.marcador.puntos.2: -41 → 0; estado.marcador.apuestas.0: 196 → null; estado.marcador.apuestas.2: 114 → null; estado.pulsador: {\"armado\":false,\"excluidos\":[],\"orden\":[{\"j\":1,\"ms\":0},{\"j\":2,\"ms\":null,\"tarde\":true}],\"ganador\":1,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"b; estado.votacion: {\"id\":1,\"abierta\":false,\"visible\":false,\"pregunta\":\"\",\"opciones\":[\"A\",\"B\"],\"votos\":[0,0],\"total\":0} → {\"id\":0,\"abierta\":false,\"visible\":false,\"pregunta\":\"\",\"opciones\":[],\"votos\":[],\"t; estado.crono: {\"visible\":false,\"total\":30,\"restante\":0,\"corriendo\":false,\"finEn\":1700000075818} → {\"visible\":false,\"total\":30,\"restante\":30,\"corriendo\":false,\"finEn\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "puntos",
+    "j": 1,
+    "delta": 90
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

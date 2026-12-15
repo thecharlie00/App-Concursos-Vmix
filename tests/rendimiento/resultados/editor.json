@@ -1,56 +1,56 @@
 {
- "fecha": "2026-12-14T13:29:32.348Z",
+ "fecha": "2026-12-15T10:01:09.816Z",
  "gpu": false,
- "abrirMs": 161,
+ "abrirMs": 169,
  "nodosLinea": 4579,
  "arrastrarUno": {
-  "duracionMs": 15912,
-  "fotogramas": 86,
-  "fps": 5.4,
-  "fpsMediana": 59.5,
-  "p95ms": 566.7,
-  "peorMs": 683.3,
-  "tareasLargas": 36,
-  "peorTareaMs": 688
+  "duracionMs": 22968,
+  "fotogramas": 97,
+  "fps": 4.2,
+  "fpsMediana": 59.9,
+  "p95ms": 550.1,
+  "peorMs": 700,
+  "tareasLargas": 45,
+  "peorTareaMs": 634
  },
  "arrastrar2000": {
-  "duracionMs": 9978,
-  "fotogramas": 71,
-  "fps": 7.8,
-  "fpsMediana": 20,
-  "p95ms": 599.9,
-  "peorMs": 950,
-  "tareasLargas": 59,
-  "peorTareaMs": 954
+  "duracionMs": 9979,
+  "fotogramas": 113,
+  "fps": 11.7,
+  "fpsMediana": 59.9,
+  "p95ms": 600,
+  "peorMs": 716.6,
+  "tareasLargas": 36,
+  "peorTareaMs": 674
  },
  "scrubbing": {
-  "duracionMs": 33340,
-  "fotogramas": 62,
-  "fps": 1.9,
-  "fpsMediana": 2,
-  "p95ms": 783.3,
-  "peorMs": 883.4,
-  "tareasLargas": 297,
-  "peorTareaMs": 685
+  "duracionMs": 30378,
+  "fotogramas": 81,
+  "fps": 2.7,
+  "fpsMediana": 1.9,
+  "p95ms": 566.7,
+  "peorMs": 616.6,
+  "tareasLargas": 175,
+  "peorTareaMs": 573
  },
  "reproducir": {
-  "duracionMs": 3729,
-  "fotogramas": 9,
-  "fps": 2.7,
-  "fpsMediana": 1.6,
-  "p95ms": 683.3,
-  "peorMs": 683.3,
-  "tareasLargas": 11,
-  "peorTareaMs": 425
+  "duracionMs": 3523,
+  "fotogramas": 8,
+  "fps": 2.5,
+  "fpsMediana": 1.9,
+  "p95ms": 900,
+  "peorMs": 900,
+  "tareasLargas": 8,
+  "peorTareaMs": 155
  },
  "arrastrarUnoSinVistaPrevia": {
-  "duracionMs": 2466,
-  "fotogramas": 141,
-  "fps": 57.9,
+  "duracionMs": 2485,
+  "fotogramas": 140,
+  "fps": 56.8,
   "fpsMediana": 59.9,
   "p95ms": 16.8,
-  "peorMs": 66.7,
+  "peorMs": 116.6,
   "tareasLargas": 5,
-  "peorTareaMs": 61
+  "peorTareaMs": 104
  }
 }

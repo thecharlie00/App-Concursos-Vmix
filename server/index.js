@@ -23,7 +23,7 @@ const LIC = require('./licencia');
 const IA = require('./ia');
 const { crearChat, leerVoto } = require('./chat');
 
-const VERSION = '3.16.1';
+const VERSION = '3.17.0';
 const PRODUCTO = 'PlatóLive';
 let PUERTO = Number(process.env.PUERTO || process.env.PORT || 8770); // puede cambiar al arrancar si Windows no deja usar este
 const BASE = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, '..');
@@ -66,7 +66,7 @@ const enRed = () => !!(almacen.ajustes.red || process.argv.includes('--red') || 
 const HOST = () => enRed() ? '0.0.0.0' : '127.0.0.1';
 function cambiarRed(red, listo) {
   almacen.ajustes.red = !!red; almacen.guardarAjustes();
-  servidor.close(); try { servidor.closeIdleConnections(); } catch (e) { }
+  servidor.close(); try { servidor.closeIdleConnections(); } catch (e) { /* ya estaba cerrada */ }
   const ok = () => { servidor.removeListener('error', ko); console.log(enRed() ? `  Red local activada: http://${ipsLocales()[0] || 'localhost'}:${PUERTO}/` : '  Red local desactivada: solo este ordenador.'); listo(null); };
   const ko = e => { servidor.removeListener('listening', ok); almacen.ajustes.red = false; almacen.guardarAjustes(); servidor.listen(PUERTO, '127.0.0.1'); listo(e); };
   servidor.once('listening', ok); servidor.once('error', ko); servidor.listen(PUERTO, HOST());
@@ -303,7 +303,7 @@ const comunidad = crearComunidad({
   pantalla: (parte, v, evento) => { if (!partida) return; if (parte === 'alerta') partida.ejecutar(Object.assign({ m: 'alerta' }, v)); else partida.ejecutar({ m: 'comunidad', parte, v, evento }, { interna: true }); },
   partida: () => partida
 });
-process.on('exit', () => { if (DATOS_COM) try { almacen.escribirJSON(rutaCom(), DATOS_COM, true); } catch (e) { } });
+process.on('exit', () => { if (DATOS_COM) try { almacen.escribirJSON(rutaCom(), DATOS_COM, true); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } });
 
 /* --------------------------- OBS Studio (obs-websocket 5) y automatizaciones --------------------------- */
 const { crearObs } = require('./obs');
@@ -419,6 +419,9 @@ function autorizado(req, u) {
 
 /* --------------------------- WebSocket --------------------------- */
 const servidor = http.createServer(rutas);
+// 3.17: las conexiones de la app y de los scripts se reutilizan más tiempo (con 5 s, un cliente podía reusar un socket que
+// el servidor ya estaba cerrando y la petición fallaba con «other side closed»)
+servidor.keepAliveTimeout = 30000; servidor.headersTimeout = 31000;
 // 3.17 (PL-002): ningún mensaje de una página del programa pasa de unos KB; 1 MiB de tope (más grande → cierre 1009)
 const wss = new WebSocketServer({ server: servidor, path: '/ws', maxPayload: 1024 * 1024 });
 // Los errores del servidor HTTP (puerto ocupado o reservado) se tratan en escuchar(); sin esto, ws los relanzaba sin manejar y el programa se quedaba sin servidor
@@ -505,7 +508,7 @@ const rutaRegistro = () => path.join(almacen.carpeta(), 'registro.json');
 const NO_REGISTRAR = new Set(['votos', 'pulsacion', 'coloca', 'quita', 'voltea', 'tapa', 'ultimos', 'aviso', 'sfx', 'pausa', 'opciones', 'pregunta', 'tiempoAviso', 'pulsadorArmado', 'pulsadorDesarmado', 'rotuloEntra', 'rotuloSale', 'piezaEntra', 'piezaSale', 'escena', 'musicaEmpieza', 'musicaPara', '_deshacer', 'contador', 'cambio', 'cuadroSale', 'podioSale', 'clasificacionSale']);
 let registroMem = null, tRegistro = null;
 function leerRegistro() { if (!almacen.actual) return { eventos: [], resultados: {} }; if (!registroMem || registroMem.proyecto !== almacen.actual) { const r = almacen.leerJSON(rutaRegistro()) || {}; registroMem = { proyecto: almacen.actual, eventos: Array.isArray(r.eventos) ? r.eventos : [], resultados: r.resultados || {} }; } return registroMem; }
-function guardarRegistro() { clearTimeout(tRegistro); tRegistro = setTimeout(() => { try { const R = leerRegistro(); almacen.escribirJSON(rutaRegistro(), { eventos: R.eventos, resultados: R.resultados }); } catch (e) { } }, 800); }
+function guardarRegistro() { clearTimeout(tRegistro); tRegistro = setTimeout(() => { try { const R = leerRegistro(); almacen.escribirJSON(rutaRegistro(), { eventos: R.eventos, resultados: R.resultados }); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } }, 800); }
 function registrar(eventos) {
   if (!partida || !almacen.actual) return;
   const R = leerRegistro(), def = definiciones()[partida.plantilla.modulo] || {}, nombres = def.eventos || {}, js = partida.jugadores, ep = partida.episodio, ahora = Date.now();
@@ -690,7 +693,7 @@ function cargarPartida(epId, { paso, entrada = true } = {}) {
   partida = new Partida(Object.assign({ almacen, episodio: ep, plantilla: pl, alEmitir, alEventos, alAviso: (texto, nivel) => avisarControl(texto, nivel), transiciones: transicionesProyecto, preroll: prerollMs, latencia: MZ.latencia }, extra));
   if (extra.programa) partida.programa = extra.programa;
   if (extra.nueva) partida.guardar();
-  try { registrar([{ tipo: 'cargado' }]); } catch (e) { }
+  try { registrar([{ tipo: 'cargado' }]); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
   p.ajustes.directo = epId; almacen.guardar(p);
   refrescarTodo();
   if (entrada) partida.lanzarEntrada(); // transición de entrada del concurso (no al abrir el programa y recuperar el directo)
@@ -746,10 +749,10 @@ function leerPaqueteGaleria(archivo) {
   const d = JSON.parse(fs.readFileSync(f, 'utf8')); cacheGaleria.set(f, { t: st.mtimeMs, d }); return d;
 }
 function listaGaleria() {
-  let serie = []; try { serie = JSON.parse(fs.readFileSync(path.join(WEB, 'galeria', 'indice.json'), 'utf8')).map(x => Object.assign(x, { origen: 'serie' })); } catch (e) { }
+  let serie = []; try { serie = JSON.parse(fs.readFileSync(path.join(WEB, 'galeria', 'indice.json'), 'utf8')).map(x => Object.assign(x, { origen: 'serie' })); } catch (e) { /* contenido no válido: se ignora */ }
   let propias = []; try {
     propias = fs.readdirSync(dirGaleriaPropia()).filter(f => f.endsWith('.concurso')).map(f => { try { const d = leerPaqueteGaleria('propia/' + f); return { id: 'propia-' + f, archivo: 'propia/' + f, origen: 'propia', nombre: d.plantilla.nombre, descripcion: d.descripcion || '', modulo: d.plantilla.modulo, tema: d.tema ? d.tema.nombre : '', colores: d.tema ? d.tema.colores : null, items: (d.episodios || []).reduce((n, e) => n + ((e.contenido || {}).items || []).length, 0), jugadores: ((d.episodios || [])[0] || {}).jugadores ? d.episodios[0].jugadores.length : 0, idioma: '' }; } catch (e) { return null; } }).filter(Boolean);
-  } catch (e) { }
+  } catch (e) { /* archivo que no está o no se puede leer: se sigue sin él */ }
   return propias.concat(serie);
 }
 
@@ -926,7 +929,7 @@ setInterval(() => {
   for (const ep of p.episodios) {
     const f = ep.fuente; if (!f || !f.url || !(Number(f.cada) > 0)) continue;
     const cada = Math.max(10, Number(f.cada)) * 1000; if (Date.now() - (ultimaSync.get(ep.id) || 0) < cada) continue;
-    ultimaSync.set(ep.id, Date.now()); sincronizarFuente(ep.id).catch(() => { });
+    ultimaSync.set(ep.id, Date.now()); sincronizarFuente(ep.id).catch(() => { /* no es crítico: si falla, se sigue sin ello */ });
   }
 }, 5000).unref();
 
@@ -989,7 +992,7 @@ async function rutas(req, res) {
     if (ruta === '/api/modulos') return json(res, 200, { modulos: definiciones(), sonidosComunes: SONIDOS_COMUNES });
     if (ruta === '/api/proyectos' && M === 'GET') return json(res, 200, { proyectos: almacen.lista(), actual: almacen.actual });
     if (ruta === '/api/proyectos' && M === 'POST') { const b = await leerJSON(req); const id = b.ejemplos ? crearProyectoEjemplo(b.nombre) : almacen.crear(b.nombre); almacen.abrir(id); if (partida) { partida.cerrar(); partida = null; } refrescarTodo(); return json(res, 200, { id }); }
-    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); if (!almacen.lista().some(x => x.id === b.id)) return json(res, 404, { error: 'No existe ese proyecto' }); avisoArranque = ''; abrirConRecuperacion(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d, { entrada: false }); } catch (e) {} refrescarTodo(); return json(res, 200, { ok: true }); }
+    if (ruta === '/api/proyectos/abrir' && M === 'POST') { const b = await leerJSON(req); if (!almacen.lista().some(x => x.id === b.id)) return json(res, 404, { error: 'No existe ese proyecto' }); avisoArranque = ''; abrirConRecuperacion(b.id); if (partida) { partida.cerrar(); partida = null; } const d = almacen.proyecto.ajustes.directo; if (d && almacen.proyecto.episodios.some(e => e.id === d)) try { cargarPartida(d, { entrada: false }); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } refrescarTodo(); return json(res, 200, { ok: true }); }
     if (ruta === '/api/proyectos/importar' && M === 'POST') { const b = await leerCuerpo(req); const id = almacen.importarProyecto(b.toString('utf8')); return json(res, 200, { id }); }
     if (ruta.startsWith('/api/proyectos/') && M === 'DELETE') {
       const id = ruta.split('/').pop(); if (!almacen.lista().some(x => x.id === id)) return json(res, 404, { error: 'No existe' });
@@ -1261,8 +1264,8 @@ const dondeVmix = () => { const v = ((almacen.proyecto || {}).ajustes || {}).vmi
 // Todo lo que sale por consola se copia a Proyectos/registro.log (se rota al pasar de 2 MB)
 function iniciarRegistro() {
   const f = path.join(DATOS, 'registro.log');
-  try { if (fs.existsSync(f) && fs.statSync(f).size > 2 * 1024 * 1024) fs.renameSync(f, f + '.1'); } catch (e) {}
-  const escribir = (nivel, args) => { try { fs.appendFileSync(f, `${new Date().toISOString()} ${nivel} ${args.map(a => a instanceof Error ? a.stack : typeof a === 'string' ? a : JSON.stringify(a)).join(' ')}\n`); } catch (e) {} };
+  try { if (fs.existsSync(f) && fs.statSync(f).size > 2 * 1024 * 1024) fs.renameSync(f, f + '.1'); } catch (e) { /* archivo que no está o no se puede leer: se sigue sin él */ }
+  const escribir = (nivel, args) => { try { fs.appendFileSync(f, `${new Date().toISOString()} ${nivel} ${args.map(a => a instanceof Error ? a.stack : typeof a === 'string' ? a : JSON.stringify(a)).join(' ')}\n`); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } };
   const log = console.log, err = console.error;
   console.log = (...a) => { log(...a); escribir('INFO', a); };
   console.error = (...a) => { err(...a); escribir('ERROR', a); };
@@ -1295,7 +1298,7 @@ function arrancar() {
     const d = almacen.proyecto.ajustes.directo;
     if (d && almacen.proyecto.episodios.some(e => e.id === d)) { cargarPartida(d, { entrada: false }); if (partida.recuperada) console.log('  Partida recuperada: ' + partida.episodio.nombre); if (partida.retomarTransicion()) console.log('  Transición retomada tras el reinicio'); }
   } catch (e) { console.error('Aviso al abrir:', e.message); }
-  if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { });
+  if (ajTw().token && esPro('twitch')) twitch.conectar().catch(() => { /* no es crítico: si falla, se sigue sin ello */ });
   if (ajObs().auto) obs.conectar(); // OBS conectado en otra sesión: se reintenta solo hasta que OBS esté abierto // cuenta de Twitch conectada en otra sesión
   MZ.arrancar();
   escuchar(PUERTO, 20);
@@ -1323,7 +1326,7 @@ function escuchar(p, quedan) {
 }
 function listo() {
   servidor.on('error', e => console.error('Error del servidor:', e.message));
-  tunelCtl = crearTunel({ base: ESCRIBIBLE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { } } });
+  tunelCtl = crearTunel({ base: ESCRIBIBLE, puerto: PUERTO, alCambiar: () => { try { refrescarTodo(); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } } });
   const ips = enRed() ? ipsLocales() : [];
   console.log(`\n  ${PRODUCTO} ${VERSION} · ${licencia().nombre}`);
   console.log(`  Aplicación:          http://localhost:${PUERTO}/`);
@@ -1342,8 +1345,8 @@ function abrirNavegador(url) {
   if (process.platform !== 'win32') return plan();
   try { const p = spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }); p.on('error', plan); p.unref(); } catch (e) { plan(); }
 }
-process.on('exit', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } });
+process.on('exit', () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } });
 // Al cerrar (Ctrl+C, o la ventana en Windows: SIGHUP/SIGBREAK) se guarda lo pendiente
-for (const sig of ['SIGINT', 'SIGHUP', 'SIGBREAK', 'SIGTERM']) try { process.on(sig, () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { } if (partida) partida.cerrar(); process.exit(0); }); } catch (e) { }
+for (const sig of ['SIGINT', 'SIGHUP', 'SIGBREAK', 'SIGTERM']) try { process.on(sig, () => { try { tunelCtl && tunelCtl.apagar(); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } if (partida) partida.cerrar(); process.exit(0); }); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
 if (require.main === module) arrancar();
 module.exports = { arrancar, servidor };

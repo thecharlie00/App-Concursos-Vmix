@@ -65,12 +65,12 @@
       }
       return { anims, capas, D: C.D, fps: C.fps };
     }
-    const colocar = (e, forzar) => { const tol = 1000 / (act.fps || 50); for (const a of act.anims) { try { if (forzar || Math.abs((a.currentTime || 0) - e) > tol) a.currentTime = e; } catch (er) { } } };
-    function pararSonidos() { if (!act) return; (act.sonidos || []).forEach(s => { try { s.parar(0.04); } catch (e) { } }); act.sonidos = []; }
-    function restaurar() { for (const [el, st] of tocados) { try { if (st == null) el.removeAttribute('style'); else el.setAttribute('style', st); } catch (e) { } } tocados.clear(); }
+    const colocar = (e, forzar) => { const tol = 1000 / (act.fps || 50); for (const a of act.anims) { try { if (forzar || Math.abs((a.currentTime || 0) - e) > tol) a.currentTime = e; } catch (er) { /* no es crítico: si falla, se sigue sin ello */ } } };
+    function pararSonidos() { if (!act) return; (act.sonidos || []).forEach(s => { try { s.parar(0.04); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } }); act.sonidos = []; }
+    function restaurar() { for (const [el, st] of tocados) { try { if (st == null) el.removeAttribute('style'); else el.setAttribute('style', st); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } } tocados.clear(); }
     /** Quita la transición actual (sus animaciones, sus capas y los estilos de lo que tocó). */
     function limpiarActual() {
-      if (act) { cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); (act.anims || []).forEach(a => { try { a.cancel(); } catch (e) { } }); (act.capas || []).forEach(c => c.remove()); }
+      if (act) { cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); (act.anims || []).forEach(a => { try { a.cancel(); } catch (e) { /* animación ya terminada */ } }); (act.capas || []).forEach(c => c.remove()); }
       act = null; restaurar();
     }
     /** Todo fuera, también lo que dejaron puesto las anteriores encadenadas. */
@@ -84,7 +84,7 @@
       if (!act) return;
       if (!mantener) return limpiarActual();
       cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos();
-      act.anims.forEach(a => { try { a.pause(); a.commitStyles(); } catch (e) { } try { a.cancel(); } catch (e) { } });
+      act.anims.forEach(a => { try { a.pause(); a.commitStyles(); } catch (e) { /* el sonido ya había parado */ } try { a.cancel(); } catch (e) { /* el sonido ya había parado */ } });
       act = { parado: true, anims: [], capas: act.capas, sonidos: [] }; // las capas y los estilos se quedan hasta limpiar()
     }
 
@@ -100,16 +100,16 @@
     }
     function mezclador(e) {
       if (!op.alMezclador) return;
-      for (const m of act.def.eventosMezclador || []) if (!act.mezclados.has(m.id) && m.tiempoMs <= e) { act.mezclados.add(m.id); try { op.alMezclador(m); } catch (er) { } }
+      for (const m of act.def.eventosMezclador || []) if (!act.mezclados.has(m.id) && m.tiempoMs <= e) { act.mezclados.add(m.id); try { op.alMezclador(m); } catch (er) { /* no es crítico: si falla, se sigue sin ello */ } }
     }
     function bucle() {
       if (!act || act.parado) return;
       const D = act.D, e = Math.min(reloj() - act.inicio, D);
       colocar(e);
-      try { sonidos(e); } catch (er) { }
+      try { sonidos(e); } catch (er) { /* no es crítico: si falla, se sigue sin ello */ }
       if (act.local) mezclador(e);
-      if (act.alFrame) try { act.alFrame(Math.max(0, e)); } catch (er) { }
-      if (e >= D) { const fin = act.alFin, def = act.def; soltar(def.alAcabar === 'mantener'); if (fin) try { fin(def); } catch (er) { } return; }
+      if (act.alFrame) try { act.alFrame(Math.max(0, e)); } catch (er) { /* no es crítico: si falla, se sigue sin ello */ }
+      if (e >= D) { const fin = act.alFin, def = act.def; soltar(def.alAcabar === 'mantener'); if (fin) try { fin(def); } catch (er) { /* no es crítico: si falla, se sigue sin ello */ } return; }
       // En una pestaña oculta requestAnimationFrame se para: entonces se sigue con setTimeout para no perder el final
       if (document.hidden) act.to = setTimeout(bucle, 50); else act.raf = requestAnimationFrame(bucle);
     }
@@ -144,14 +144,14 @@
         const m = montar(d);
         act = Object.assign(m, { def: d, inicio: T.inicio, sonados: new Set(), mezclados: new Set(), sonidos: [], sonido: o.sonido !== false });
         (d.eventosAudio || []).forEach(s => { if (transcurrido - s.tiempoMs > SONIDO_TARDE) act.sonados.add(s.id); }); // ya pasaron
-        m.anims.forEach(a => { try { a.currentTime = transcurrido; a.play(); } catch (e) { } }); // negativo = preroll: espera en el primer fotograma
+        m.anims.forEach(a => { try { a.currentTime = transcurrido; a.play(); } catch (e) { /* el navegador no deja reproducir todavía */ } }); // negativo = preroll: espera en el primer fotograma
         bucle();
       },
       /** El servidor la ha cortado a mitad: se aplica su política alAbortar al momento. */
       abortar(T) {
         if (!act || act.parado || !act.def) return limpiarTodo();
         const modo = (T && T.alAbortar) || act.def.alAbortar || 'saltarAlFinal';
-        if (modo === 'congelar') { const e = Math.min(((T && T.cancelada) || reloj()) - act.inicio, act.D); cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); colocar(Math.max(0, e), true); act.anims.forEach(a => { try { a.pause(); } catch (er) { } }); act.parado = true; return; }
+        if (modo === 'congelar') { const e = Math.min(((T && T.cancelada) || reloj()) - act.inicio, act.D); cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); colocar(Math.max(0, e), true); act.anims.forEach(a => { try { a.pause(); } catch (er) { /* el sonido ya había parado */ } }); act.parado = true; return; }
         if (modo === 'saltarAlFinal' && act.def.alAcabar === 'mantener') { colocar(act.D, true); return soltar(true); }
         limpiarTodo();
       },
@@ -171,10 +171,10 @@
         act = Object.assign(m, { def, inicio: performance.now() - (desde || 0), sonados: new Set(), mezclados: new Set(), sonidos: [], sonido: true, local: true, alFrame, alFin });
         (def.eventosAudio || []).forEach(s => { if (s.tiempoMs < (desde || 0)) act.sonados.add(s.id); });
         (def.eventosMezclador || []).forEach(s => { if (s.tiempoMs < (desde || 0)) act.mezclados.add(s.id); });
-        m.anims.forEach(a => { try { a.currentTime = desde || 0; a.play(); } catch (e) { } });
+        m.anims.forEach(a => { try { a.currentTime = desde || 0; a.play(); } catch (e) { /* el navegador no deja reproducir todavía */ } });
         bucle();
       },
-      pausar() { if (!act || !act.def) return 0; const e = Math.max(0, Math.min(reloj() - act.inicio, act.D)); cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); act.anims.forEach(a => { try { a.pause(); a.currentTime = e; } catch (er) { } }); act.parado = true; act.pausado = true; return e; },
+      pausar() { if (!act || !act.def) return 0; const e = Math.max(0, Math.min(reloj() - act.inicio, act.D)); cancelAnimationFrame(act.raf); clearTimeout(act.to); pararSonidos(); act.anims.forEach(a => { try { a.pause(); a.currentTime = e; } catch (er) { /* el sonido ya había parado */ } }); act.parado = true; act.pausado = true; return e; },
       estadoAudio() { return op.snd && op.snd.estadoAudio ? op.snd.estadoAudio() : 'sin-audio'; }
     };
   }

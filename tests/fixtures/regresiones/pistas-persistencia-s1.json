@@ -1,0 +1,21 @@
+{
+ "modulo": "pistas",
+ "invariante": "persistencia",
+ "detalle": "estado.escena: \"portada\" → \"juego\"; estado.p: 3 → 0; estado.marcador.puntos.0: 503 → 0; estado.marcador.puntos.1: 343 → 0; estado.marcador.puntos.2: -81 → 0; estado.marcador.apuestas.0: 6 → null; estado.pulsador: {\"armado\":false,\"excluidos\":[],\"orden\":[{\"j\":2,\"ms\":0}],\"ganador\":2,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "mod",
+    "a": "acierto",
+    "args": {}
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

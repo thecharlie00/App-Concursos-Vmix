@@ -452,7 +452,7 @@ button.grande { padding: 12px 20px; font-size: 16px; }
 /* 3.17 (PL-040) · texto que puede no caber en la salida */
 input.largo{border-color:var(--amb);box-shadow:0 0 0 2px color-mix(in srgb,var(--amb) 35%,transparent)}
 /* 3.17 · avisos fijos (versión nueva, proyecto recuperado, solo lectura, modo seguro, MIDI): no se van solos */
-#avisosFijos{position:fixed;left:50%;transform:translateX(-50%);top:52px;z-index:900;display:flex;flex-direction:column;gap:6px;width:min(920px,calc(100vw - 24px));pointer-events:none}
+#avisosFijos{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;flex-direction:column-reverse;z-index:900;display:flex;flex-direction:column;gap:6px;width:min(920px,calc(100vw - 24px));pointer-events:none}
 .aviso-fijo{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--pan);border:2px solid var(--amb);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px}
 .aviso-fijo span{flex:1}
 .aviso-fijo[data-aviso="seguro"]{border-color:var(--pgm);background:color-mix(in srgb,var(--pgm) 22%,var(--pan));font-weight:700}
@@ -474,3 +474,6 @@ input.en-linea{font-size:16px;padding:3px 6px}
 .dgrid.grande [data-panel=mod] .botonera,.dgrid.grande [data-panel=pul] .botonera{gap:10px}
 /* la siguiente acción (escaleta), siempre a 64 px */
 .rd-sig{min-height:64px}
+/* 3.17: con más chapas en la barra, el «EN DIRECTO» no se monta encima: el nombre del proyecto cede sitio */
+#barra .centro .tally{flex:none}#barra .centro{min-width:max-content}#barra .proy{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bEp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+@media (max-width:1600px){#barra .kbdbusca span,#bLock span{display:none}}

@@ -1,0 +1,21 @@
+{
+ "modulo": "cadena",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.idx: 5 → 0; estado.mod.res.0: 1 → 0; estado.mod.res.2: 2 → 0; estado.mod.res.7: 3 → 0; estado.mod.mejor: 2 → 0; estado.escena: \"portada\" → \"juego\"; estado.p: 3 → 0; estado.diseno: \"dividido\" → \"completo\"; estado.marcador: {\"visible\":false,\"puntos\":[453,303,50],\"turno\":0,\"apuestas\":[6,null,null],\"comodines\":[[],[],[]]} → {\"visible\":false,\"puntos\":[0,0,0],\"turno\":0,\"apuestas\":[null,null,null],\"comodines\"; estado.pulsador: {\"armado\":false,\"excluidos\":[],\"orden\":[{\"j\":2,\"ms\":0}],\"ganador\":2,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "puntos",
+    "j": 2,
+    "delta": 55
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

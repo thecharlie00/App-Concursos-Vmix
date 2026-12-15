@@ -68,7 +68,7 @@ function crearChat({ alMensaje, alEstado }) {
     };
     abrir(); informar();
   }
-  function pararTwitch() { clearTimeout(twReintento); st.twitch.activo = false; st.twitch.conectado = false; if (tw) { const w = tw; tw = null; try { w.close(); } catch (e) { } } }
+  function pararTwitch() { clearTimeout(twReintento); st.twitch.activo = false; st.twitch.conectado = false; if (tw) { const w = tw; tw = null; try { w.close(); } catch (e) { /* ya estaba cerrada */ } } }
 
   /* ---------------- YouTube ---------------- */
   let ytT = null, ytGen = 0;
@@ -133,7 +133,7 @@ function crearChat({ alMensaje, alEstado }) {
     };
     abrir(); informar();
   }
-  function pararKick() { clearTimeout(kkReintento); st.kick.activo = false; st.kick.conectado = false; if (kk) { const w = kk; kk = null; try { w.close(); } catch (e) { } } }
+  function pararKick() { clearTimeout(kkReintento); st.kick.activo = false; st.kick.conectado = false; if (kk) { const w = kk; kk = null; try { w.close(); } catch (e) { /* ya estaba cerrada */ } } }
 
   function info() { return { twitch: Object.assign({}, st.twitch), youtube: Object.assign({}, st.youtube), kick: Object.assign({}, st.kick), mensajes: st.mensajes, recientes: recientes.slice(-20) }; }
   function parar() { pararTwitch(); pararYoutube(); pararKick(); informar(); }

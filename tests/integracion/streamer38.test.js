@@ -16,6 +16,9 @@ const di = (nombre, texto) => post('/api/chat', { accion: 'prueba', nombre, text
   ctl.on('message', d => { const m = JSON.parse(d); if (m.t === 'chat' && m.m.plataforma === 'bot') bot.push(m.m.texto); });
   await new Promise(r => ctl.on('open', r));
   const P = await j('/api/proyecto'), epP = P.episodios.find(x => x.nombre === 'Ejemplo · Preguntas con opciones');
+  // 3.17 (PL-017): «Siguiente» en la última pregunta ya no hace nada; esta prueba necesita al menos dos preguntas
+  // (otra prueba de la misma tanda puede haber dejado el episodio con una sola)
+  if (epP.contenido.items.length < 2) { epP.contenido.items.push(Object.assign({}, epP.contenido.items[0], { pregunta: 'Segunda pregunta de prueba' })); await fetch(`http://localhost:${PUERTO}/api/proyecto`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(P) }); }
   await j('/atajo/cargar/' + encodeURIComponent(epP.id)); await espera(250);
   await post('/api/comunidad', { accion: 'reiniciarMonedas', ajustes: { porMensaje: 5, cadaSeg: 60, porVoto: 0, inicial: 100, tienda: [{ cmd: 'aplauso', nombre: 'Aplauso', coste: 30, hacer: 'crono/iniciar', espera: 60 }], comandos: [{ cmd: 'discord', texto: '{usuario} tienes {monedas}' }] } });
 
@@ -68,13 +71,13 @@ const di = (nombre, texto) => post('/api/chat', { accion: 'prueba', nombre, text
   /* ---- «Último en pie» ---- */
   await j('/atajo/ultimo/inscripcion'); ['Kiko', 'Lia', 'Max', 'Zoe'].forEach(u => kick(u, '!jugar')); await espera(600);
   e = await estado(); assert.strictEqual(e.chat.superv.vivos, 4);
-  await j('/atajo/ultimo/empezar'); await j('/atajo/mod/mostrarOpciones'); await espera(100);
+  await j('/atajo/ultimo/empezar'); await j('/atajo/mod/mostrarPregunta'); await j('/atajo/mod/mostrarOpciones'); /* 3.17 (PL-017): en orden, como en el panel */ await espera(100);
   const q = epP.contenido.items[e.mod.idx], ok = q.correcta, mal = ['a', 'b', 'c', 'd'].find(x => x !== ok);
   kick('Kiko', ok.toUpperCase()); kick('Lia', ok); kick('Max', mal); /* Zoe no contesta */ await espera(600);
   e = await estado(); assert.strictEqual(e.chat.superv.respondido, 3);
   await j('/atajo/mod/revelar'); await espera(250);
   e = await estado(); assert.strictEqual(e.chat.superv.vivos, 2); assert.strictEqual(e.chat.superv.caidos, 2); assert.deepStrictEqual(e.chat.superv.nombres.sort(), ['Kiko', 'Lia']);
-  await j('/atajo/mod/siguiente'); await j('/atajo/mod/mostrarOpciones'); await espera(100);
+  await j('/atajo/mod/siguiente'); await j('/atajo/mod/mostrarPregunta'); await j('/atajo/mod/mostrarOpciones'); /* 3.17 (PL-017): en orden, como en el panel */ await espera(100);
   e = await estado(); const q2 = epP.contenido.items[e.mod.idx];
   kick('Lia', q2.correcta); kick('Kiko', ['a', 'b', 'c', 'd'].find(x => x !== q2.correcta)); await espera(200);
   await j('/atajo/mod/revelar'); await espera(250);

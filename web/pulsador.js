@@ -36,10 +36,10 @@
     const hora = CON.ahora(); // hora del servidor estimada en el instante del toque
     CON.enviar({ t: 'pulsar', hora });
     const b = $('#boton'); b.classList.add('pulsado'); setTimeout(() => b.classList.remove('pulsado'), 140);
-    try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate(60); } catch (e) { /* el móvil no vibra */ }
   }
   let ganadorAntes = -1, bloqueoAntes = 0;
-  const vibrar = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  const vibrar = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* el móvil no vibra */ } };
   setInterval(() => { const P = M && M.pulsador; if (P && ((P.bloqueo && Object.values(P.bloqueo).some(t => t > CON.ahora())) || P.limite > CON.ahora())) pintar(); }, 250);
   function conectar() {
     CON = EC.conectar(Object.assign({ rol: 'pulsador' }, J >= 0 ? { j: J } : {}, K ? { k: K } : {}), m => {
@@ -60,7 +60,7 @@
     addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') pulsar(e); });
   }
   (async () => {
-    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
     if (K) return conectar(); // enlace personal: no hace falta PIN
     const info = await fetch('/api/info').then(r => r.json()).catch(() => ({}));
     if (info.pinRequerido && !info.autorizado) {

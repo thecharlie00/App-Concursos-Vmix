@@ -16,11 +16,11 @@ const SCOPES = ['channel:manage:polls', 'channel:manage:predictions', 'channel:r
 function crearTwitch({ alEvento, alEstado, leer, guardar }) {
   let ws = null, sesion = null, reintento = null, estado = { conectado: false, login: '', error: '', eventos: false };
   const cfg = () => leer() || {};
-  const avisar = (cambios) => { estado = Object.assign({}, estado, cambios); try { alEstado(estado); } catch (e) { } };
+  const avisar = (cambios) => { estado = Object.assign({}, estado, cambios); try { alEstado(estado); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } };
   async function api(metodo, ruta, cuerpo) {
     const c = cfg(); if (!c.token || !c.clientId) throw new Error('Twitch no está conectado');
     const r = await fetch(API + ruta, { method: metodo, headers: { Authorization: 'Bearer ' + c.token, 'Client-Id': c.clientId, 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined, signal: AbortSignal.timeout(8000) });
-    const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch (e) { }
+    const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch (e) { /* contenido no válido: se ignora */ }
     if (!r.ok) { const msg = j.message || t || ('HTTP ' + r.status); if (r.status === 401) avisar({ conectado: false, error: 'La conexión con Twitch ha caducado: vuelve a conectar la cuenta' }); throw new Error(msg); }
     return j;
   }
@@ -41,7 +41,7 @@ function crearTwitch({ alEvento, alEstado, leer, guardar }) {
   }
   function desconectar(olvidar) {
     clearTimeout(reintento); reintento = null; sesion = null;
-    if (ws) { try { ws.removeAllListeners(); ws.close(); } catch (e) { } ws = null; }
+    if (ws) { try { ws.removeAllListeners(); ws.close(); } catch (e) { /* ya estaba cerrada */ } ws = null; }
     if (olvidar) { const c = cfg(); delete c.token; delete c.login; delete c.userId; guardar(c); }
     avisar({ conectado: false, eventos: false, login: olvidar ? '' : estado.login, error: '' });
   }
@@ -58,7 +58,7 @@ function crearTwitch({ alEvento, alEstado, leer, guardar }) {
       let m; try { m = JSON.parse(raw); } catch (e) { return; }
       const tipo = m.metadata && m.metadata.message_type;
       if (tipo === 'session_welcome') { sesion = m.payload.session.id; await suscribir().catch(e => avisar({ error: 'Eventos de Twitch: ' + e.message })); avisar({ eventos: true }); }
-      else if (tipo === 'session_reconnect') { const nuevo = m.payload.session.reconnect_url; const viejo = ws; ws = null; abrirEventos(nuevo); setTimeout(() => { try { viejo.removeAllListeners(); viejo.close(); } catch (e) { } }, 2000); }
+      else if (tipo === 'session_reconnect') { const nuevo = m.payload.session.reconnect_url; const viejo = ws; ws = null; abrirEventos(nuevo); setTimeout(() => { try { viejo.removeAllListeners(); viejo.close(); } catch (e) { /* ya estaba cerrada */ } }, 2000); }
       else if (tipo === 'notification') traducir(m.payload.subscription.type, m.payload.event);
     });
     ws.on('close', () => { if (ws && cfg().token) { avisar({ eventos: false }); clearTimeout(reintento); reintento = setTimeout(() => abrirEventos(EVENTSUB), 5000); } });
@@ -67,7 +67,7 @@ function crearTwitch({ alEvento, alEstado, leer, guardar }) {
   async function suscribir() {
     const c = cfg(), b = { broadcaster_user_id: c.userId };
     const tipos = [['channel.channel_points_custom_reward_redemption.add', '1', b], ['channel.cheer', '1', b], ['channel.subscribe', '1', b], ['channel.subscription.gift', '1', b], ['channel.raid', '1', { to_broadcaster_user_id: c.userId }], ['channel.follow', '2', { broadcaster_user_id: c.userId, moderator_user_id: c.userId }]];
-    for (const [type, version, condition] of tipos) await api('POST', '/eventsub/subscriptions', { type, version, condition, transport: { method: 'websocket', session_id: sesion } }).catch(() => { });
+    for (const [type, version, condition] of tipos) await api('POST', '/eventsub/subscriptions', { type, version, condition, transport: { method: 'websocket', session_id: sesion } }).catch(() => { /* sin respuesta: se vuelve a intentar en el siguiente ciclo */ });
   }
   function traducir(tipo, e) {
     const quien = e.user_name || e.user_login || e.from_broadcaster_user_name || '';
@@ -104,7 +104,7 @@ function crearTwitch({ alEvento, alEstado, leer, guardar }) {
     const c = cfg(); if (!estado.conectado || !c.userId) return Promise.resolve(false);
     // en cola y con un segundo entre mensajes, para no pasar del límite de Twitch
     const p = cola.then(() => api('POST', '/chat/messages', { broadcaster_id: c.userId, sender_id: c.userId, message: corto(texto, 480) })).then(() => new Promise(r => setTimeout(() => r(true), 1000)));
-    cola = p.catch(() => { }); return p;
+    cola = p.catch(() => { /* no es crítico: si falla, se sigue sin ello */ }); return p;
   }
   return { enviarChat, urlConectar, guardarToken, conectar, desconectar, crearEncuesta, terminarEncuesta, crearPrediccion, cambiarPrediccion, estado: () => estado, SCOPES };
 }

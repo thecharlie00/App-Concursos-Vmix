@@ -5,7 +5,7 @@
 <title>PlatóLive</title>
 <link rel="icon" href="/web/logo.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* preferencias de la interfaz antes de pintar (sin parpadeo) */try { const p = JSON.parse(localStorage.getItem('estudio_prefs') || '{}'), r = document.documentElement; if (p.tema) r.dataset.tema = p.tema; if (p.densidad) r.dataset.densidad = p.densidad; if (p.escala && p.escala !== 1) r.style.zoom = p.escala; } catch (e) { }</script>
+<script>/* preferencias de la interfaz antes de pintar (sin parpadeo) */try { const p = JSON.parse(localStorage.getItem('estudio_prefs') || '{}'), r = document.documentElement; if (p.tema) r.dataset.tema = p.tema; if (p.densidad) r.dataset.densidad = p.densidad; if (p.escala && p.escala !== 1) r.style.zoom = p.escala; } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }</script>
 <link rel="stylesheet" href="/web/comun.css">
 <link rel="stylesheet" href="/web/app.css">
 </head>

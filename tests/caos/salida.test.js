@@ -78,7 +78,7 @@ test('corte de red de la salida: conserva el último fotograma y se pone al día
   } finally { await nav.cerrar(); await X.cerrar(); await S.parar(); S.borrar(); }
 });
 
-test('PL-055: durante un corte de red la salida no enseña ningún aviso (va en emisión)', { todo: 'PL-055 abierto' }, () => {
+test('PL-055: durante un corte de red la salida no enseña ningún aviso (va en emisión)', () => {
   assert.ok(H.red && Object.keys(H.red).length, 'sin medir');
   for (const [k, v] of Object.entries(H.red)) assert.deepEqual(v.avisos, [], `corte de ${k}: la salida enseña ${JSON.stringify(v.avisos)}`);
 });
@@ -210,7 +210,34 @@ test('escena «Vacía» (lo más parecido a un modo seguro): limpia la salida y 
     assert.ok(H.vacia.every(v => v.textosVisiblesEnVacia === 0), 'en «Vacía» no queda ningún texto del concurso');
   } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
 });
-test('PL-056: hay un modo seguro que limpia la salida en menos de un fotograma (20 ms)', { todo: 'PL-056 abierto' }, () => {
-  assert.ok(H.vacia && H.vacia.length, 'sin medir');
-  for (const v of H.vacia) assert.ok(v.msHastaLimpia != null && v.msHastaLimpia <= 20, `${v.concurso}: «Vacía» tarda ${v.msHastaLimpia} ms (fundido de 0,5 s)`);
+// 3.17 (PL-056): el modo seguro, medido igual que «Vacía»: desde que llega el estado hasta que no se ve nada del concurso
+test('modo seguro: limpia la salida al momento, sin sonido, y al salir todo sigue igual', { timeout: 120e3 }, async () => {
+  const S = await arrancar(); const mods = await S.sembrar(); const nav = await abrirNavegador(); H.seguro = [];
+  try {
+    const pg = await nav.pagina(S.base + '/salida/principal?mute=1', { ancho: 960, alto: 540 }); await espera(1500);
+    for (const m of mods.filter((x, i) => i % 6 === 0)) {
+      await S.post('/api/directo/cargar', { episodio: 'ep_' + m }); await espera(1200); await S.post('/api/directo/accion', { m: 'marcador', v: true });
+      const { guion } = require('../utilidades/guion'); for (const a of guion(m, { pasos: 4, semilla: 1 })) await S.post('/api/directo/accion', a); await espera(800);
+      const antes = (await S.get('/api/directo/estado')).estado;
+      await pg.enviar('Page.bringToFront');
+      // cada fotograma: ¿queda algo visible que no sea el fondo? (visibility y opacidad efectivas)
+      await pg.evaluar(`window.__t0 = null; window.__limpia = null; (function f() { const st = document.getElementById('stage'); if (window.__t0 === null && st.classList.contains('seguro')) window.__t0 = performance.now();
+        const vis = [...document.querySelectorAll('.world > *:not(.bg)')].some(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.01);
+        if (window.__t0 !== null && !vis && window.__limpia === null) window.__limpia = performance.now(); if (window.__limpia === null) requestAnimationFrame(f); })(); 1`);
+      await S.post('/api/directo/accion', { m: 'seguro', v: true }); await espera(600);
+      const ms = await pg.evaluar('window.__limpia && window.__t0 ? Math.round(window.__limpia - window.__t0) : null');
+      const bloqueada = (await S.pedir('/api/directo/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ m: 'puntos', j: 0, delta: 50 }) })).status;
+      await S.post('/api/directo/accion', { m: 'seguro', v: false }); await espera(600);
+      const despues = (await S.get('/api/directo/estado')).estado;
+      const vuelve = await pg.evaluar(`[...document.querySelectorAll('.world > *:not(.bg)')].some(e => getComputedStyle(e).visibility !== 'hidden')`);
+      H.seguro.push({ concurso: m, msHastaLimpia: ms, jugarBloqueado: bloqueada, conservaEstado: JSON.stringify(antes.mod) === JSON.stringify(despues.mod) && JSON.stringify(antes.marcador.puntos) === JSON.stringify(despues.marcador.puntos), vuelveAVerse: vuelve });
+    }
+    console.log('  ' + JSON.stringify(H.seguro));
+    assert.ok(H.seguro.every(v => v.conservaEstado && v.vuelveAVerse), 'al salir, todo está como estaba');
+    assert.ok(H.seguro.every(v => v.jugarBloqueado === 409), 'en modo seguro no se puede jugar');
+  } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
+});
+test('PL-056: hay un modo seguro que limpia la salida en menos de un fotograma (20 ms)', () => {
+  assert.ok(H.seguro && H.seguro.length, 'sin medir');
+  for (const v of H.seguro) assert.ok(v.msHastaLimpia != null && v.msHastaLimpia <= 20, `${v.concurso}: el modo seguro tarda ${v.msHastaLimpia} ms`);
 });

@@ -1,7 +1,7 @@
 // Prueba de resistencia: miles de acciones al azar en cada concurso sin que nada falle
 const assert = require('assert'); const os = require('os'); const path = require('path'); const fs = require('fs');
 const { Almacen } = require('../../server/almacen'); const { Partida } = require('../../server/motor'); const { MODULOS, EJEMPLOS } = require('../../server/modulos');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fuzz-')); const al = new Almacen(dir); al.abrir(al.crear('Fuzz'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fuzz-')); const al = new Almacen(dir); al.abrir(al.crear('Fuzz')); { const orig = al.escribirJSON.bind(al); al.escribirJSON = (f, d, c) => /partida/i.test(String(f)) ? undefined : orig(f, d, c); } // la lógica, no el disco
 const errores = []; const ce = console.error; console.error = (...a) => errores.push(a.join(' '));
 const ACC = ['iluminar', 'revelar', 'tapar', 'siguiente', 'anterior', 'revelarTodas', 'ordenar', 'reiniciar', 'girar', 'girarA', 'parar', 'mostrarPregunta', 'mostrarOpciones', 'elegir', 'cincuenta', 'ocultar', 'ir',
   'letra', 'resolver', 'abrir', 'mostrarRespuesta', 'acierto', 'fallo', 'cerrar', 'devolver', 'mas', 'menos', 'descubrir', 'empezar', 'pasa', 'quitarFallo', 'nada', 'pista', 'apuesta', 'quitarApuesta', 'verdadero', 'falso', 'pasar', 'voltear', 'barajar', 'ir'];

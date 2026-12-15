@@ -1461,7 +1461,7 @@
   const TR = PLT.crear({
     stage, snd, recursoUrl, ahora: () => { try { return CON.ahora(); } catch (e) { return Date.now(); } }, // CON se crea más abajo
     // Vista previa del editor: los cortes del mezclador se enseñan (no se mandan) y se avisa al editor
-    alMezclador: Q.get('transicion') === '1' ? e => { avisoMezclador(e); try { parent.postMessage({ tipo: 'mezclador', evento: e }, location.origin); } catch (er) { } } : null,
+    alMezclador: Q.get('transicion') === '1' ? e => { avisoMezclador(e); try { parent.postMessage({ tipo: 'mezclador', evento: e }, location.origin); } catch (er) { /* la vista previa aún no está lista */ } } : null,
     buscar(obj, sel) {
       if (obj === 'mundo') return world; if (obj === 'zona') return zonaEl; if (obj === 'marcador') return marcEl; if (obj === 'crono') return cronoEl;
       if (obj === 'letrero') return world.querySelector('.marquee');
@@ -1491,7 +1491,7 @@
       const encadenada = T.anterior && T.anterior.n === previa;
       if (encadenada && T.anterior.estado === 'cancelada' && TR.activa) TR.abortar(T.anterior);
       TR.reproducir(def, T, { animar: !st.sinAnimar, conservar: encadenada });
-    } catch (e) { console.warn('Transición descartada', e); try { TR.cancelar(); } catch (e2) { } }
+    } catch (e) { console.warn('Transición descartada', e); try { TR.cancelar(); } catch (e2) { /* no es crítico: si falla, se sigue sin ello */ } }
   }
   function construir() {
     TR.limpiar(); trClave = ''; ajusteSig = '';
@@ -1667,7 +1667,7 @@
   }
   // Editor de transiciones: la página de la app manda {tipo:'def'|'seek'|'play'|'pausa'} y esta salida contesta {tipo:'frameActual'|'fin'}
   if (TRANS_ED) {
-    const decir = m => { try { parent.postMessage(m, location.origin); } catch (e) { } };
+    const decir = m => { try { parent.postMessage(m, location.origin); } catch (e) { /* la vista previa aún no está lista */ } };
     addEventListener('message', ev => {
       if (ev.origin !== location.origin || !ev.data || typeof ev.data.tipo !== 'string') return;
       const m = ev.data;

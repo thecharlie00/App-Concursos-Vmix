@@ -55,6 +55,6 @@ test('mando MIDI: aprender, persistir, mensajes malformados y desconexión', { t
     assert.ok(H.desconexion.vuelveAFuncionar, 'al volver a enchufarlo, funciona sin recargar');
   } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
 });
-test('PL-062: si el mando MIDI se desconecta en directo, el Directo lo avisa', { todo: 'PL-062 abierto' }, () => {
+test('PL-062: si el mando MIDI se desconecta en directo, el Directo lo avisa', () => {
   assert.ok(H.desconexion, 'sin medir'); assert.ok(H.desconexion.avisoEnElDirecto, 'el mando se desconecta y en el Directo no se ve nada');
 });

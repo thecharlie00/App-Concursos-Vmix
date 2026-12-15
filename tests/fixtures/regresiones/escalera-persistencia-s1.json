@@ -1,0 +1,19 @@
+{
+ "modulo": "escalera",
+ "invariante": "persistencia",
+ "detalle": "estado.mod.nivel: 9 → 0; estado.mod.fase: \"pregunta\" → \"oculta\"; estado.mod.usados.0: \"llamada\" → undefined; estado.mod.usados.1: \"publico\" → undefined; estado.mod.usados.2: \"c50\" → undefined; estado.mod.fin: \"planta\" → null; estado.mod.ganado: 25000 → 0; estado.escena: \"portada\" → \"juego\"; estado.p: 1 → 0; estado.diseno: \"dividido\" → \"completo\"; estado.marcador: {\"visible\":false,\"puntos\":[88,425,224],\"turno\":0,\"apuestas\":[null,null,277],\"comodines\":[[],[],[]]} → {\"visible\":false,\"puntos\":[0,0,0],\"turno\":0,\"apuestas\":[null,null,null],\"comodine; estado.pulsador: {\"armado\":false,\"excluidos\":[1,2,0],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0} → {\"armado\":false,\"excluidos\":[],\"orden\":[],\"ganador\":-1,\"bloqueo\":{},\"limite\":0}; estado.votacion: {\"id\":1,\"abierta\":false,\"visible\":false,\"pregunta\":\"¿Cuántas patas tiene una araña?\",\"opciones\":[\"A: Seis\",\"B: Ocho\",\"C: Diez\",\"D: Cuatro\"],\"votos\":[0,0,0,0],\"total\":0} → {\"id\":0,\"abi; estado.crono: {\"visible\":true,\"total\":1,\"restante\":0,\"corriendo\":false,\"finEn\":1700000163795} → {\"visible\":false,\"total\":30,\"restante\":30,\"corriendo\":false,\"finEn\":0}",
+ "pasos": [
+  {
+   "a": {
+    "m": "presentar"
+   },
+   "dt": 0
+  },
+  {
+   "a": {
+    "t": "_persistir"
+   },
+   "dt": 0
+  }
+ ]
+}

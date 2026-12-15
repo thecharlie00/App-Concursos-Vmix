@@ -35,7 +35,7 @@
   /* ---------------- preferencias de este equipo (cada operador la suya) ---------------- */
   const PREF_DEF = { tema: 'oscuro', densidad: 'normal', escala: 1, navMini: false, teclasEnBotones: true, directo: { ocultos: [], plegados: [], columnas: 2 } };
   let PREFS = (() => { try { const p = JSON.parse(localStorage.getItem('estudio_prefs') || '{}'); return Object.assign({}, PREF_DEF, p, { directo: Object.assign({}, PREF_DEF.directo, p.directo || {}) }); } catch (e) { return clone(PREF_DEF); } })();
-  function guardarPrefs() { try { localStorage.setItem('estudio_prefs', JSON.stringify(PREFS)); } catch (e) { } aplicarPrefs(); }
+  function guardarPrefs() { try { localStorage.setItem('estudio_prefs', JSON.stringify(PREFS)); } catch (e) { /* almacenamiento del navegador no disponible: se sigue sin guardar */ } aplicarPrefs(); }
   function aplicarPrefs() {
     const r = document.documentElement;
     if (PREFS.tema && PREFS.tema !== 'oscuro') r.dataset.tema = PREFS.tema; else delete r.dataset.tema;
@@ -1000,7 +1000,7 @@
       $$('#bGrid .rec').forEach(el => {
         const id = el.dataset.id, r = P.recursos.find(x => x.id === id);
         el.querySelector('input').onchange = async e => { r.nombre = e.target.value; await api('/api/recursos/' + id, { method: 'PATCH', body: { nombre: r.nombre } }); };
-        const v = el.querySelector('video'); if (v) { el.onmouseenter = () => v.play().catch(() => {}); el.onmouseleave = () => v.pause(); }
+        const v = el.querySelector('video'); if (v) { el.onmouseenter = () => v.play().catch(() => { /* el navegador no deja reproducir todavía */ }); el.onmouseleave = () => v.pause(); }
         el.onclick = async e => {
           const a = e.target.dataset.a;
           if (a === 'play') probarSonido('rec:' + id);
@@ -1529,13 +1529,13 @@
     try {
       const T = (P && P.ajustes.teclasPulsador) || {}, hay = aprendeTecla !== null || Object.values(T).some(v => v.startsWith('gp:'));
       if (hay && navigator.getGamepads) for (const g of navigator.getGamepads()) { if (!g) continue; g.buttons.forEach((b, k) => { const id = `gp:${g.index}:${k}`, on = b.pressed; if (on && !gpAntes[id]) pulsarTecla(id); gpAntes[id] = on; }); }
-    } catch (e) {}
+    } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
     requestAnimationFrame(leerMandos);
   })();
   /* ---------- transiciones en el directo (3.14) ---------- */
   function pintaTransiciones() {
     const c = $('#dTra'), e = LIVE.estado; if (!c) return;
-    if (MEZ === null) { MEZ = {}; api('/api/mezcladores').then(r => { MEZ = r; if ($('#dTra')) pintaTransiciones(); }).catch(() => { }); }
+    if (MEZ === null) { MEZ = {}; api('/api/mezcladores').then(r => { MEZ = r; if ($('#dTra')) pintaTransiciones(); }).catch(() => { /* sin respuesta: se vuelve a intentar en el siguiente ciclo */ }); }
     const L = (P && P.transiciones) || [], T = e && e.transicion, sonando = T && T.estado === 'reproduciendo';
     c.innerHTML = `<h2 style="margin-top:0">Transiciones <button class="peq ${e && e.sinAnimar ? 'on oro' : ''}" id="trAn" title="Sin animaciones: las salidas saltan al final y los cortes del mezclador de las transiciones salen ya">${e && e.sinAnimar ? 'Sin animaciones' : 'Con animaciones'}</button></h2>
       ${T ? `<p class="ayuda" style="margin:0 0 8px">${sonando ? '▶ Sonando' : T.estado === 'cancelada' ? '✕ Cortada' : '✓ Terminada'}: <b>${esc(T.nombre || T.id)}</b>${T.origen === 'entrada' ? ' (entrada del concurso)' : T.origen === 'salida' ? ' (salida del concurso)' : ''} ${sonando ? '<button class="peq" id="trCan">Cortar</button>' : T.estado === 'terminada' ? '<button class="peq" id="trCan" title="Si se quedó puesta al acabar (por ejemplo, un fundido a negro), la quita de la salida">Quitar de la salida</button>' : ''}</p>` : ''}
@@ -1764,9 +1764,9 @@
     const mon = $('.monitor'); if (mon) { mon.className = 'monitor' + (hay ? (e.ensayo ? ' ensayo' : ' aire') : ''); const r = $('.rot', mon); if (r) r.textContent = hay ? (e.ensayo ? 'ENSAYO' : 'PROGRAMA') : 'SALIDA'; }
     // 3.17 (PL-047): el mezclador siempre a la vista, con texto además del color
     const mz = Object.entries(MEZ || {}).filter(([, v]) => v && v.usado), bm = $('#bMez');
-    if (bm) { bm.style.display = mz.length ? '' : 'none'; if (mz.length) { const mal = mz.filter(([, v]) => v.conectado === false); ponChip('#bMez', mal.length ? 'mal' : 'bien', mz.map(([k, v]) => `${k === 'obs' ? 'OBS' : 'vMix'} ${v.conectado === false ? 'sin respuesta' : v.latenciaMs != null ? Math.round(v.latenciaMs) + ' ms' : 'conectado'}`).join(' · ')); } }
+    if (bm) { bm.style.display = mz.length ? '' : 'none'; if (mz.length) { const mal = mz.filter(([, v]) => v.conectado === false); ponChip('#bMez', mal.length ? 'mal' : mz.some(([, v]) => v.latenciaMs != null) ? 'bien' : 'pend', mz.map(([k, v]) => `${k === 'obs' ? 'OBS' : 'vMix'} ${v.conectado === false ? 'sin respuesta' : v.latenciaMs != null ? Math.round(v.latenciaMs) + ' ms' : 'sin medir'}`).join(' · ')); } }
     // 3.17 (PL-056): modo seguro
-    const seg = !!(e && e.seguro), bs = $('#bSeg'); if (bs) { bs.classList.toggle('on', seg); bs.textContent = seg ? 'SALIR DEL MODO SEGURO' : 'MODO SEGURO'; }
+    const seg = !!(e && e.seguro), bs = $('#bSeg'); if (bs) { bs.classList.toggle('on', seg); bs.textContent = 'MODO SEGURO'; bs.title = seg ? 'Estás en modo seguro: clic (o F9) para salir y volver a jugar' : 'Modo seguro: deja la salida limpia al momento (solo el fondo, sin sonido) y bloquea el juego hasta salir · F9'; bs.setAttribute('aria-pressed', seg ? 'true' : 'false'); }
     document.body.classList.toggle('modo-seguro', seg);
     avisoFijo('seguro', seg ? 'MODO SEGURO: la salida está limpia (solo el fondo, sin sonido) y el juego está bloqueado.' : '', Object.assign([{ t: 'Salir del modo seguro', clase: 'oro', f: () => enviarVivo({ m: 'seguro', v: false }) }], { cerrar: false }));
     // 3.17 (PL-063): pantallas abiertas con una versión anterior del programa
@@ -2043,7 +2043,7 @@
   function pintaObsDirecto() {
     const c = $('#dObs'); if (!c) return;
     const tj = c.closest('[data-panel]') || c; tj.style.display = usaObs() ? '' : 'none'; if (!usaObs()) return;
-    if (!OBS) { api('/api/obs').then(o => { OBS = o; pintaObsDirecto(); }).catch(() => { }); return; }
+    if (!OBS) { api('/api/obs').then(o => { OBS = o; pintaObsDirecto(); }).catch(() => { /* sin respuesta: se vuelve a intentar en el siguiente ciclo */ }); return; }
     const o = OBS;
     c.innerHTML = !o.conectado ? `<h2 style="margin-top:0">OBS</h2><p class="ayuda">${o.auto ? esc(o.error || 'Conectando con OBS…') : 'Conecta OBS en <a href="#salidas">Salidas y mezclador → OBS Studio</a> para cambiar escenas desde aquí.'}</p>`
       : `<h2 style="margin-top:0">OBS <span class="tag vivo">${esc(o.escena)}</span></h2><div class="obs-esc">${o.escenas.map(n => `<button class="peq${n === o.escena ? ' on' : ''}" data-esc="${esc(n)}">${esc(n)}</button>`).join('')}</div>
@@ -2113,7 +2113,7 @@
         <div class="fila"><button class="peq" id="dChR">Ranking del chat</button><button class="peq" id="dChJ">El chat juega…</button></div><div id="dPred" hidden></div><div id="dSug"></div><div class="chatlista" id="dChL"></div>`;
       $('#dChJ', c).onclick = () => ir('salidas');
       $('#dChR', c).onclick = () => api('/api/chatjuego', { method: 'POST', body: { accion: 'ranking', v: !(LIVE.estado && LIVE.estado.chat && LIVE.estado.chat.ranking) } });
-      if (!TWITCH) api('/api/twitch').then(t => { TWITCH = t; pintaPrediccion(); }).catch(() => { });
+      if (!TWITCH) api('/api/twitch').then(t => { TWITCH = t; pintaPrediccion(); }).catch(() => { /* sin respuesta: se vuelve a intentar en el siguiente ciclo */ });
     }
     const rk = LIVE.estado && LIVE.estado.chat && LIVE.estado.chat.ranking; $('#dChR', c).classList.toggle('on', !!rk); $('#dChR', c).textContent = rk ? 'Quitar ranking del chat' : 'Ranking del chat';
     pintaPrediccion();
@@ -2175,13 +2175,13 @@
   (async () => {
     if (SOLO_DIRECTO) document.body.classList.add('solo-directo');
     aplicarPrefs(); iniciarBarra();
-    $('#idioma').value = window.IDIOMA || 'es'; $('#idioma').onchange = async e => { await guardarYa().catch(() => { }); await api('/api/idioma', { method: 'POST', body: { idioma: e.target.value } }); location.reload(); };
+    $('#idioma').value = window.IDIOMA || 'es'; $('#idioma').onchange = async e => { await guardarYa().catch(() => { /* no es crítico: si falla, se sigue sin ello */ }); await api('/api/idioma', { method: 'POST', body: { idioma: e.target.value } }); location.reload(); };
     try {
       INFO = await api('/api/info');
       while (INFO.pinRequerido && !INFO.autorizado) { await pedirPin(); INFO = await api('/api/info'); }
       MODS = (await api('/api/modulos')).modulos;
       $('#ver').textContent = 'v' + INFO.version; pintaEdicion();
-      api('/api/chat').then(r => { CHAT.info = r; CHAT.lista = (r.recientes || []).slice(); }).catch(() => { });
+      api('/api/chat').then(r => { CHAT.info = r; CHAT.lista = (r.recientes || []).slice(); }).catch(() => { /* sin respuesta: se vuelve a intentar en el siguiente ciclo */ });
       if (INFO.proyecto) await recargarProyecto();
       if (P && (P.ajustes.midi || []).length) iniciarMidi(false);
       if (INFO.avisoArranque) avisoFijo('arranque', INFO.avisoArranque); // 3.17 (PL-051)

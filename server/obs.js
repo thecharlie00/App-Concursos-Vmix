@@ -11,7 +11,7 @@ function crearObs({ leer, alEstado }) {
   let ws = null, reintento = null, n = 0, quiere = false, espera = 1000; // reintentos: 1 s, 2 s, 4 s… hasta 30 s
   const pend = new Map();
   let estado = { conectado: false, error: '', escenas: [], escena: '', version: '' };
-  const avisar = c => { estado = Object.assign({}, estado, c); try { alEstado(estado); } catch (e) { } };
+  const avisar = c => { estado = Object.assign({}, estado, c); try { alEstado(estado); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ } };
   function conectar() {
     desconectar(); const c = leer() || {}; quiere = true;
     const url = `ws://${c.host || '127.0.0.1'}:${Number(c.puerto) || 4455}`;
@@ -22,9 +22,9 @@ function crearObs({ leer, alEstado }) {
         const d = { rpcVersion: 1, eventSubscriptions: 4 /* escenas */ };
         if (m.d.authentication) d.authentication = sha(sha(String(c.clave || '') + m.d.authentication.salt) + m.d.authentication.challenge);
         sock.send(JSON.stringify({ op: 1, d })); estado.version = m.d.obsWebSocketVersion || '';
-      } else if (m.op === 2) { espera = 1000; avisar({ conectado: true, error: '' }); refrescar().catch(() => { }); }
+      } else if (m.op === 2) { espera = 1000; avisar({ conectado: true, error: '' }); refrescar().catch(() => { /* no es crítico: si falla, se sigue sin ello */ }); }
       else if (m.op === 5 && m.d.eventType === 'CurrentProgramSceneChanged') avisar({ escena: m.d.eventData.sceneName });
-      else if (m.op === 5 && /^Scene(Created|Removed|NameChanged)$/.test(m.d.eventType)) refrescar().catch(() => { });
+      else if (m.op === 5 && /^Scene(Created|Removed|NameChanged)$/.test(m.d.eventType)) refrescar().catch(() => { /* no es crítico: si falla, se sigue sin ello */ });
       else if (m.op === 7) { const p = pend.get(m.d.requestId); if (!p) return; pend.delete(m.d.requestId); clearTimeout(p.t); const st = m.d.requestStatus || {}; st.result ? p.ok(m.d.responseData || {}) : p.mal(new Error(st.comment || 'OBS no ha podido hacerlo (código ' + st.code + ')')); }
     });
     sock.on('close', (codigo, motivo) => {
@@ -36,7 +36,7 @@ function crearObs({ leer, alEstado }) {
     });
     sock.on('error', e => { estado.error = /ECONNREFUSED/.test(e.message) ? 'No se encuentra OBS. ¿Está abierto y con el servidor WebSocket activado?' : 'OBS: ' + e.message; });
   }
-  function desconectar() { quiere = false; clearTimeout(reintento); if (ws) { const w = ws; ws = null; try { w.close(); } catch (e) { } } if (estado.conectado) avisar({ conectado: false }); }
+  function desconectar() { quiere = false; clearTimeout(reintento); if (ws) { const w = ws; ws = null; try { w.close(); } catch (e) { /* ya estaba cerrada */ } } if (estado.conectado) avisar({ conectado: false }); }
   function pedir(requestType, requestData) {
     return new Promise((ok, mal) => {
       if (!ws || !estado.conectado) return mal(new Error('OBS no está conectado'));
@@ -67,7 +67,7 @@ function crearObs({ leer, alEstado }) {
   async function anadirSalidas(escena, salidas) {
     escena = escena || estado.escena; if (!escena) throw new Error('Elige una escena');
     const hechas = []; let lienzo = { baseWidth: 1920, baseHeight: 1080 };
-    try { lienzo = await pedir('GetVideoSettings'); } catch (e) { }
+    try { lienzo = await pedir('GetVideoSettings'); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
     for (const s of salidas) {
       const ajustes = { url: s.url, width: 1920, height: 1080, reroute_audio: true, shutdown: false, restart_when_active: false, css: '' };
       const lista = (await pedir('GetInputList', { inputKind: 'browser_source' })).inputs || [];
@@ -76,7 +76,7 @@ function crearObs({ leer, alEstado }) {
         try { await itemId(escena, s.nombre); } catch (e) { await pedir('CreateSceneItem', { sceneName: escena, sourceName: s.nombre }); }
       } else await pedir('CreateInput', { sceneName: escena, inputName: s.nombre, inputKind: 'browser_source', inputSettings: ajustes, sceneItemEnabled: s.visible !== false });
       // Que ocupe todo el lienzo
-      try { const id = await itemId(escena, s.nombre); await pedir('SetSceneItemTransform', { sceneName: escena, sceneItemId: id, sceneItemTransform: { positionX: 0, positionY: 0, boundsType: 'OBS_BOUNDS_STRETCH', boundsWidth: lienzo.baseWidth || 1920, boundsHeight: lienzo.baseHeight || 1080 } }); } catch (e) { }
+      try { const id = await itemId(escena, s.nombre); await pedir('SetSceneItemTransform', { sceneName: escena, sceneItemId: id, sceneItemTransform: { positionX: 0, positionY: 0, boundsType: 'OBS_BOUNDS_STRETCH', boundsWidth: lienzo.baseWidth || 1920, boundsHeight: lienzo.baseHeight || 1080 } }); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
       hechas.push(s.nombre);
     }
     return hechas;
@@ -84,7 +84,7 @@ function crearObs({ leer, alEstado }) {
   // Encaja las cámaras de OBS en los huecos de la salida (coordenadas de 1920×1080) y deja el grafismo de PlatóLive por encima
   async function encajar(escena, items, capa) {
     escena = escena || estado.escena; if (!escena) throw new Error('Elige una escena');
-    let lz = { baseWidth: 1920, baseHeight: 1080 }; try { lz = await pedir('GetVideoSettings'); } catch (e) { }
+    let lz = { baseWidth: 1920, baseHeight: 1080 }; try { lz = await pedir('GetVideoSettings'); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
     const sx = (lz.baseWidth || 1920) / 1920, sy = (lz.baseHeight || 1080) / 1080, hechas = [], faltan = [];
     for (const it of items) {
       let id; try { id = await itemId(escena, it.fuente); } catch (e) { faltan.push(it.fuente); continue; }
@@ -92,7 +92,7 @@ function crearObs({ leer, alEstado }) {
         boundsType: 'OBS_BOUNDS_SCALE_OUTER', boundsAlignment: 0, boundsWidth: Math.max(2, Math.round(it.w * sx)), boundsHeight: Math.max(2, Math.round(it.h * sy)), cropToBounds: true, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } });
       hechas.push(it.fuente);
     }
-    if (capa) try { const l = (await pedir('GetSceneItemList', { sceneName: escena })).sceneItems || [], c = l.find(x => x.sourceName === capa); if (c) await pedir('SetSceneItemIndex', { sceneName: escena, sceneItemId: c.sceneItemId, sceneItemIndex: l.length - 1 }); } catch (e) { }
+    if (capa) try { const l = (await pedir('GetSceneItemList', { sceneName: escena })).sceneItems || [], c = l.find(x => x.sourceName === capa); if (c) await pedir('SetSceneItemIndex', { sceneName: escena, sceneItemId: c.sceneItemId, sceneItemIndex: l.length - 1 }); } catch (e) { /* no es crítico: si falla, se sigue sin ello */ }
     return { hechas, faltan };
   }
   return { encajar, conectar, desconectar, orden, anadirSalidas, refrescar, pedir, estado: () => estado };

@@ -3,7 +3,8 @@
 const assert = require('assert'), http = require('http'), { WebSocketServer } = require('ws');
 const PUERTO = Number(process.env.PUERTO || 8770), B = 'http://localhost:' + PUERTO, POBS = PUERTO + 1007, PVMIX = PUERTO + 1008;
 const espera = ms => new Promise(r => setTimeout(r, ms));
-const j = async (u, o) => (await fetch(B + u, o && { method: o.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body || {}) })).json();
+// 3.17 (PL-010): al guardar el proyecto, se sigue desde la revisión que devuelve el servidor (como hace la app)
+const j = async (u, o) => { const r = await (await fetch(B + u, o && { method: o.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body || {}) })).json(); if (o && o.method === 'PUT' && o.body && r && r.revision != null) o.body.revision = r.revision; return r; };
 
 (async () => {
   // vMix de mentira (API HTTP) y OBS de mentira (sin contraseña)
@@ -28,7 +29,7 @@ const j = async (u, o) => (await fetch(B + u, o && { method: o.method || 'POST',
   assert.strictEqual((await j('/api/proyecto')).ajustes.mezclador, 'vmix', 'el mezclador se guarda en el proyecto');
   await j('/api/obs', { body: { accion: 'conectar', host: '127.0.0.1', puerto: POBS, clave: '', automatizaciones: [] } }); await espera(300);
 
-  const ronda = async () => { await j('/atajo/cargar/' + encodeURIComponent(ep.id)); await espera(200); await j('/atajo/reiniciar'); await espera(150); vmix.length = 0; obs.length = 0; await j('/atajo/mod/mostrarOpciones'); await j('/atajo/mod/revelar'); await espera(300); };
+  const ronda = async () => { await j('/atajo/cargar/' + encodeURIComponent(ep.id)); await espera(200); await j('/atajo/reiniciar'); await espera(150); vmix.length = 0; obs.length = 0; await j('/atajo/mod/mostrarPregunta'); await j('/atajo/mod/mostrarOpciones'); /* 3.17 (PL-017): en orden, como en el panel */ await j('/atajo/mod/revelar'); await espera(300); };
   const obsPide = t => obs.filter(x => x.t === t);
   // Solo vMix: corta a la entrada 3 del jugador con turno; OBS no recibe nada
   await ronda();
@@ -46,7 +47,7 @@ const j = async (u, o) => (await fetch(B + u, o && { method: o.method || 'POST',
   assert.strictEqual(vmix.length + obsPide('SetCurrentProgramScene').length, 0);
   // Ensayo: tampoco
   P.ajustes.mezclador = 'ambos'; await j('/api/proyecto', { method: 'PUT', body: P });
-  await j('/atajo/cargar/' + encodeURIComponent(ep.id)); await espera(200); await j('/atajo/reiniciar'); await j('/atajo/ensayo/on'); await espera(150); vmix.length = 0; obs.length = 0; await j('/atajo/mod/mostrarOpciones'); await j('/atajo/mod/revelar'); await espera(300);
+  await j('/atajo/cargar/' + encodeURIComponent(ep.id)); await espera(200); await j('/atajo/reiniciar'); await j('/atajo/ensayo/on'); await espera(150); vmix.length = 0; obs.length = 0; await j('/atajo/mod/mostrarPregunta'); await j('/atajo/mod/mostrarOpciones'); /* 3.17 (PL-017): en orden, como en el panel */ await j('/atajo/mod/revelar'); await espera(300);
   assert.strictEqual(vmix.length + obsPide('SetCurrentProgramScene').length, 0, 'en ensayo no se manda nada'); await j('/atajo/ensayo/off');
 
   // Encajar en OBS: posición y caja escaladas al lienzo de 1280×720, recorte a la caja y el grafismo encima
