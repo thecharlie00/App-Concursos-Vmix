@@ -105,10 +105,12 @@
     svg += `<rect x="0" y="${base}" width="1920" height="44" fill="#060205"/><line x1="0" y1="${base}" x2="1920" y2="${base}" stroke="${c.neon}" stroke-width="3" filter="url(#ng)"/></svg>`;
     return svg;
   }
+  /** 3.18: ¿el concurso en directo va encima de la cámara (fondo transparente, sin letrero)? Solo a pantalla completa. */
+  const sobreCamara = () => !!(CTX && CTX.plantilla && CTX.plantilla.modulo === 'rosco' && CTX.reglas && CTX.reglas.sobreCamara && curL !== 'dividido');
   function construirFondo(holes) {
     const t = CTX.tema, f = t.fondo || {};
     const bg = document.createElement('div'); bg.className = 'bg';
-    const tipo = CAPA ? 'transparente' : f.tipo;
+    const tipo = CAPA || sobreCamara() ? 'transparente' : f.tipo; // 3.18: el rosco «sobre la cámara» también
     document.body.classList.toggle('transp', tipo === 'transparente'); document.documentElement.classList.toggle('transp', tipo === 'transparente'); // 3.17 (PL-038)
     if (tipo === 'transparente') { bg.style.background = 'transparent'; world.appendChild(bg); return bg; }
     let html = '';
@@ -613,15 +615,24 @@
       const items = ctx.episodio.contenido.items || [], n = items.length; this.Z = Z; this.prev = null;
       if (!n) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin letras</span></div>'; this.vacio = true; return; }
       this.vacio = false;
-      const div = curL === 'dividido', R = div ? Math.min(reg.w / 2 - 50, reg.h / 2 - 45) : reg.h / 2 - 34, cx = div ? reg.x + reg.w / 2 : reg.x + R + 50, cy = reg.y + reg.h / 2;
-      const d = Math.min(78, 2 * Math.PI * R / n * .82);
+      const div = curL === 'dividido', cam = !div && !!ctx.reglas.sobreCamara, col = ctx.reglas.colocacion || 'centro';
+      let R = div ? Math.min(reg.w / 2 - 50, reg.h / 2 - 45) : reg.h / 2 - 34, cx = div ? reg.x + reg.w / 2 : reg.x + R + 50, cy = reg.y + reg.h / 2;
+      // 3.18 «Sobre la cámara»: el rosco ocupa la pantalla (sin letrero) y deja el centro libre para la cara del concursante
+      if (cam) { if (col === 'centro') { R = 385; cx = 960; cy = 450; } else { R = 420; cx = col === 'izquierda' ? 500 : 1420; cy = 520; } }
+      const d = Math.min(cam ? 84 : 78, 2 * Math.PI * R / n * .82);
       let h = '<div class="ro">';
       items.forEach((it, i) => { const ang = -Math.PI / 2 + i * 2 * Math.PI / n, x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
         h += `<div class="disco ent" data-i="${i}" style="left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;font-size:${d * .55}px;--i:${i}">${esc((it.letra || '?').toUpperCase().slice(0, 2))}</div>`; });
-      h += `<div class="cuenta ent" style="left:${cx - 100}px;top:${cy - 120}px;width:200px"><div class="n"></div><small>${TX('aciertos')}</small><div class="mini"></div></div>`;
-      const dw = div ? R * 1.45 : reg.w - 2 * R - 150, dx = div ? cx - dw / 2 : cx + R + 70, dy = div ? cy - R * .12 : reg.y + 40, dh = div ? R * .78 : reg.h - 80;
+      // sobre la cámara y en el centro, el marcador de aciertos va abajo a la izquierda (el centro es la cara)
+      const cxC = cam && col === 'centro' ? 150 : cx, cyC = cam && col === 'centro' ? 870 : cy - 120;
+      const wC = cam && col === 'centro' ? 270 : 200;
+      h += `<div class="cuenta ent" style="left:${Math.max(20, cxC - wC / 2)}px;top:${cyC}px;width:${wC}px"><div class="n"></div><small>${TX('aciertos')}</small><div class="mini"></div></div>`;
+      let dw = div ? R * 1.45 : reg.w - 2 * R - 150, dx = div ? cx - dw / 2 : cx + R + 70, dy = div ? cy - R * .12 : reg.y + 40, dh = div ? R * .78 : reg.h - 80;
+      if (cam && col === 'centro') { dx = 330; dw = 1260; dy = 890; dh = 160; }          // franja de abajo, como un rótulo
+      else if (cam) { dw = 820; dx = col === 'izquierda' ? 1010 : 90; dy = 330; dh = 420; } // al otro lado del rosco
       h += `<div class="def ent" style="left:${dx}px;top:${dy}px;width:${dw}px;height:${dh}px"><div class="tit"></div><div class="txt" style="${div ? 'font-size:22px' : ''}"></div><div class="resp"></div></div></div>`;
       Z.innerHTML = h; this.ro = Z.querySelector('.ro'); this.discos = $$('.disco', Z); this.def = Z.querySelector('.def');
+      this.ro.classList.toggle('camara', cam); this.ro.classList.toggle('camara-centro', cam && col === 'centro');
       if (div) { this.ro.querySelector('.cuenta .n').style.cssText = 'width:84px;height:84px;border-width:3px'; const cu = this.ro.querySelector('.cuenta'); cu.style.top = (cy - R * .72) + 'px'; cu.querySelector('small').style.fontSize = '15px'; cu.querySelector('.mini').style.fontSize = '15px'; Object.assign(this.def.style, { padding: '14px 20px', gap: '8px', borderWidth: '3px' }); this.def.querySelector('.tit').style.fontSize = '20px'; this.def.querySelector('.resp').style.fontSize = '24px'; }
     },
     apply(st, ev, anim) {
@@ -1503,6 +1514,7 @@
     world.classList.toggle('perf', !!CTX.tema.rendimiento || PREVIEW);
     world.classList.toggle('zona-segura', !!CTX.tema.zonaSegura); // 3.17 (PL-045)
     world.classList.toggle('fondo-quieto', !!CTX.tema.fondoQuieto); // 3.17 (PL-011)
+    world.classList.toggle('sobre-camara', sobreCamara()); // 3.18: sin letrero ni decorado, para ponerlo encima de la cámara
     world.classList.toggle('previa', PREVIEW); // la copia pequeña del panel de control: sin adornos que se mueven solos
     if (!CTX.plantilla || !ST) { construirFondo([]); marcaAgua(); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'PlatóLive')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
     const L = curL;

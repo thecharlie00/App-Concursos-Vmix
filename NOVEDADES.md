@@ -1,5 +1,11 @@
 # Novedades
 
+## 3.18.0 (diciembre 2026) — El rosco sobre la cámara
+- **Rosco «sobre la cámara».** Ponlo encima de la imagen del concursante, como en la tele: en el concurso de rosco, «Ajustes y aspecto» → Reglas → «Sobre la cámara». La salida se queda con fondo transparente y sin letrero.
+  - Pon la cámara debajo en vMix u OBS.
+  - El rosco puede ir en el centro, alrededor del concursante (la definición sale en una franja abajo), o a un lado.
+- **Manual nuevo**, al día con todo lo de la 3.3 a la 3.18.
+
 ## 3.17.0 (diciembre 2026) — Más seguro en directo
 - **Modo seguro.** Con el botón rojo de arriba (o la tecla F9), la salida se queda limpia al momento, sin sonido y solo con el fondo, y no se puede jugar hasta que salgas. Al salir, todo vuelve a estar como estaba.
 - **Rehacer.** Si deshaces de más, Ctrl+Y (o el botón «Rehacer») lo devuelve tal cual, incluido lo que salió al azar.

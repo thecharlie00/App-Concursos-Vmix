@@ -3,6 +3,16 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las notas para usuarios (en lenguaje llano) están en `NOVEDADES.md`.
 
+## [3.18.0] - 2026-12-18
+
+### Añadido
+- **Rosco «sobre la cámara»:** regla nueva del rosco. La salida queda con fondo transparente y sin letrero, para ponerla encima de la imagen del concursante en vMix u OBS.
+  - **Colocación:** en el centro, alrededor del concursante, con la definición en una franja abajo; o a la izquierda o a la derecha, con la definición al otro lado.
+  - **Legibilidad:** las letras llevan borde y sombra para leerse sobre cualquier imagen.
+  - **Funciona en:** la salida principal y en «Solo grafismo».
+  - **Prueba:** `capa-transparente.test.js`.
+- **Manual** actualizado a la 3.18.
+
 ## [3.17.0] - 2026-12-15
 
 Arreglos de todos los hallazgos del testeo total (fases 1–8). Detalle, hallazgo por hallazgo y con sus pruebas, en `docs/calidad/ARREGLOS.md`.

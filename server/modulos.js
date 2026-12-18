@@ -255,7 +255,10 @@ const MODULOS = {
       { k: 'pararCrono', label: 'Parar el cronómetro al fallar o al pasar', tipo: 'bool', def: true },
       { k: 'puntos', label: 'Puntos por acierto (al jugador con turno)', tipo: 'numero', def: 0 },
       { k: 'respuestaFallo', label: 'Enseñar la respuesta en pantalla al fallar', tipo: 'bool', def: true },
-      { k: 'textoFin', label: 'Rótulo al completar el rosco', tipo: 'texto', def: '¡Rosco completado!' }
+      { k: 'textoFin', label: 'Rótulo al completar el rosco', tipo: 'texto', def: '¡Rosco completado!' },
+      // 3.18: el rosco encima de la imagen de la cámara (fondo transparente), con la definición abajo
+      { k: 'sobreCamara', label: 'Sobre la cámara: fondo transparente, solo el rosco y la definición (para ponerlo encima del concursante en vMix u OBS)', tipo: 'bool', def: false },
+      { k: 'colocacion', label: 'Dónde va el rosco sobre la cámara', tipo: 'select', opciones: [['centro', 'En el centro, alrededor del concursante'], ['izquierda', 'A la izquierda'], ['derecha', 'A la derecha']], def: 'centro' }
     ],
     eventos: { acierto: 'Acierto', fallo: 'Fallo', pasa: 'Pasapalabra', fin: 'Rosco terminado', cambio: 'Cambia de letra' },
     sonidos: { acierto: 'synth:ding', fallo: 'synth:error', pasa: 'synth:whoosh', fin: 'synth:fanfarria', cambio: 'ninguno' },

@@ -887,3 +887,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .world.fondo-quieto .bg *, .world.fondo-quieto .beam, .world.fondo-quieto .polvo, .world.fondo-quieto .dust { animation: none !important; }
 /* 3.17 (PL-056): modo seguro: la salida limpia en el mismo fotograma (visibility no tiene fundido), con el fondo */
 #stage.seguro .world > *:not(.bg), #stage.seguro > *:not(.world) { visibility: hidden !important; transition: none !important; }
+/* 3.18 · Rosco «sobre la cámara»: fondo transparente, sin letrero ni decorado. Las letras llevan borde y sombra
+   para leerse sobre cualquier imagen; la definición va en una placa casi opaca. */
+.world.sobre-camara .marquee, .world.sobre-camara .beam, .world.sobre-camara .dust { display: none; }
+.ro.camara .disco { box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 6px 18px rgba(0,0,0,.6); text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.ro.camara .disco.act { box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 30px var(--oro); }
+.ro.camara .def { background: color-mix(in srgb, var(--placa) 90%, transparent); box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.ro.camara-centro .def { flex-direction: row; align-items: center; gap: 28px; padding: 18px 36px; border-radius: 22px; }
+.ro.camara-centro .def .tit { flex: none; font-size: 24px; display: flex; flex-direction: column; align-items: center; }
+.ro.camara-centro .def .tit b { font-size: 2.4em; margin: 0; }
+.ro.camara-centro .def .txt { font-size: 38px; flex: 1; }
+.ro.camara-centro .def .resp { position: absolute; right: 30px; top: -34px; }
+.ro.camara-centro .cuenta .n { width: 120px; height: 120px; }
+.ro.camara-centro .cuenta .n .bw { font-size: 70px !important; }
+.ro.camara .cuenta small, .ro.camara .cuenta .mini { text-shadow: 0 2px 6px rgba(0,0,0,.9); }

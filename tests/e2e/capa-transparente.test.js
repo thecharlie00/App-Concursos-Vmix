@@ -32,3 +32,23 @@ test('PL-038: /salida/capa deja ver lo de debajo (fondo transparente de verdad)'
   assert.ok(medido, 'la prueba anterior no llegó a medirlo');
   assert.ok(medido.capa > 0.5, `solo el ${(medido.capa * 100).toFixed(1)} % de los píxeles es transparente: el html tiene fondo negro`);
 });
+
+// 3.18 · Rosco «sobre la cámara»: la salida principal deja ver la cámara (sin letrero ni fondo), con el rosco y la
+// definición dentro de la pantalla y con la letra al tamaño de tele
+test('rosco «sobre la cámara»: la salida principal es transparente y el rosco cabe entero', { timeout: 90e3 }, async () => {
+  const S = await arrancar(); const nav = await abrirNavegador();
+  try {
+    for (const col of ['centro', 'izquierda', 'derecha']) {
+      await S.sembrar({ reglas: { rosco: { sobreCamara: true, colocacion: col } } });
+      await S.post('/api/directo/cargar', { episodio: 'ep_rosco' }); await espera(300);
+      const t = await transparencia(nav, S.base + '/salida/principal?mute=1');
+      const pg = await nav.pagina(S.base + '/salida/principal?mute=1', { ancho: 1280, alto: 720 }); await espera(2500);
+      const caja = await pg.evaluar(`(() => { const st = document.getElementById('stage').getBoundingClientRect(), k = 1920 / st.width; const fuera = [...document.querySelectorAll('.ro .disco, .ro .def, .ro .cuenta')].filter(e => { const r = e.getBoundingClientRect(); return r.left < st.left - 1 || r.top < st.top - 1 || r.right > st.right + 1 || r.bottom > st.bottom + 1; }).length;
+        return { fuera, letrero: !!document.querySelector('.marquee') && getComputedStyle(document.querySelector('.marquee')).display !== 'none', discos: document.querySelectorAll('.ro .disco').length }; })()`);
+      await pg.cerrar();
+      console.log(`  ${col}: ${(t * 100).toFixed(1)} % transparente · ${JSON.stringify(caja)}`);
+      assert.ok(t > 0.5, `${col}: la cámara se ve (más de la mitad de la imagen transparente)`); assert.equal(caja.fuera, 0, `${col}: nada se sale de la pantalla`); assert.equal(caja.letrero, false, `${col}: sin letrero`); assert.ok(caja.discos >= 20);
+      const P = await S.get('/api/proyecto'); P.plantillas = P.plantillas.filter(x => !x.id.startsWith('pl_')); P.episodios = P.episodios.filter(x => !x.id.startsWith('ep_')); await S.pedir('/api/proyecto', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(P) });
+    }
+  } finally { await nav.cerrar(); await S.parar(); S.borrar(); }
+});
