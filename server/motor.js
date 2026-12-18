@@ -107,7 +107,7 @@ class Partida {
     const c = this.estado.crono;
     if (c.corriendo) { c.restante = Math.max(0, (c.finEn - this.ahora()) / 1000); if (c.restante <= 0) { c.corriendo = false; c.restante = 0; } else this.programarCrono(); }
   }
-  ctx() { return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: this.ahora(), jugadores: this.jugadores, votacion: this.estado && this.estado.votacion }; }
+  ctx() { const c = this.estado && this.estado.crono; return { contenido: this.episodio.contenido || {}, reglas: this.reglas, ahora: this.ahora(), jugadores: this.jugadores, votacion: this.estado && this.estado.votacion, crono: c ? { total: c.total, restante: c.restante, corriendo: c.corriendo, finEn: c.finEn } : null }; }
   comodinesPlantilla() { return String((this.plantilla.escena || {}).comodines || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean); }
   guardar() {
     const ruta = this.almacen.rutaPartida(this.episodio.id);
@@ -271,7 +271,7 @@ class Partida {
       default: return;
     }
     // Eventos internos de puntos (desde los módulos)
-    eventos = eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacion') { const ev2 = []; this.votacion(e, ev2); if (e.a === 'abrir') this.estado.votacion.visible = !!e.visible; return ev2; } /* el propio concurso enseña los resultados */ if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - this.ahora() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
+    eventos = this.internos(eventos);
     if (!interna && JSON.stringify(antes) !== JSON.stringify(this.estado)) { this.historial.push(antes); if (this.historial.length > 200) this.historial.shift(); this.rehacerPila = []; }
     // 3.17 (PL-050): lo que hace el operador se guarda en el acto (un kill -9 justo después ya no lo pierde); lo que
     // llega en ráfaga (pulsaciones) y lo interno (temporizadores) sigue agrupado cada 150 ms
@@ -353,12 +353,17 @@ class Partida {
     const v = Math.round(((Number(m.puntos[j]) || 0) + d) * 100) / 100; if (!Number.isFinite(v) || Math.abs(v) > 1e12) return;
     m.puntos[j] = v; eventos.push({ tipo: 'puntos', j, delta: d });
   }
+  // Eventos internos que piden los concursos (_crono, _puntos, _turno…): se aplican aquí y se cambian por los públicos
+  internos(eventos) {
+    return eventos.flatMap(e => { if (e.tipo === '_crono') { const ev2 = []; this.crono(e, ev2); return ev2; } if (e.tipo === '_votacion') { const ev2 = []; this.votacion(e, ev2); if (e.a === 'abrir') this.estado.votacion.visible = !!e.visible; return ev2; } /* el propio concurso enseña los resultados */ if (e.tipo === '_votacionPregunta') { const ev2 = []; this.votacion({ a: 'desdePregunta' }, ev2); return ev2; } if (e.tipo === '_programarAviso') { const M = this.estado.mod, fin = M.finEn; if (fin) this.programar(Math.max(0, fin - this.ahora() - 5000), () => { if (this.estado.mod.finEn === fin) this.ejecutar({ m: 'mod', a: 'aviso' }, { interna: true }); }, 'mod'); return []; } if (e.tipo === '_puntosTurno') { const ev2 = []; if (this.estado.marcador.turno >= 0) this.sumar(this.estado.marcador.turno, e.delta, ev2); return ev2; } if (e.tipo === '_puntos') { const ev2 = []; this.sumar(Number(e.j), Number(e.delta) || 0, ev2); return ev2; } if (e.tipo === '_turno') { const M = this.estado.marcador, j = Number(e.j); if (Number.isInteger(j) && j >= 0 && j < M.puntos.length && M.turno !== j) { M.turno = j; return [{ tipo: 'turno', j }]; } return []; } if (e.tipo === '_siguienteTurno') { const M = this.estado.marcador, n = M.puntos.length; if (n > 1 && M.turno >= 0) { M.turno = (M.turno + 1) % n; return [{ tipo: 'turno', j: M.turno }]; } return []; } return [e]; });
+  }
   crono(acc, eventos) {
     const c = this.estado.crono, ahora = this.ahora();
     if (acc.a === 'iniciar' && !c.corriendo && c.restante > 0) { c.corriendo = true; c.finEn = ahora + c.restante * 1000; this.programarCrono(); }
     else if (acc.a === 'pausar' && c.corriendo) { c.restante = Math.max(0, (c.finEn - ahora) / 1000); c.corriendo = false; this.cancelarTimers('crono'); }
     else if (acc.a === 'reiniciar') { this.cancelarTimers('crono'); const s = enRango(acc.segundos, 1, 86400) || enRango(c.total, 1, 86400) || 60; // 3.17 (PL-021): nunca negativo ni absurdo
       c.total = s; c.restante = s; c.corriendo = false; c.finEn = 0; }
+    else if (acc.a === 'poner') { this.cancelarTimers('crono'); c.restante = Math.max(0, Math.min(86400, Number(acc.segundos) || 0)); c.corriendo = false; c.finEn = 0; } // 3.19: el tiempo que le queda a otro rosco (no cambia el total)
     else if (acc.a === 'visible') c.visible = !!acc.v;
     else if (acc.a === 'restar') { // quitar segundos (penalización)
       const seg = Math.max(0, Number(acc.segundos) || 0); if (!seg) return;
@@ -374,7 +379,7 @@ class Partida {
       const cc = this.estado.crono; if (!cc.corriendo || cc.finEn !== fin) return;
       cc.corriendo = false; cc.restante = 0; const evs = [{ tipo: 'tiempoFin' }];
       // Concursos que se cierran solos al acabar el tiempo (por ejemplo, «Cuanto más rara, mejor»)
-      if (this.mod && this.mod.alAcabarTiempo) { try { const r = this.mod.alAcabarTiempo(this.estado.mod, this.ctx()); if (r) { this.estado.mod = r.estado; evs.push(...(r.eventos || []).filter(e => e.tipo[0] !== '_')); } } catch (e) { this.alAviso('El concurso no ha podido cerrarse al acabar el tiempo: ' + ((e && e.message) || e), 'error'); } }
+      if (this.mod && this.mod.alAcabarTiempo) { try { const r = this.mod.alAcabarTiempo(this.estado.mod, this.ctx()); if (r) { this.estado.mod = r.estado; evs.push(...this.internos(r.eventos || [])); } } catch (e) { this.alAviso('El concurso no ha podido cerrarse al acabar el tiempo: ' + ((e && e.message) || e), 'error'); } }
       this.guardar(); this.alEmitir(this.estado, evs); this.alEventos(evs);
     }, 'crono');
   }

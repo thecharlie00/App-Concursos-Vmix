@@ -901,3 +901,25 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 .ro.camara-centro .cuenta .n { width: 120px; height: 120px; }
 .ro.camara-centro .cuenta .n .bw { font-size: 70px !important; }
 .ro.camara .cuenta small, .ro.camara .cuenta .mini { text-shadow: 0 2px 6px rgba(0,0,0,.9); }
+
+/* 3.19: varios roscos a la vez (uno por concursante) */
+.ro.rv .anillo { transition: opacity .4s, filter .4s; }
+.ro.rv .anillo:not(.turno) .disco { opacity: .62; filter: saturate(.75); }
+.ro.rv .anillo.acabado .disco { opacity: .45; }
+.ro.rv .anillo.gana .disco { opacity: 1; filter: none; }
+.ro.rv .placa { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-radius: 40px; background: color-mix(in srgb, var(--placa) 92%, transparent); border: 3px solid color-mix(in srgb, var(--color) 55%, transparent); box-shadow: 0 8px 26px rgba(0,0,0,.55); color: var(--texto); transition: border-color .3s, box-shadow .3s, transform .3s; }
+.ro.rv .anillo.turno .placa { border-color: var(--color); box-shadow: 0 0 22px var(--color), 0 8px 26px rgba(0,0,0,.55); transform: scale(1.05); }
+.ro.rv .anillo.gana .placa { border-color: var(--oro); box-shadow: 0 0 30px var(--oro); }
+.ro.rv .placa .nom { flex: 1; min-width: 0; font-size: 26px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ro.rv .placa .ac { display: flex; align-items: baseline; gap: 6px; }
+.ro.rv .placa .ac b { font: 900 italic 40px var(--f-grande); color: var(--acierto); }
+.ro.rv .placa .ac small { font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; opacity: .75; }
+.ro.rv .placa .tm { font: 800 30px var(--f-texto); font-variant-numeric: tabular-nums; color: var(--oro); }
+.ro.rv .placa.poco .tm { color: var(--fallo); }
+.ro.rv .def { flex-direction: row; align-items: center; gap: 28px; padding: 16px 34px; border-radius: 22px; }
+.ro.rv .def .tit { flex: none; font-size: 22px; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 280px; }
+.ro.rv .def .tit i { font-style: normal; color: var(--texto); font-size: .95em; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ro.rv .def .tit b { font-size: 2.2em; margin: 0; }
+.ro.rv .def .txt { font-size: 36px; flex: 1; }
+.ro.rv .def .resp { position: absolute; right: 30px; top: -34px; }
+.world.rosco-varios .crono { display: none !important; }

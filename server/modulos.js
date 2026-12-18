@@ -248,9 +248,10 @@ const MODULOS = {
       { k: 'letra', label: 'Letra', tipo: 'texto' },
       { k: 'tipo', label: 'Tipo', tipo: 'select', opciones: [['empieza', 'Empieza por'], ['contiene', 'Contiene']], def: 'empieza' },
       { k: 'definicion', label: 'Definición', tipo: 'texto' },
-      { k: 'respuesta', label: 'Respuesta', tipo: 'texto' }
+      { k: 'respuesta', label: 'Respuesta', tipo: 'texto' },
+      { k: 'rosco', label: 'Rosco (1, 2…; vacío = en todos)', tipo: 'texto' }
     ],
-    ayudaContenido: 'Una fila por letra, en el orden del rosco (el abecedario completo, con la Ñ, son 27). «Completar el abecedario» añade las letras que falten. Usa el cronómetro común para el tiempo: con la regla activada se para solo al fallar o pasar.',
+    ayudaContenido: 'Una fila por letra, en el orden del rosco (el abecedario completo, con la Ñ, son 27). «Completar el abecedario» añade las letras que falten. Usa el cronómetro común para el tiempo: con la regla activada se para solo al fallar o pasar. Con varios roscos (Ajustes → Reglas), cada uno tiene ese tiempo; la columna «Rosco» dice de qué rosco es cada fila (1, 2…) y vacía vale para todos.',
     reglas: [
       { k: 'pararCrono', label: 'Parar el cronómetro al fallar o al pasar', tipo: 'bool', def: true },
       { k: 'puntos', label: 'Puntos por acierto (al jugador con turno)', tipo: 'numero', def: 0 },
@@ -258,32 +259,124 @@ const MODULOS = {
       { k: 'textoFin', label: 'Rótulo al completar el rosco', tipo: 'texto', def: '¡Rosco completado!' },
       // 3.18: el rosco encima de la imagen de la cámara (fondo transparente), con la definición abajo
       { k: 'sobreCamara', label: 'Sobre la cámara: fondo transparente, solo el rosco y la definición (para ponerlo encima del concursante en vMix u OBS)', tipo: 'bool', def: false },
-      { k: 'colocacion', label: 'Dónde va el rosco sobre la cámara', tipo: 'select', opciones: [['centro', 'En el centro, alrededor del concursante'], ['izquierda', 'A la izquierda'], ['derecha', 'A la derecha']], def: 'centro' }
+      { k: 'colocacion', label: 'Dónde va el rosco sobre la cámara (con un solo rosco)', tipo: 'select', opciones: [['centro', 'En el centro, alrededor del concursante'], ['izquierda', 'A la izquierda'], ['derecha', 'A la derecha']], def: 'centro' },
+      // 3.19: varios concursantes, cada uno con su rosco
+      { k: 'roscos', label: 'Roscos a la vez (uno por concursante, cada uno con sus letras, sus aciertos y su tiempo)', tipo: 'select', opciones: [['1', 'Uno'], ['2', 'Dos'], ['3', 'Tres'], ['4', 'Cuatro']], def: '1' },
+      { k: 'pasarTurno', label: 'Con varios roscos: al fallar o pasar, el turno pasa al siguiente concursante', tipo: 'bool', def: true }
     ],
-    eventos: { acierto: 'Acierto', fallo: 'Fallo', pasa: 'Pasapalabra', fin: 'Rosco terminado', cambio: 'Cambia de letra' },
-    sonidos: { acierto: 'synth:ding', fallo: 'synth:error', pasa: 'synth:whoosh', fin: 'synth:fanfarria', cambio: 'ninguno' },
-    init(c) { const n = (c.items || []).length; return { actual: 0, e: Array(n).fill(0), vuelta: 1, terminado: n === 0, ultimo: null }; },
+    eventos: { acierto: 'Acierto', fallo: 'Fallo', pasa: 'Pasapalabra', fin: 'Rosco terminado', cambio: 'Cambia de letra', turnoRosco: 'Cambia el rosco con turno', roscoCompleto: 'Un rosco completado', roscoSinTiempo: 'Un rosco sin tiempo' },
+    sonidos: { acierto: 'synth:ding', fallo: 'synth:error', pasa: 'synth:whoosh', fin: 'synth:fanfarria', cambio: 'ninguno', turnoRosco: 'synth:whoosh', roscoCompleto: 'synth:brillo', roscoSinTiempo: 'synth:bocina' },
+    /* 3.19: varios roscos a la vez, uno por concursante (cada uno con sus letras, sus aciertos y su tiempo).
+     * El estado de arriba (actual, e, vuelta, ultimo) es siempre el del rosco CON TURNO, así el control, el
+     * presentador, el chat y el filtro de las pantallas siguen funcionando igual. En «multi» va cada rosco:
+     * e de la misma longitud que las filas, con -1 en las letras que no son de ese rosco; t = segundos que le quedan
+     * (null = aún no ha jugado: el tiempo del cronómetro del concurso). */
+    nRoscos(r) { return Math.max(1, Math.min(4, Math.round(Number(r && r.roscos) || 1))); },
+    // Filas de cada rosco: la columna «Rosco» (1, 2…) las reparte; una fila sin número va a todos. Sin la columna, todos usan todas.
+    reparto(items, N) {
+      const num = it => String((it && it.rosco) || '').trim(), conCol = items.some(it => num(it));
+      return Array.from({ length: N }, (_, k) => items.map((_, i) => i).filter(i => { const v = num(items[i]); return !conCol || !v || v.split(/[\s,;y]+/).includes(String(k + 1)); }));
+    },
+    unRosco(n, filas) { const e = Array(n).fill(-1); filas.forEach(i => { e[i] = 0; }); return { actual: filas.length ? filas[0] : 0, e, vuelta: 1, terminado: !filas.length, ultimo: null, t: null }; },
+    init(c, r) {
+      const items = (c && c.items) || [], n = items.length, N = this.nRoscos(r);
+      if (N < 2) return { actual: 0, e: Array(n).fill(0), vuelta: 1, terminado: n === 0, ultimo: null };
+      const R = this.reparto(items, N).map(f => this.unRosco(n, f)), k = Math.max(0, R.findIndex(x => !x.terminado));
+      return Object.assign(this.espejo(R[k]), { terminado: R.every(x => x.terminado), multi: { turno: k, r: R } });
+    },
+    espejo(x) { return { actual: x.actual, e: x.e.slice(), vuelta: x.vuelta, ultimo: x.ultimo }; },
+    // Si se cambia el número de roscos con el concurso cargado, se empieza de cero con el nuevo número
+    normalizar(st, c, r) {
+      const N = this.nRoscos(r), n = ((c && c.items) || []).length;
+      if (N >= 2 ? (!st.multi || st.multi.r.length !== N || st.multi.r[0].e.length !== n) : !!st.multi) return this.init(c, r);
+      return st;
+    },
     siguientePendiente(e, desde) { const n = e.length; for (let k = 1; k <= n; k++) { const i = (desde + k) % n; if (e[i] === 0) return i; } return -1; },
-    acciones(st) {
-      const t = st.terminado;
-      return [
+    nombreRosco(ctx, k) { const j = (ctx && ctx.jugadores) || []; return (j[k] && j[k].nombre) || `Rosco ${k + 1}`; },
+    acciones(st0, c, r) {
+      const st = this.normalizar(st0, c, r), t = st.terminado, L = [
         { id: 'empezar', label: '▶ Empezar / seguir', estilo: 'rosa', activo: !t },
         { id: 'acierto', label: '✓ Acierto', estilo: 'oro', activo: !t },
         { id: 'fallo', label: '✗ Fallo', activo: !t },
         { id: 'pasa', label: 'Pasapalabra', estilo: 'rosa', activo: !t }
       ];
+      if (st.multi) st.multi.r.forEach((x, k) => L.push({ id: 'rosco' + (k + 1), label: `Turno: rosco ${k + 1}`, activo: k !== st.multi.turno && !x.terminado }));
+      return L;
     },
     porItem: [{ id: 'ir', label: 'Ir a esta letra' }],
-    aplicar(st, a, args, ctx) {
-      const s = clone(st), ev = [], r = ctx.reglas, n = s.e.length;
+    aplicar(st0, a, args, ctx) {
+      const r = ctx.reglas;
+      if (a === 'reiniciar') return { estado: this.init(ctx.contenido, r), eventos: [] };
+      const s = clone(this.normalizar(st0, ctx.contenido, r));
+      return s.multi ? this.aplicarVarios(s, a, args, ctx) : this.aplicarUno(s, a, args, ctx);
+    },
+    aplicarUno(s, a, args, ctx) {
+      const ev = [], r = ctx.reglas, n = s.e.length;
       const avanzar = () => { const sig = this.siguientePendiente(s.e, s.actual); if (sig < 0) { s.terminado = true; ev.push({ tipo: 'fin', aciertos: s.e.filter(x => x === 1).length }); ev.push({ tipo: '_crono', a: 'pausar' }); return; } if (sig <= s.actual) s.vuelta++; s.actual = sig; ev.push({ tipo: 'cambio', i: sig }); };
-      if (s.terminado && a !== 'reiniciar' && a !== 'ir') return { estado: s, eventos: ev };
+      if (s.terminado && a !== 'ir') return { estado: s, eventos: ev };
       if (a === 'empezar') ev.push({ tipo: '_crono', a: 'iniciar' });
       else if (a === 'acierto') { s.e[s.actual] = 1; s.ultimo = { i: s.actual, r: 'ok' }; ev.push({ tipo: 'acierto', i: s.actual }); if (Number(r.puntos)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntos) }); avanzar(); }
       else if (a === 'fallo') { s.e[s.actual] = 2; s.ultimo = { i: s.actual, r: 'mal' }; ev.push({ tipo: 'fallo', i: s.actual }); if (r.pararCrono) ev.push({ tipo: '_crono', a: 'pausar' }); avanzar(); }
       else if (a === 'pasa') { s.ultimo = { i: s.actual, r: 'pasa' }; ev.push({ tipo: 'pasa', i: s.actual }); if (r.pararCrono) ev.push({ tipo: '_crono', a: 'pausar' }); avanzar(); }
       else if (a === 'ir') { const i = Number(args.i); if (i >= 0 && i < n) { s.actual = i; if (s.e[i] !== 0) s.e[i] = 0; s.terminado = false; ev.push({ tipo: 'cambio', i }); } }
-      else if (a === 'reiniciar') return { estado: this.init(ctx.contenido), eventos: ev };
+      return { estado: s, eventos: ev };
+    },
+    // Segundos que le quedan al rosco con turno, leídos del cronómetro común
+    restanteCrono(ctx) { const c = ctx.crono || {}; return c.corriendo ? Math.max(0, (c.finEn - ctx.ahora) / 1000) : Math.max(0, Number(c.restante) || 0); },
+    totalCrono(ctx) { return Math.max(1, Number((ctx.crono || {}).total) || 150); },
+    // Pasa el turno al rosco k: guarda el tiempo del que estaba, pone el suyo en el cronómetro y el turno del marcador
+    darTurno(s, k, ctx, ev) {
+      const M = s.multi, R = M.r; if (k === M.turno || !R[k]) return;
+      const ant = R[M.turno]; Object.assign(ant, { actual: s.actual, e: s.e, vuelta: s.vuelta, ultimo: s.ultimo });
+      ant.t = Math.round(this.restanteCrono(ctx) * 1000) / 1000;
+      M.turno = k; Object.assign(s, this.espejo(R[k]));
+      const t = R[k].t == null ? this.totalCrono(ctx) : R[k].t;
+      ev.push({ tipo: '_crono', a: 'poner', segundos: t }, { tipo: '_turno', j: k }, { tipo: 'turnoRosco', k, nombre: this.nombreRosco(ctx, k) });
+    },
+    siguienteRosco(s, desde) { const R = s.multi.r, N = R.length; for (let d = 1; d < N; d++) { const k = (desde + d) % N; if (!R[k].terminado && R[k].t !== 0) return k; } return -1; },
+    // Fin de la partida: ganan los que más aciertan (a igualdad, los que menos fallan)
+    cerrar(s, ev) {
+      s.terminado = true;
+      const R = s.multi.r, ac = R.map(x => x.e.filter(v => v === 1).length), fa = R.map(x => x.e.filter(v => v === 2).length);
+      const mejor = Math.max(...ac), cand = R.map((_, k) => k).filter(k => ac[k] === mejor), menos = Math.min(...cand.map(k => fa[k]));
+      s.multi.ganadores = cand.filter(k => fa[k] === menos);
+      ev.push({ tipo: 'fin', aciertos: ac[s.multi.turno], porRosco: ac, ganadores: s.multi.ganadores }, { tipo: '_crono', a: 'pausar' });
+    },
+    aplicarVarios(s, a, args, ctx) {
+      const ev = [], r = ctx.reglas, M = s.multi, R = M.r;
+      if (R.some(x => x.t == null)) { const T = this.totalCrono(ctx); R.forEach((x, k) => { if (x.t == null && k !== M.turno) x.t = T; }); }
+      const yo = () => R[M.turno], guarda = () => Object.assign(yo(), { actual: s.actual, e: s.e, vuelta: s.vuelta, ultimo: s.ultimo });
+      // Acaba el rosco con turno (completo): pasa al siguiente que quede o se cierra la partida
+      const acabaEste = () => { yo().terminado = true; guarda(); ev.push({ tipo: 'roscoCompleto', k: M.turno, aciertos: s.e.filter(x => x === 1).length }); const k = this.siguienteRosco(s, M.turno); ev.push({ tipo: '_crono', a: 'pausar' }); if (k < 0) this.cerrar(s, ev); else this.darTurno(s, k, ctx, ev); };
+      const avanzar = (pasaTurno) => {
+        const sig = this.siguientePendiente(s.e, s.actual);
+        if (sig < 0) return acabaEste();
+        if (sig <= s.actual) s.vuelta++; s.actual = sig; guarda(); ev.push({ tipo: 'cambio', i: sig });
+        if (pasaTurno && r.pasarTurno !== false) { const k = this.siguienteRosco(s, M.turno); if (k >= 0) this.darTurno(s, k, ctx, ev); }
+      };
+      if (s.terminado && a !== 'ir') return { estado: s, eventos: ev };
+      const m = /^rosco([1-4])$/.exec(a);
+      if (m) { const k = Number(m[1]) - 1; if (R[k] && !R[k].terminado) { ev.push({ tipo: '_crono', a: 'pausar' }); this.darTurno(s, k, ctx, ev); } }
+      else if (a === 'empezar') ev.push({ tipo: '_turno', j: M.turno }, { tipo: '_crono', a: 'iniciar' });
+      else if (a === 'acierto') { s.e[s.actual] = 1; s.ultimo = { i: s.actual, r: 'ok' }; ev.push({ tipo: 'acierto', i: s.actual, k: M.turno }); if (Number(r.puntos)) ev.push({ tipo: '_puntosTurno', delta: Number(r.puntos) }); avanzar(false); }
+      else if (a === 'fallo') { s.e[s.actual] = 2; s.ultimo = { i: s.actual, r: 'mal' }; ev.push({ tipo: 'fallo', i: s.actual, k: M.turno }); if (r.pararCrono || r.pasarTurno !== false) ev.push({ tipo: '_crono', a: 'pausar' }); avanzar(true); }
+      else if (a === 'pasa') { s.ultimo = { i: s.actual, r: 'pasa' }; ev.push({ tipo: 'pasa', i: s.actual, k: M.turno }); if (r.pararCrono || r.pasarTurno !== false) ev.push({ tipo: '_crono', a: 'pausar' }); avanzar(true); }
+      else if (a === 'ir') {
+        // corrige una letra del rosco con turno; si la letra es solo de otro rosco, el turno pasa a ese rosco
+        const i = Number(args.i); if (!(i >= 0 && i < s.e.length)) return { estado: s, eventos: ev };
+        if (s.e[i] === -1) { const k = R.findIndex(x => x.e[i] !== -1); if (k < 0) return { estado: s, eventos: ev }; guarda(); ev.push({ tipo: '_crono', a: 'pausar' }); this.darTurno(s, k, ctx, ev); }
+        s.actual = i; s.e[i] = 0; yo().terminado = false; if (yo().t === 0) yo().t = null; s.terminado = false; delete M.ganadores; guarda(); ev.push({ tipo: 'cambio', i });
+      }
+      return { estado: s, eventos: ev };
+    },
+    // Con varios roscos, al acabarse el tiempo del que tiene turno, ese rosco se cierra y el turno pasa al siguiente
+    alAcabarTiempo(st, ctx) {
+      if (!st.multi || st.terminado) return null;
+      const s = clone(st), ev = [], M = s.multi, R = M.r;
+      Object.assign(R[M.turno], { actual: s.actual, e: s.e, vuelta: s.vuelta, ultimo: s.ultimo, t: 0, terminado: true });
+      ev.push({ tipo: 'roscoSinTiempo', k: M.turno });
+      const k = this.siguienteRosco(s, M.turno);
+      if (k < 0) this.cerrar(s, ev); else this.darTurno(s, k, ctx, ev);
       return { estado: s, eventos: ev };
     }
   },

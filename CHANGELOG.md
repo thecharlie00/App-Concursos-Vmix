@@ -3,6 +3,27 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las notas para usuarios (en lenguaje llano) están en `NOVEDADES.md`.
 
+## [3.19.0] - 2026-12-18
+
+### Añadido
+- **Varios roscos a la vez (de 2 a 4), uno por concursante.** Regla nueva en el rosco, «Roscos a la vez».
+  - **Cada rosco lleva lo suyo:** sus letras, sus aciertos, sus fallos y su tiempo.
+  - **Reparto de las filas:** la columna nueva «Rosco» (1, 2…) dice de qué rosco es cada fila. Una fila vacía vale para todos; sin la columna, todos usan las mismas filas.
+  - **Turnos:** al fallar o al pasar, el turno pasa al siguiente rosco con el tiempo que le quedaba (regla «pasarTurno», activada por defecto). Si a un concursante se le acaba el tiempo, juega el siguiente.
+  - **Final:** gana el que más acierta; a igualdad, el que menos falla.
+  - **Control:**
+    - un bloque por rosco con sus letras y su tiempo;
+    - botones «Turno: rosco N»;
+    - el turno del marcador sigue al rosco que juega.
+  - **Pantalla:** los roscos van uno al lado de otro, también «sobre la cámara». Cada uno lleva su placa con el nombre, los aciertos y el tiempo. Abajo hay una sola franja con la definición del rosco con turno, y el cronómetro común se oculta.
+  - **Eventos nuevos:** `turnoRosco`, `roscoCompleto` y `roscoSinTiempo`.
+- **Motor:**
+  - `_crono` con `a: 'poner'` (pone el tiempo que queda sin cambiar el total);
+  - evento interno `_turno`;
+  - `alAcabarTiempo` puede pedir eventos internos;
+  - `ctx.crono`.
+- **Prueba:** `tests/modulos/rosco-varios.test.js`.
+
 ## [3.18.0] - 2026-12-18
 
 ### Añadido

@@ -56,7 +56,12 @@ const P = {
   // 3.16.2: la respuesta de cada letra llega solo cuando se acierta o se falla; al terminar, las que quedaron sin jugar
   // no se enseñan en pantalla, así que tampoco se mandan
   // (la pantalla solo enseña la respuesta de la última letra fallada: un acierto ya lo ha dicho el concursante)
-  rosco: (items, m, r) => ({ items: cada(items, (i, it) => r.respuestaFallo !== false && m.ultimo && m.ultimo.i === i && m.e[i] === 2 ? it : sin(it, 'respuesta')) }),
+  // 3.19: con varios roscos, también la última fallada de cada uno (la pantalla la enseña al pasar el turno)
+  rosco: (items, m, r) => {
+    const ver = new Set(); if (m.ultimo && m.e && m.e[m.ultimo.i] === 2) ver.add(m.ultimo.i);
+    ((m.multi && m.multi.r) || []).forEach(x => { if (x.ultimo && x.e && x.e[x.ultimo.i] === 2) ver.add(x.ultimo.i); });
+    return { items: cada(items, (i, it) => r.respuestaFallo !== false && ver.has(i) ? it : sin(it, 'respuesta')) };
+  },
   respuestas(items, m) {
     const rev = new Set(m.reveladas || []);
     return { items: cada(items, (i, it) => i === m.idx ? Object.assign(it, { respuestas: listaOculta(it.respuestas, rev, 8) }) : Object.assign(it, { respuestas: listaOculta(it.respuestas, new Set(), 8) })) };

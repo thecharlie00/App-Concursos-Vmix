@@ -1,5 +1,14 @@
 # Novedades
 
+## 3.19.0 (diciembre 2026) — Un rosco por concursante
+- **Varios roscos a la vez.** En el rosco, «Ajustes y aspecto» → Reglas → «Roscos a la vez»: de 2 a 4, uno por concursante. Cada uno tiene sus letras, sus aciertos y su tiempo, que es el del cronómetro del concurso.
+  - Al fallar o pasar, el turno pasa al siguiente con el tiempo que le quedaba. Si a uno se le acaba el tiempo, juega el otro.
+  - Al final gana quien más acierta (a igualdad, quien menos falla).
+- **Definiciones distintas para cada uno:** en las preguntas, la columna «Rosco» dice de quién es cada fila (1, 2…). Vacía, vale para todos.
+- **En pantalla:** los roscos van uno al lado de otro, cada uno con su placa (nombre, aciertos y tiempo). Abajo sale la definición de quien tiene el turno.
+  - Con «Sobre la cámara», cada rosco queda encima de su concursante.
+- **En el Directo:** un bloque por concursante con sus letras y botones «Turno: rosco 1, 2…» para cambiar a mano.
+
 ## 3.18.0 (diciembre 2026) — El rosco sobre la cámara
 - **Rosco «sobre la cámara».** Ponlo encima de la imagen del concursante, como en la tele: en el concurso de rosco, «Ajustes y aspecto» → Reglas → «Sobre la cámara». La salida se queda con fondo transparente y sin letrero.
   - Pon la cámara debajo en vMix u OBS.

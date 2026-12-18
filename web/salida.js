@@ -612,9 +612,10 @@
   /* ---------- Rosco ---------- */
   RENDER.rosco = {
     build(Z, reg, ctx, st) {
-      const items = ctx.episodio.contenido.items || [], n = items.length; this.Z = Z; this.prev = null;
+      const items = ctx.episodio.contenido.items || [], n = items.length; this.Z = Z; this.reg = reg; this.prev = null; clearInterval(this.reloj);
       if (!n) { Z.innerHTML = '<div class="vacio"><span class="script" style="font-size:60px">Sin letras</span></div>'; this.vacio = true; return; }
-      this.vacio = false;
+      this.vacio = false; this.varios = !!(st && st.mod && st.mod.multi);
+      if (this.varios) return this.buildVarios(Z, reg, ctx, st.mod);
       const div = curL === 'dividido', cam = !div && !!ctx.reglas.sobreCamara, col = ctx.reglas.colocacion || 'centro';
       let R = div ? Math.min(reg.w / 2 - 50, reg.h / 2 - 45) : reg.h / 2 - 34, cx = div ? reg.x + reg.w / 2 : reg.x + R + 50, cy = reg.y + reg.h / 2;
       // 3.18 «Sobre la cámara»: el rosco ocupa la pantalla (sin letrero) y deja el centro libre para la cara del concursante
@@ -637,6 +638,8 @@
     },
     apply(st, ev, anim) {
       if (this.vacio) return;
+      if (!!(st.mod && st.mod.multi) !== !!this.varios) this.build(this.Z, this.reg, CTX, st); // ha cambiado el número de roscos
+      if (this.varios) return this.applyVarios(st, ev, anim);
       const m = st.mod, items = CTX.episodio.contenido.items, r = CTX.reglas;
       this.discos.forEach((dd, i) => { dd.classList.toggle('ok', m.e[i] === 1); dd.classList.toggle('mal', m.e[i] === 2); dd.classList.toggle('act', !m.terminado && m.actual === i); });
       const ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length, pend = m.e.filter(x => x === 0).length;
@@ -660,6 +663,78 @@
         if (e.tipo === 'acierto') { tocar('acierto'); if (dd) { dd.classList.remove('golpe'); reflow(dd); dd.classList.add('golpe'); sparkle(this.ro, dd.offsetLeft, dd.offsetTop, dd.offsetWidth, dd.offsetHeight, 6); } }
         if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
         if (e.tipo === 'pasa') tocar('pasa');
+        if (e.tipo === 'fin') later(() => { tocar('fin'); confetti(); }, 500);
+      });
+    },
+    /* 3.19: varios roscos a la vez, uno por concursante. Uno al lado de otro (sobre la cámara, cada uno encima de su
+     * concursante), con su placa (nombre, aciertos y tiempo) y una sola franja de definición abajo, la del rosco con turno. */
+    buildVarios(Z, reg, ctx, m) {
+      const items = ctx.episodio.contenido.items || [], R = m.multi.r, N = R.length, cam = curL !== 'dividido' && !!ctx.reglas.sobreCamara;
+      const js = ctx.episodio.jugadores || [];
+      const A = cam ? { x: 20, y: 20, w: 1880, h: 1040 } : reg; // zona que se reparte
+      const defH = cam ? 150 : Math.max(110, Math.min(150, A.h * .18)), plH = 78, gap = 14;
+      const colW = A.w / N, alto = A.h - defH - plH - 2 * gap;
+      const Rr = Math.max(80, Math.min(colW / 2 - 34, alto / 2 - 30));
+      let h = '<div class="ro rv' + (cam ? ' camara' : '') + '">';
+      this.anillos = R.map((x, k) => {
+        const cx = A.x + colW * (k + .5), cy = A.y + 30 + Rr + Math.max(0, (alto - 2 * Rr) / 2 - 20), /* centrado en el alto que sobra */ filas = x.e.map((v, i) => v === -1 ? -1 : i).filter(i => i >= 0), nn = filas.length || 1;
+        const d = Math.min(cam ? 72 : 66, 2 * Math.PI * Rr / nn * .82), col = (js[k] && js[k].color) || (k % 2 ? 'var(--neon)' : 'var(--oro)');
+        h += `<div class="anillo" data-k="${k}">`;
+        filas.forEach((i, p) => { const ang = -Math.PI / 2 + p * 2 * Math.PI / nn, X = cx + Rr * Math.cos(ang), Y = cy + Rr * Math.sin(ang);
+          h += `<div class="disco ent" data-k="${k}" data-i="${i}" style="left:${X - d / 2}px;top:${Y - d / 2}px;width:${d}px;height:${d}px;font-size:${d * .55}px;--i:${p}">${esc((items[i].letra || '?').toUpperCase().slice(0, 2))}</div>`; });
+        const pw = Math.min(colW - 30, 420);
+        h += `<div class="placa ent" style="left:${cx - pw / 2}px;top:${cy + Rr + 34}px;width:${pw}px;height:${plH}px;--color:${esc(col)}"><span class="nom">${esc((js[k] && js[k].nombre) || 'Rosco ' + (k + 1))}</span><span class="ac"><b></b><small>${TX('aciertos')}</small></span><span class="tm"></span></div></div>`;
+        return { cx, cy };
+      });
+      const dw = Math.min(A.w - 40, 1500), dy = A.y + A.h - defH;
+      h += `<div class="def ent" style="left:${A.x + (A.w - dw) / 2}px;top:${dy}px;width:${dw}px;height:${defH}px"><div class="tit"></div><div class="txt"></div><div class="resp"></div></div></div>`;
+      Z.innerHTML = h; this.ro = Z.querySelector('.ro'); this.def = Z.querySelector('.def');
+      this.discos = $$('.disco', Z); this.placas = $$('.placa', Z); this.anillosEl = $$('.anillo', Z);
+      this.reloj = setInterval(() => this.relojes(), 250);
+    },
+    relojes() {
+      if (!this.ro || !this.ro.isConnected) { clearInterval(this.reloj); return; }
+      const st = this.st; if (!st || !st.mod || !st.mod.multi || !this.placas) return;
+      const M = st.mod.multi, c = st.crono || {}, fmt = s => { const t = Math.ceil(Math.max(0, s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+      this.placas.forEach((pl, k) => { const x = M.r[k]; if (!x) return;
+        const t = k === M.turno && !st.mod.terminado ? (c.corriendo ? (c.finEn - CON.ahora()) / 1000 : c.restante) : (x.t == null ? c.total : x.t);
+        ponTexto(pl.querySelector('.tm'), fmt(t)); pl.classList.toggle('poco', k === M.turno && !!c.corriendo && t <= 10); });
+    },
+    applyVarios(st, ev, anim) {
+      const m = st.mod, M = m.multi, items = CTX.episodio.contenido.items, r = CTX.reglas; this.st = st;
+      // el rosco con turno se pinta con el espejo de arriba (va al día); los demás, con lo guardado
+      const E = M.r.map((x, k) => k === M.turno ? m.e : x.e), act = M.r.map((x, k) => k === M.turno ? m.actual : x.actual);
+      this.discos.forEach(dd => { const k = +dd.dataset.k, i = +dd.dataset.i, v = E[k][i];
+        dd.classList.toggle('ok', v === 1); dd.classList.toggle('mal', v === 2); dd.classList.toggle('act', !m.terminado && k === M.turno && act[k] === i); });
+      this.anillosEl.forEach((an, k) => { an.classList.toggle('turno', !m.terminado && k === M.turno); an.classList.toggle('acabado', !!M.r[k].terminado); an.classList.toggle('gana', !!m.terminado && (M.ganadores || []).includes(k)); });
+      this.placas.forEach((pl, k) => ponTexto(pl.querySelector('.ac b'), String(E[k].filter(v => v === 1).length)));
+      this.relojes();
+      this.m = m; clearTimeout(this.t1); clearTimeout(this.t2);
+      const nom = k => esc(((CTX.episodio.jugadores || [])[k] || {}).nombre || 'Rosco ' + (k + 1));
+      const pinta = (idx, k) => {
+        const m = this.m, M = m.multi; k = k == null ? M.turno : k; const it = items[idx == null ? m.actual : idx] || {};
+        if (m.terminado && idx == null) {
+          const g = (M.ganadores || []).map(nom); ponHTML(this.def.querySelector('.tit'), '');
+          ponHTML(this.def.querySelector('.txt'), `<span class="script" style="font-size:1.4em;color:var(--oro)">${g.length === 1 ? `Gana ${g[0]}` : g.length ? `Empate: ${g.join(' y ')}` : esc(r.textoFin || '¡Rosco completado!')}</span>`);
+        } else { ponHTML(this.def.querySelector('.tit'), `<i>${nom(k)}</i> ${TX(it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por')}<b>${esc((it.letra || '').toUpperCase())}</b>`); ponHTML(this.def.querySelector('.txt'), esc(it.definicion || '')); }
+        this.def.querySelector('.resp').classList.remove('on'); this.def.classList.remove('cambia');
+      };
+      const cambio = anim && ev.some(e => e.tipo === 'cambio' || e.tipo === 'fin' || e.tipo === 'turnoRosco');
+      const fallo = ev.find(e => e.tipo === 'fallo');
+      if (cambio && fallo && r.respuestaFallo !== false) {
+        // la respuesta de la letra fallada, en el rosco que ha fallado, antes de pasar al siguiente
+        pinta(fallo.i, fallo.k); const resp = this.def.querySelector('.resp'); resp.textContent = (items[fallo.i] || {}).respuesta || ''; resp.classList.add('on');
+        this.t1 = setTimeout(() => { this.def.classList.add('cambia'); this.t2 = setTimeout(() => pinta(), 300); }, 2200);
+      } else if (cambio) { this.def.classList.add('cambia'); this.t2 = setTimeout(() => pinta(), 300); }
+      else pinta();
+      if (anim) ev.forEach(e => {
+        const dd = this.discos.find(x => +x.dataset.i === e.i && +x.dataset.k === e.k);
+        if (e.tipo === 'acierto') { tocar('acierto'); if (dd) { dd.classList.remove('golpe'); reflow(dd); dd.classList.add('golpe'); sparkle(this.ro, dd.offsetLeft, dd.offsetTop, dd.offsetWidth, dd.offsetHeight, 6); } }
+        if (e.tipo === 'fallo') { tocar('fallo'); shake(); }
+        if (e.tipo === 'pasa') tocar('pasa');
+        if (e.tipo === 'turnoRosco') tocar('turnoRosco');
+        if (e.tipo === 'roscoCompleto') tocar('roscoCompleto');
+        if (e.tipo === 'roscoSinTiempo') tocar('roscoSinTiempo');
         if (e.tipo === 'fin') later(() => { tocar('fin'); confetti(); }, 500);
       });
     }
@@ -1514,7 +1589,9 @@
     world.classList.toggle('perf', !!CTX.tema.rendimiento || PREVIEW);
     world.classList.toggle('zona-segura', !!CTX.tema.zonaSegura); // 3.17 (PL-045)
     world.classList.toggle('fondo-quieto', !!CTX.tema.fondoQuieto); // 3.17 (PL-011)
-    world.classList.toggle('sobre-camara', sobreCamara()); // 3.18: sin letrero ni decorado, para ponerlo encima de la cámara
+    world.classList.toggle('sobre-camara', sobreCamara());
+    // 3.19: con varios roscos cada uno lleva su tiempo en su placa; el cronómetro común sobraría (y taparía un rosco)
+    world.classList.toggle('rosco-varios', !!(CTX && CTX.plantilla && CTX.plantilla.modulo === 'rosco' && CTX.reglas && Number(CTX.reglas.roscos) > 1)); // 3.18: sin letrero ni decorado, para ponerlo encima de la cámara
     world.classList.toggle('previa', PREVIEW); // la copia pequeña del panel de control: sin adornos que se mueven solos
     if (!CTX.plantilla || !ST) { construirFondo([]); marcaAgua(); world.insertAdjacentHTML('beforeend', `<div class="vacio"><span class="script" style="font-size:64px">${esc(CTX.proyecto ? CTX.proyecto.nombre : 'PlatóLive')}</span><small>${DEMO ? 'Esta plantilla no se puede previsualizar' : 'Ningún episodio en directo. Abre la app y carga un episodio.'}</small></div>`); return; }
     const L = curL;

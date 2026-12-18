@@ -42,9 +42,11 @@
       case 'revelado': { const it = items[m.idx] || {}; return caja(`Imagen ${m.idx + 1} de ${items.length} · paso ${m.paso}`, `<div class="nota">Pista: ${esc(it.pista || '—')}</div>`) + caja('Respuesta', `<div class="grande">${esc(it.respuesta || '')}</div>`, 'resp'); }
       case 'rosco': {
         const it = items[m.actual] || {}, ok = m.e.filter(x => x === 1).length, mal = m.e.filter(x => x === 2).length;
-        return caja(`Vuelta ${m.vuelta} · ${ok} ${ok === 1 ? 'acierto' : 'aciertos'} · ${mal} ${mal === 1 ? 'fallo' : 'fallos'}`, m.terminado ? '<div class="grande">Rosco terminado</div>' : `<div class="grande">${it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por'} ${esc((it.letra || '').toUpperCase())}: ${esc(it.definicion || '')}</div>`) +
+        // 3.19: con varios roscos, de quién es el turno y las letras solo de ese rosco
+        const quien = m.multi ? `${esc(((CTX.episodio.jugadores || [])[m.multi.turno] || {}).nombre || 'Rosco ' + (m.multi.turno + 1))} · ` : '';
+        return caja(`${quien}Vuelta ${m.vuelta} · ${ok} ${ok === 1 ? 'acierto' : 'aciertos'} · ${mal} ${mal === 1 ? 'fallo' : 'fallos'}`, m.terminado ? '<div class="grande">Rosco terminado</div>' : `<div class="grande">${it.tipo === 'contiene' ? 'Contiene la' : 'Empieza por'} ${esc((it.letra || '').toUpperCase())}: ${esc(it.definicion || '')}</div>`) +
           (m.terminado ? '' : caja('Respuesta', `<div class="grande">${esc(it.respuesta || '')}</div>`, 'resp')) +
-          caja('Letras', '<div class="lista">' + items.map((x, i) => `<div class="${m.e[i] === 1 ? 'si' : m.e[i] === 2 ? 'no' : i === m.actual ? 'act' : ''}"><b>${esc((x.letra || '').toUpperCase())}</b>${esc(x.respuesta || '')}</div>`).join('') + '</div>');
+          caja('Letras', '<div class="lista">' + items.map((x, i) => m.e[i] === -1 ? '' : `<div class="${m.e[i] === 1 ? 'si' : m.e[i] === 2 ? 'no' : i === m.actual ? 'act' : ''}"><b>${esc((x.letra || '').toUpperCase())}</b>${esc(x.respuesta || '')}</div>`).join('') + '</div>');
       }
       case 'respuestas': {
         const it = items[m.idx] || {}, L = listaResp(it);
